@@ -170,6 +170,31 @@ This block returns every translation that has failed since the most recent green
 
 This block is the same as the above but it provides the text being translated, the language being translated to, and the error message that explains why the translation failed.
 
+### Expressions
+
+The placeholder translate block allows the usage of expressions within square brackets.
+
+```scratch
+(placeholder translate [Hello, world!] to language code [es] with variables [{}] ::#2a5fa0)
+```
+
+Expressions can be used in various ways (e.g. pluralization rules).
+
+#### Basic Usage
+
+Basic usage of expressions includes replacing an expression with the value of a variable.
+
+```scratch
+(placeholder translate [I have [apples] apple(s)!] to language code [es] with variables [{"apples": 1}] ::#2a5fa0)
+```
+
+Values can also be modified (keep in mind that expressions are stack-based; see [RPN](https://en.wikipedia.org/wiki/Reverse_Polish_notation)).
+For example, `apples 1 +` (where `apples` is a number) yields the sum of the `apples` and 1.
+
+#### Advanced Usage
+
+TBD
+
 ## Configuration
 
 Locale also provides some configuration blocks to read and write to some settings that change the way translations work.

@@ -931,16 +931,16 @@ Locale can be confusing to some users, so accurate documentation should help exp
           "fakemonLocale_addButton"
         );
         actionButton.title = Scratch.translate("Add string");
-        actionButton.addEventListener("click", () => {
+        actionButton.addEventListener("click", async () => {
           if (Object.keys(localeObject).length > 0) {
-            let string = prompt(
+            let string = await prompt(
               Scratch.translate(
                 "What string would you like to add for translation? (blank to cancel)"
               )
             );
             if (string)
               if (!Object.hasOwnProperty.call(sourceParentedObject, string)) {
-                Object.keys(localeObject).forEach((lang, i) => {
+                Object.keys(localeObject).forEach((lang) => {
                   localeObject[lang][string] = "";
                 });
               } else {
@@ -1143,9 +1143,9 @@ Locale can be confusing to some users, so accurate documentation should help exp
             error: Scratch.translate(`The {lang} translation object does not contain an entry for {text}`, {lang: args.LANG, text: args.TEXT}),
           });
         }
-if (Object.getPrototypeOf(translation) == Object.prototype) {
-translation = JSON.stringify(translation);
-}
+        if (Object.getPrototypeOf(translation) == Object.prototype) {
+          translation = JSON.stringify(translation);
+        }
         return Scratch.Cast.toString(translation || args.TEXT);
       } catch (error) {
         allFailedTranslations.push({
@@ -1183,7 +1183,11 @@ translation = JSON.stringify(translation);
           variables = Object.create(null);
         }
 
-      return this._evaluatePlaceholders(translated, variables);
+      try {
+        return this._evaluatePlaceholders(translated, variables);
+      } catch {
+        return "";
+      }
     }
 
     getLanguageCode() {
@@ -1544,8 +1548,9 @@ translation = JSON.stringify(translation);
      *
      * @param {string} expression The expression
      * @param {any} variables Variables to use during evaluation of expression
+     * @param {boolean} returnStack Should the whole stack be returned?
      */
-    _evaluateExpression(expression, variables) {
+    _evaluateExpression(expression, variables, returnStack = false) {
       // TODO: EXPRESSION EVALUATOR
       /* LOCALE EXPRESSIONS SPEC - v0.1-pre
       ---[OPERATORS]---
@@ -1580,13 +1585,20 @@ translation = JSON.stringify(translation);
         a == 1 ? thing : a > 4 ? "thingów" : "things"
       */
 
+      /** Variable class for use in Locale expressions */
       class Variable {
-        constructor(/** @type {string} */ variable) {
-          this.variable = variable;
+        constructor(/** @type {string | Variable} */ variable) {
+          if (variable instanceof Variable)
+            this.variable = variable.variable;
+          else
+            this.variable = variable;
         }
 
         get value() {
-          return variables?.[this.variable];
+          if (Object.prototype.hasOwnProperty.call(variables, this.variable))
+            return variables?.[this.variable];
+
+          return undefined;
         }
 
         set value(/** @type {any} */ newValue) {
@@ -1601,7 +1613,7 @@ translation = JSON.stringify(translation);
       const DICT_ON = Symbol("DICT_ON");
       const LIST_ON = Symbol("LIST_ON");
 
-      const OPERATORS = "-+=*/%!^&(){}?:~";
+      const OPERATORS = "-+=*/|%!^&(){}<>?:;~";
       const DIGITS = "1234567890.";
       const QUOTES = "'\"";
       const WHITESPACE = " \t\n";
@@ -1612,6 +1624,12 @@ translation = JSON.stringify(translation);
       let token = "";
       let charIndex = 0;
 
+      const ALL_OPERATORS = ["+", "-", "*", "/", "%", "**",
+                             "~", "==", "===", "!=", "!==",
+                             "<", "<=", ">", ">=", "!", "^",
+                             "^", "&", "&&", "||", "??", "?:",
+                             "(", ")", "{", "}"]
+
       /**
        * Pops a value from the stack.
        *
@@ -1621,10 +1639,14 @@ translation = JSON.stringify(translation);
        */
       const stackPop = (raw = false, numeric = false) => {
         let popped = stack.pop();
+        if (!popped) return;
 
         if (raw) return popped;
 
+        // Skips symbols
         popped = popped instanceof Variable ? popped.value : popped;
+
+        if (popped instanceof Symbol) return stackPop(raw, numeric);
 
         return numeric ? Cast.toNumber(popped) : popped;
       };
@@ -1653,6 +1675,11 @@ translation = JSON.stringify(translation);
 
             charIndex++;
             char = expression.charAt(charIndex);
+
+            let matches = ALL_OPERATORS.filter(op => op.startsWith(token)).length;
+
+            if (matches <= 0) break;
+            if (matches == 1) break;
           }
 
           var operand1, operand2, operand3;
@@ -1694,6 +1721,9 @@ translation = JSON.stringify(translation);
 
               stack.push(operand1 ** operand2);
               break;
+            case "~":
+              stack.push(~stackPop(false, true));
+              break;
             case "=":
               operand2 = stackPop();
               operand1 = stackPop(true);
@@ -1714,6 +1744,18 @@ translation = JSON.stringify(translation);
               operand1 = stackPop();
 
               boolPush(operand1 === operand2);
+              break;
+            case "!=":
+              operand2 = stackPop();
+              operand1 = stackPop();
+
+              boolPush(operand1 != operand2);
+              break;
+            case "!==":
+              operand2 = stackPop();
+              operand1 = stackPop();
+
+              boolPush(operand1 !== operand2);
               break;
             case "<":
               operand2 = stackPop();
@@ -1830,8 +1872,6 @@ translation = JSON.stringify(translation);
             if (char === ".") {
               if (dotCount < 1) dotCount++;
               else break;
-
-              continue;
             }
 
             token += char;
@@ -1917,7 +1957,7 @@ translation = JSON.stringify(translation);
         stack.push(new Variable(token));
       }
 
-      return Cast.toString(stack.at(-1));
+      return Cast.toString(stackPop());
     }
   }
 
