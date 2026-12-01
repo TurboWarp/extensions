@@ -4,13 +4,20 @@
 // By: Yellowsam <https://scratch.mit.edu/users/yellowsam4145/>
 // License: MPL-2.0
 
+// Btw if you are a dev reading this to -steal code- **learn,** visit the following websites :D
+// https://github.com/scratchfoundation/scratch-editor/tree/develop/packages/scratch-vm/src/extensions
+// https://github.com/scratchfoundation/scratch-editor/tree/develop/packages/scratch-vm/src/blocks
+// These were genuinely more useful than the actual turbowarp docs or looking at other extensions!
+// I still wish for proper documentation...
+
 (function (Scratch) {
   // IIFE
   "use strict"; // Scrict mode
 
   if (!Scratch.extensions.unsandboxed) {
     // This extension uses util which I believe can only be used unsandboxed
-    throw new Error("Extension Vectors must run unsandboxed!");
+    // This is used in four blocks, which are included to make working with sprites easier
+    throw new Error("The extension Vectors must run unsandboxed!");
   }
 
   // Less typing!!!!!!
@@ -32,10 +39,18 @@
         color3: "#4c97ff", // Darkest (Boolean Spaces)
         blocks: [
           {
-            // ( position )
+            // ( position vector )
             opcode: "posasvec",
             blockType: BlockType.REPORTER,
-            text: "position",
+            text: "position vector",
+            filter: [Scratch.TargetType.SPRITE],
+          },
+
+          {
+            // ( direction vector )
+            opcode: "dirasvec",
+            blockType: BlockType.REPORTER,
+            text: "direction vector",
             filter: [Scratch.TargetType.SPRITE],
           },
 
@@ -55,6 +70,8 @@
               },
             },
           },
+
+          "---",
 
           {
             // ( vector x: _ y: _ to x: _ y: _ )
@@ -97,6 +114,8 @@
               },
             },
           },
+
+          "---",
 
           {
             // ( _ direction to vector )
@@ -188,10 +207,10 @@
           "---",
 
           {
-            // ( go to vector _ )
-            opcode: "gotovec",
+            // ( move by vector _ )
+            opcode: "movebyvec",
             blockType: BlockType.COMMAND,
-            text: "go to vector [VEC]",
+            text: "move by vector [VEC]",
             filter: [Scratch.TargetType.SPRITE],
             arguments: {
               VEC: {
@@ -202,10 +221,10 @@
           },
 
           {
-            // ( move by vector _ )
-            opcode: "movebyvec",
+            // ( point in vector _ )
+            opcode: "pointvec",
             blockType: BlockType.COMMAND,
-            text: "move by vector [VEC]",
+            text: "point in vector [VEC]",
             filter: [Scratch.TargetType.SPRITE],
             arguments: {
               VEC: {
@@ -385,31 +404,31 @@
 
     posasvec(args, util) {
       // Position as a vector
-      const target = util.target;
-      if (target.isStage) {
+      const sprite = util.target;
+      if (sprite.isStage) {
         return Cast.toString([0, 0]);
       } else {
-        return Cast.toString([target.x, target.y]);
+        return Cast.toString([sprite.x, sprite.y]);
       }
     }
 
     gotovec({ VEC }, util) {
-      // Take a vector as X and Y coords to go to
-      const target = util.target;
+      // Take a vector as X and Y coords to go to (Unused since I see little use now)
+      const sprite = util.target;
       VEC = Cast.toString(VEC).split(",");
       VEC = [Cast.toNumber(VEC[0]), Cast.toNumber(VEC[1])];
-      if (!target.isStage) {
-        target.setXY(VEC[0], VEC[1]);
+      if (!sprite.isStage) {
+        sprite.setXY(VEC[0], VEC[1]);
       }
     }
 
     movebyvec({ VEC }, util) {
       // Take a vector as a 2D vector to move by
-      const target = util.target;
-      VEC = Cast.toString(VEC).split(",");
-      VEC = [Cast.toNumber(VEC[0]), Cast.toNumber(VEC[1])];
-      if (!target.isStage) {
-        target.setXY(VEC[0] + target.x, VEC[1] + target.y);
+      const sprite = util.target;
+      if (!sprite.isStage) {
+        VEC = Cast.toString(VEC).split(",");
+        VEC = [Cast.toNumber(VEC[0]), Cast.toNumber(VEC[1])];
+        sprite.setXY(VEC[0] + sprite.x, VEC[1] + sprite.y);
       }
     }
 
@@ -426,7 +445,7 @@
     }
 
     dirtovec({ NUM }) {
-      // Turn a direction to a vector (Slightly inaccurate due to sin and cos)
+      // Turn a direction to a vector (Slightly inaccurate due to sin, cos and Pi, rounded a bit)
       NUM = Cast.toNumber(NUM);
       return Cast.toString([
         Cast.toNumber(Math.sin((NUM * Math.PI) / 180).toFixed(6)),
@@ -435,7 +454,7 @@
     }
 
     vectodir({ VEC }) {
-      // Turn a vector to a direction (Potentialy inaccurate)
+      // Turn a vector to a direction (Slightly inaccurate due to atan2 and Pi, not rounded)
       VEC = Cast.toString(VEC).split(",");
       VEC = [Cast.toNumber(VEC[0]), Cast.toNumber(VEC[1])];
       return Cast.toNumber((Math.atan2(VEC[0], VEC[1]) * 180) / Math.PI);
@@ -501,6 +520,32 @@
       VEC2 = Cast.toString(VEC2).split(",");
       VEC2 = [Cast.toNumber(VEC2[0]), Cast.toNumber(VEC2[1])];
       return Cast.toNumber(Math.hypot(VEC2[0] - VEC1[0], VEC2[1] - VEC1[1]));
+    }
+
+    dirasvec(args, util) {
+      // Direction as a vector
+      const sprite = util.target;
+      if (sprite.isStage) {
+        return Cast.toString([0, 0]);
+      } else {
+        const num = Cast.toNumber(sprite.direction);
+        return Cast.toString([
+          Cast.toNumber(Math.sin((num * Math.PI) / 180).toFixed(6)),
+          Cast.toNumber(Math.cos((num * Math.PI) / 180).toFixed(6)),
+        ]);
+      }
+    }
+
+    pointvec({ VEC }, util) {
+      // Point in a direction of a vector
+      const sprite = util.target;
+      if (!sprite.isStage) {
+        VEC = Cast.toString(VEC).split(",");
+        VEC = [Cast.toNumber(VEC[0]), Cast.toNumber(VEC[1])];
+        sprite.setDirection(
+          Cast.toNumber((Math.atan2(VEC[0], VEC[1]) * 180) / Math.PI)
+        );
+      }
     }
   } // Class YellowsamVectors
 
