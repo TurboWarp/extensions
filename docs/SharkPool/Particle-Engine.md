@@ -196,4 +196,4 @@ This block will return JSON representing the behaviour settings for a specified 
 ```scratch
 (get emitters in (Stage v) ::#2474ff)
 ```
-This block will return a list containing the names of the emitters in the specified engine
+This block will return a list containing the names of the emitters in the specified engine.
