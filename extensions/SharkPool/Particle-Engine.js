@@ -1337,10 +1337,10 @@ void main() {
           {
             opcode: "listEmitters",
             blockType: Scratch.BlockType.REPORTER,
-            text: Scratch.translate("[TARGET] emitters"),
+            text: Scratch.translate("get emitters in [TARGET]"),
             disableMonitor: true,
             arguments: {
-              TARGET: { type: Scratch.ArgumentType.STRING, menu: "ALL_TARG" },
+              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
             },
           },
         ],
@@ -1838,22 +1838,15 @@ void main() {
 
     listEmitters(args) {
       const target = this.getSprite(args.TARGET);
-      const catalog = Object.create(null);
+      const data = this.getEngine(target);
       try {
-        if (target === "_all_") {
-          allEngines.forEach((data, id) => {
-            catalog[data.target.sprite.name] = Array.from(
+        const names = Array.from(
               data.emitters?.keys() ?? []
             );
-          });
-          return JSON.stringify(catalog);
-        } else {
-          Object.assign(catalog, this.getEngine(target));
-          const names = Array.from(catalog.emitters.keys());
-          return JSON.stringify(names);
-        }
+        return JSON.stringify(names);
       } catch (e) {
-        return target === "_all_" ? "{}" : "[]";
+        console.warn(e);
+        return "[]";
       }
     }
   }
