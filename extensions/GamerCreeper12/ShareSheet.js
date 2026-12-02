@@ -316,7 +316,7 @@
                 default: "Could not load the image (HTTP {status}).",
                 description: "{status} is an HTTP status code",
               },
-              { status: response.status }
+              { status: Cast.toString(response.status) }
             )
           );
         }
