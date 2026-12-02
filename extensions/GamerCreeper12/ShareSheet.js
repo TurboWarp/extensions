@@ -1,5 +1,5 @@
 // Name: ShareSheet
-// ID: gamerCreeperShare
+// ID: gamercreepernoobssharesheetextension
 // Description: Share data from your browser.
 // By: GamerCreeper12 <https://scratch.mit.edu/users/GamerCreeper12/>
 // License: MPL-2.0
@@ -13,16 +13,108 @@
 
   const Cast = Scratch.Cast;
 
+  const MIME_EXTENSIONS = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/gif": "gif",
+    "image/webp": "webp",
+    "image/svg+xml": "svg",
+    "image/bmp": "bmp",
+    "image/avif": "avif",
+  };
+
+  const EXTENSION_MIME_TYPES = {};
+  for (const [mimeType, extension] of Object.entries(MIME_EXTENSIONS)) {
+    EXTENSION_MIME_TYPES[extension] = mimeType;
+  }
+  EXTENSION_MIME_TYPES.jpeg = "image/jpeg";
+
+  const normalizeMimeType = (mimeType) =>
+    typeof mimeType === "string"
+      ? mimeType.split(";")[0].trim().toLowerCase()
+      : "";
+
+  const getExtensionFromName = (name) => {
+    const fileName = Cast.toString(name).split(/[\\/]/).pop() || "";
+    const match = /\.([a-z0-9]+)$/i.exec(fileName);
+    return match ? match[1].toLowerCase() : "";
+  };
+
+  const getMimeType = (mimeType, fileName) => {
+    const normalized = normalizeMimeType(mimeType);
+    if (normalized) return normalized;
+    return EXTENSION_MIME_TYPES[getExtensionFromName(fileName)] || "";
+  };
+
+  const getFileNameFromUrl = (url) => {
+    try {
+      const parsed = new URL(Cast.toString(url), location.href);
+      const lastSegment = parsed.pathname.split("/").pop() || "";
+      try {
+        return decodeURIComponent(lastSegment);
+      } catch (e) {
+        return lastSegment;
+      }
+    } catch (e) {
+      return "";
+    }
+  };
+
+  const getMimeTypeFromDataUri = (dataUri) => {
+    const match = /^data:([^;,]+)/i.exec(Cast.toString(dataUri));
+    return match ? match[1] : "";
+  };
+
+  const makeFileName = (name, mimeType, fallbackName) => {
+    let base = Cast.toString(name).split(/[\\/]/).pop() || "";
+    try {
+      base = decodeURIComponent(base);
+    } catch (e) {
+      // The name was not URI-encoded; leave it as-is.
+    }
+    const mimeExtension = MIME_EXTENSIONS[normalizeMimeType(mimeType)] || "";
+    if (mimeExtension) {
+      base = base.replace(/\.[^./\\]+$/, "");
+    }
+    base = base.replace(/[<>:"/\\|?*]/g, "_");
+    base = Array.from(base)
+      .filter((character) => character.charCodeAt(0) >= 32)
+      .join("")
+      .trim();
+    if (!base) base = fallbackName;
+    return mimeExtension ? `${base}.${mimeExtension}` : base;
+  };
+
+  const createImageFile = (blob, name, fallbackName, mimeTypeOverride) => {
+    const mimeType = getMimeType(mimeTypeOverride || blob.type, name);
+    const fileName = makeFileName(name, mimeType, fallbackName);
+    return new File([blob], fileName, { type: mimeType });
+  };
+
+  const getErrorMessage = (err) => {
+    if (err && typeof err.message === "string" && err.message) {
+      return err.message;
+    }
+    return Cast.toString(err);
+  };
+
   class GamerCreeperShareExtension {
     constructor() {
-      this.dataType = "text";
+      this.resetState();
+      Scratch.vm.runtime.on("PROJECT_START", () => this.resetState());
+      Scratch.vm.runtime.on("PROJECT_LOADED", () => this.resetState());
+    }
+
+    resetState() {
       this.title = "";
-      this.data = null;
-      this.shareData = {};
+      this.text = "";
+      this.url = "";
+      this.file = null;
       this.cancelled = false;
       this.hasError = false;
       this.errorMsg = "";
     }
+
     getInfo() {
       return {
         id: "gamercreepernoobssharesheetextension",
@@ -40,7 +132,7 @@
           {
             opcode: "settitleandtextto",
             blockType: Scratch.BlockType.COMMAND,
-            text: Scratch.translate("set title [TITLE]"),
+            text: Scratch.translate("set title to [TITLE]"),
             arguments: {
               TITLE: {
                 type: Scratch.ArgumentType.STRING,
@@ -51,7 +143,7 @@
           {
             opcode: "setdatatotxt",
             blockType: Scratch.BlockType.COMMAND,
-            text: Scratch.translate("set data to text [TXT]"),
+            text: Scratch.translate("set text to [TXT]"),
             arguments: {
               TXT: {
                 type: Scratch.ArgumentType.STRING,
@@ -62,29 +154,29 @@
           {
             opcode: "setdatatourl",
             blockType: Scratch.BlockType.COMMAND,
-            text: Scratch.translate("set data to url [URL]"),
+            text: Scratch.translate("set URL to [URL]"),
             arguments: {
               URL: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: Scratch.translate("https://example.com"),
+                defaultValue: "https://example.com",
               },
             },
           },
           {
             opcode: "setdatatoimageurl",
             blockType: Scratch.BlockType.COMMAND,
-            text: Scratch.translate("set data to image url [URL]"),
+            text: Scratch.translate("set image from URL [URL]"),
             arguments: {
               URL: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: Scratch.translate("https://example.com/myimage/"),
+                defaultValue: "https://example.com/image.png",
               },
             },
           },
           {
             opcode: "setdatatocostume",
             blockType: Scratch.BlockType.COMMAND,
-            text: Scratch.translate("set data to costume [COSTUME]"),
+            text: Scratch.translate("set image from costume [COSTUME]"),
             arguments: {
               COSTUME: {
                 type: Scratch.ArgumentType.COSTUME,
@@ -94,12 +186,12 @@
           {
             opcode: "share",
             blockType: Scratch.BlockType.COMMAND,
-            text: Scratch.translate("share data"),
+            text: Scratch.translate("share"),
           },
           {
             opcode: "isdatatosharesupported",
             blockType: Scratch.BlockType.BOOLEAN,
-            text: Scratch.translate("is last data to share supported?"),
+            text: Scratch.translate("is the data to share supported?"),
           },
           {
             opcode: "iscancelled",
@@ -109,7 +201,7 @@
           {
             opcode: "gotaerrortwhilesharing",
             blockType: Scratch.BlockType.BOOLEAN,
-            text: Scratch.translate("got a error while sharing?"),
+            text: Scratch.translate("got an error while sharing?"),
           },
           {
             opcode: "lasterrormsg",
@@ -126,48 +218,65 @@
 
     isShareSheetDataSupported(shareData) {
       if (!this.isShareSheetSupported()) return false;
-      return !!navigator.canShare(shareData);
+      try {
+        return !!navigator.canShare(shareData);
+      } catch (err) {
+        return false;
+      }
     }
 
-    async shareDataFunc(shareData) {
-      if (!this.isShareSheetDataSupported(shareData)) return;
-      await navigator.share(shareData);
+    clearError() {
+      this.hasError = false;
+      this.errorMsg = "";
+    }
+
+    setError(message) {
+      this.hasError = true;
+      this.errorMsg = message;
+    }
+
+    hasShareableData() {
+      return !!(this.text || this.url || this.file);
+    }
+
+    buildShareData() {
+      const shareData = {};
+      if (this.title) shareData.title = this.title;
+      if (this.text) shareData.text = this.text;
+      if (this.url) shareData.url = this.url;
+      if (this.file) shareData.files = [this.file];
+      return shareData;
     }
 
     async shareDataForShareSheet() {
-      if (!this.isShareSheetSupported()) return;
-      this.shareData = {};
       this.cancelled = false;
-      this.hasError = false;
+      this.clearError();
+
+      if (!this.isShareSheetSupported()) {
+        this.setError(
+          Scratch.translate("Sharing is not supported in this browser.")
+        );
+        return;
+      }
+
+      if (!this.hasShareableData()) {
+        this.setError(Scratch.translate("There is no data to share."));
+        return;
+      }
+
+      const shareData = this.buildShareData();
+      if (!this.isShareSheetDataSupported(shareData)) {
+        this.setError(Scratch.translate("The browser cannot share this data."));
+        return;
+      }
+
       try {
-        switch (this.dataType) {
-          case "text":
-            if (this.title) this.shareData["title"] = this.title;
-            if (this.data) this.shareData["text"] = this.data;
-            await this.shareDataFunc(this.shareData);
-            break;
-
-          case "url":
-            if (this.title) this.shareData["title"] = this.title;
-            if (this.data) this.shareData["url"] = this.data;
-            await this.shareDataFunc(this.shareData);
-            break;
-
-          case "image":
-            if (this.title) this.shareData["title"] = this.title;
-            if (this.data) this.shareData["files"] = [this.data];
-            await this.shareDataFunc(this.shareData);
-            break;
-
-          default:
-            return;
-        }
+        await navigator.share(shareData);
       } catch (err) {
-        if (err.name === "AbortError") {
+        if (err && err.name === "AbortError") {
           this.cancelled = true;
         } else {
-          this.hasError = true;
-          this.errorMsg = err;
+          this.setError(getErrorMessage(err));
         }
       }
     }
@@ -178,57 +287,91 @@
     }
 
     settitleandtextto({ TITLE: title }) {
-      this.title = Cast.toString(title) || "Share";
+      this.title = Cast.toString(title);
     }
 
     setdatatotxt({ TXT: text }) {
-      this.dataType = "text";
-      this.data = Cast.toString(text);
+      this.clearError();
+      this.text = Cast.toString(text);
     }
 
     setdatatourl({ URL: url }) {
-      this.dataType = "url";
-      this.data = Cast.toString(url);
+      this.clearError();
+      this.url = Cast.toString(url);
     }
 
     async setdatatoimageurl({ URL: url }) {
-      this.hasError = false;
+      this.clearError();
+      this.file = null;
+
+      const urlString = Cast.toString(url);
+      if (!urlString) return;
+
       try {
-        const response = await Scratch.fetch(url);
+        const response = await Scratch.fetch(urlString);
+        if (!response.ok) {
+          throw new Error(
+            Scratch.translate(
+              {
+                default: "Could not load the image (HTTP {status}).",
+                description: "{status} is an HTTP status code",
+              },
+              { status: response.status }
+            )
+          );
+        }
         const blob = await response.blob();
-
-        const imageFile = new File([blob], "image.png", {
-          type: blob.type,
-        });
-
-        this.dataType = "image";
-        this.data = imageFile;
+        this.file = createImageFile(
+          blob,
+          getFileNameFromUrl(urlString),
+          "image"
+        );
       } catch (err) {
-        this.hasError = true;
-        this.errorMsg = err.message;
+        this.setError(getErrorMessage(err));
       }
     }
 
     async setdatatocostume({ COSTUME: costumeName }, util) {
+      this.clearError();
+      this.file = null;
+
+      const name = Cast.toString(costumeName);
       const target = util.target;
-      const costumeIndex = target.getCostumeIndexByName(costumeName);
+      const costumeIndex = target.getCostumeIndexByName(name);
+      if (costumeIndex === -1) {
+        this.setError(
+          Scratch.translate(
+            {
+              default: 'Costume "{costume}" was not found.',
+              description: "{costume} is the name of a costume",
+            },
+            { costume: name }
+          )
+        );
+        return;
+      }
+
       const costume = target.sprite.costumes[costumeIndex];
-      const asset = costume.asset.encodeDataURI();
+      if (!costume || !costume.asset) {
+        this.setError(
+          Scratch.translate(
+            "The costume's image is not available in this project."
+          )
+        );
+        return;
+      }
 
-      this.hasError = false;
       try {
-        const response = await Scratch.fetch(asset);
+        const dataUri = costume.asset.encodeDataURI();
+        const response = await Scratch.fetch(dataUri);
         const blob = await response.blob();
-
-        const imageFile = new File([blob], "image.png", {
-          type: blob.type,
-        });
-
-        this.dataType = "image";
-        this.data = imageFile;
+        const mimeType =
+          blob.type ||
+          (costume.asset.assetType && costume.asset.assetType.contentType) ||
+          getMimeTypeFromDataUri(dataUri);
+        this.file = createImageFile(blob, costume.name, "costume", mimeType);
       } catch (err) {
-        this.hasError = true;
-        this.errorMsg = err.message;
+        this.setError(getErrorMessage(err));
       }
     }
 
@@ -237,7 +380,10 @@
     }
 
     isdatatosharesupported() {
-      return this.isShareSheetDataSupported(this.shareData);
+      if (!this.hasShareableData()) return false;
+      return Cast.toBoolean(
+        this.isShareSheetDataSupported(this.buildShareData())
+      );
     }
 
     iscancelled() {
