@@ -4,17 +4,25 @@ Blocks relating to vectors and various actions with them.
 These blocks store an X and Y component into a string.
 
 ## Making Vectors
-**Ways to make a vector**
+**Ways to make a new vector**
 
 ```scratch
-(position::#85b1ff)
+(position vector::#85b1ff)
 ```
 This sprite's location as a vector.
+
+```scratch
+(direction vector::#85b1ff)
+```
+This sprite's direction as a vector.
 
 ```scratch
 (vector x: [0] y: [0]::#85b1ff)
 ```
 Makes a vector with a specified X and Y component.
+
+## Transforming Vectors
+**Other ways to make a vector**
 
 ```scratch
 (vector x: [0] y: [0] to x: [1] y: [1]::#85b1ff)
@@ -25,6 +33,9 @@ Makes a vector between two points.
 (vector [0,0] to [1,1]::#85b1ff)
 ```
 Makes a vector between two vectors
+
+## Convert Vectors
+**Covert a vector to or from a direction**
 
 ```scratch
 ([0] direction to vector::#85b1ff)
@@ -66,6 +77,11 @@ Go to a vector's X and Y.
 move by vector [0,0]::#85b1ff
 ```
 Change X and Y by a vector.
+
+```scratch
+point in vector [0,0]::#85b1ff
+```
+Set direction to a vector.
 
 ## Vector Data
 **Get data on a vector**

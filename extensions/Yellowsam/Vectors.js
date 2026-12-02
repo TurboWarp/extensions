@@ -32,7 +32,7 @@
       return {
         // Extension Metadata
         id: "yellowsamvectors", // ID (Should not be changed)
-        name: "Vectors", // Name
+        name: Scratch.translate("Vectors"), // Name
         docsURI: "https://extensions.turbowarp.org/Yellowsam/Vectors", // Documentation
         color1: "#85b1ff", // Brightest (Block Color)
         color2: "#6ca4ff", // Slightly Darker (Menu Spaces)
@@ -42,7 +42,7 @@
             // ( position vector )
             opcode: "posasvec",
             blockType: BlockType.REPORTER,
-            text: "position vector",
+            text: Scratch.translate("position vector"),
             filter: [Scratch.TargetType.SPRITE],
           },
 
@@ -50,7 +50,7 @@
             // ( direction vector )
             opcode: "dirasvec",
             blockType: BlockType.REPORTER,
-            text: "direction vector",
+            text: Scratch.translate("direction vector"),
             filter: [Scratch.TargetType.SPRITE],
           },
 
@@ -58,7 +58,7 @@
             // ( vector x: _ y: _ )
             opcode: "newvec",
             blockType: BlockType.REPORTER,
-            text: "vector x: [X] y: [Y]",
+            text: Scratch.translate("vector x: [X] y: [Y]"),
             arguments: {
               X: {
                 type: ArgumentType.NUMBER,
@@ -77,7 +77,9 @@
             // ( vector x: _ y: _ to x: _ y: _ )
             opcode: "loctoloc",
             blockType: BlockType.REPORTER,
-            text: "vector x: [X1] y: [Y1] to x: [X2] y: [Y2]",
+            text: Scratch.translate(
+              "vector x: [X1] y: [Y1] to x: [X2] y: [Y2]"
+            ),
             arguments: {
               X1: {
                 type: ArgumentType.NUMBER,
@@ -102,7 +104,7 @@
             // ( vector _ to _ )
             opcode: "vectovec",
             blockType: BlockType.REPORTER,
-            text: "vector [VEC1] to [VEC2]",
+            text: Scratch.translate("vector [VEC1] to [VEC2]"),
             arguments: {
               VEC1: {
                 type: ArgumentType.STRING,
@@ -121,7 +123,7 @@
             // ( _ direction to vector )
             opcode: "dirtovec",
             blockType: BlockType.REPORTER,
-            text: "direction [NUM] to vector",
+            text: Scratch.translate("direction [NUM] to vector"),
             arguments: {
               NUM: {
                 type: ArgumentType.ANGLE,
@@ -134,7 +136,7 @@
             // ( _ vector to direction )
             opcode: "vectodir",
             blockType: BlockType.REPORTER,
-            text: "vector [VEC] to direction",
+            text: Scratch.translate("vector [VEC] to direction"),
             arguments: {
               VEC: {
                 type: ArgumentType.STRING,
@@ -149,7 +151,7 @@
             // ( vectors _ ? _ )
             opcode: "vecoperands",
             blockType: BlockType.REPORTER,
-            text: "vectors [VEC1] [OPERAND] [VEC2]",
+            text: Scratch.translate("vectors [VEC1] [OPERAND] [VEC2]"),
             arguments: {
               VEC1: {
                 type: ArgumentType.STRING,
@@ -170,7 +172,7 @@
             // ( vector _ length ? _ )
             opcode: "veclenoperands",
             blockType: BlockType.REPORTER,
-            text: "vector [VEC] length [OPERAND] [NUM]",
+            text: Scratch.translate("vector [VEC] length [OPERAND] [NUM]"),
             arguments: {
               VEC: {
                 type: ArgumentType.STRING,
@@ -191,7 +193,7 @@
             // ( vector _ length _ )
             opcode: "setveclen",
             blockType: BlockType.REPORTER,
-            text: "vector [VEC] length [NUM]",
+            text: Scratch.translate("vector [VEC] length [NUM]"),
             arguments: {
               VEC: {
                 type: ArgumentType.STRING,
@@ -207,10 +209,24 @@
           "---",
 
           {
+            // ( go to vector _ )
+            opcode: "gotovec",
+            blockType: BlockType.COMMAND,
+            text: Scratch.translate("go to vector [VEC]"),
+            filter: [Scratch.TargetType.SPRITE],
+            arguments: {
+              VEC: {
+                type: ArgumentType.STRING,
+                defaultValue: "0,0",
+              },
+            },
+          },
+
+          {
             // ( move by vector _ )
             opcode: "movebyvec",
             blockType: BlockType.COMMAND,
-            text: "move by vector [VEC]",
+            text: Scratch.translate("move by vector [VEC]"),
             filter: [Scratch.TargetType.SPRITE],
             arguments: {
               VEC: {
@@ -224,7 +240,7 @@
             // ( point in vector _ )
             opcode: "pointvec",
             blockType: BlockType.COMMAND,
-            text: "point in vector [VEC]",
+            text: Scratch.translate("point in vector [VEC]"),
             filter: [Scratch.TargetType.SPRITE],
             arguments: {
               VEC: {
@@ -240,7 +256,7 @@
             // ( vector _ ? )
             opcode: "vecproperty",
             blockType: BlockType.REPORTER,
-            text: "vector [VEC] [PROP]",
+            text: Scratch.translate("vector [VEC] [PROP]"),
             arguments: {
               VEC: {
                 type: ArgumentType.STRING,
@@ -257,7 +273,7 @@
             // ( vectors' _ _ dot product )
             opcode: "vecdotproduct",
             blockType: BlockType.REPORTER,
-            text: "vectors' [VEC1] [VEC2] dot product",
+            text: Scratch.translate("vectors' [VEC1] [VEC2] dot product"),
             arguments: {
               VEC1: {
                 type: ArgumentType.STRING,
@@ -274,7 +290,7 @@
             // ( vectors' _ _ distance )
             opcode: "vecdist",
             blockType: BlockType.REPORTER,
-            text: "vectors' [VEC1] [VEC2] distance",
+            text: Scratch.translate("vectors' [VEC1] [VEC2] distance"),
             arguments: {
               VEC1: {
                 type: ArgumentType.STRING,
@@ -293,7 +309,7 @@
             // ( _ radians to degrees )
             opcode: "radianstodegrees",
             blockType: BlockType.REPORTER,
-            text: "[NUM] radians to degrees",
+            text: Scratch.translate("[NUM] radians to degrees"),
             arguments: {
               NUM: {
                 type: ArgumentType.NUMBER,
@@ -306,7 +322,7 @@
             // ( _ degrees to radians )
             opcode: "degreestoradians",
             blockType: BlockType.REPORTER,
-            text: "[NUM] degrees to radians",
+            text: Scratch.translate("[NUM] degrees to radians"),
             arguments: {
               NUM: {
                 type: ArgumentType.ANGLE,
@@ -319,7 +335,7 @@
           PROPS: {
             // Properties
             acceptReporters: true,
-            items: ["x", "y", "length"],
+            items: ["x", "y", Scratch.translate("length")],
           },
           OPERANDS: {
             // Operands
@@ -413,7 +429,7 @@
     }
 
     gotovec({ VEC }, util) {
-      // Take a vector as X and Y coords to go to (Unused since I see little use now)
+      // Take a vector as X and Y coords to go to
       const sprite = util.target;
       VEC = Cast.toString(VEC).split(",");
       VEC = [Cast.toNumber(VEC[0]), Cast.toNumber(VEC[1])];
