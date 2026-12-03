@@ -101,6 +101,7 @@
         menuIconURI: icon,
         docsURI: "https://extensions.turbowarp.org/CubesterYT/KeySimulation",
 
+        externalCommunication: false,
         blocks: [
           {
             opcode: "pressKey",

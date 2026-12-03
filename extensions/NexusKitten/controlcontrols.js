@@ -80,6 +80,7 @@
         color1: "#ffab19",
         color2: "#ec9c13",
         color3: "#b87d17",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "showOption",

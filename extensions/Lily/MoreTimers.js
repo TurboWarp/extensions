@@ -45,6 +45,7 @@
         color1: "#5cb1d6",
         color2: "#428faf",
         color3: "#3281a3",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "whenTimerOp",

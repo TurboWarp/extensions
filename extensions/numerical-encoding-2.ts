@@ -161,6 +161,7 @@
       return {
         id: "numericalencoding2",
         name: Scratch.translate("Numerical Encoding V2"),
+        externalCommunication: false,
         blocks: [
           {
             blockType: Scratch.BlockType.REPORTER,

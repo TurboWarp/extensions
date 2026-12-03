@@ -53,6 +53,7 @@
 
         menuIconURI: icon,
 
+        externalCommunication: false,
         blocks: [
           {
             opcode: "is_regexp_block",

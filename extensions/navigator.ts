@@ -13,6 +13,7 @@
       return {
         id: "navigatorinfo",
         name: Scratch.translate("Navigator Info"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "getOS",

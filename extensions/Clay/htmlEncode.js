@@ -12,6 +12,7 @@
       return {
         id: "claytonhtmlencode",
         name: Scratch.translate("HTML Encode"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "encode",

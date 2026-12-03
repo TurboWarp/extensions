@@ -256,6 +256,7 @@
       return {
         id: "jeremygamerTweening",
         name: Scratch.translate("Tweening"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "tweenValue",
