@@ -111,6 +111,7 @@
       return {
         id: "theshovelcanvaseffects",
         name: Scratch.translate("Canvas Effects"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "seteffect",

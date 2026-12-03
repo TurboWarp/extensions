@@ -25,6 +25,7 @@
         color3: "#990033",
         menuIconURI: extIcon,
         blockIconURI: blocksIcon,
+        externalCommunication: false,
         blocks: [
           {
             blockType: Scratch.BlockType.LABEL,

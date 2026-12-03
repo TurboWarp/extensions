@@ -24,6 +24,7 @@
       return {
         id: "xmerclosecontrol",
         name: Scratch.translate("Ask Before Closing Tab"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "setControl",

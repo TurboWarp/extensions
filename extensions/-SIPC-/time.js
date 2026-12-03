@@ -36,6 +36,7 @@
         color3: "#804000",
         menuIconURI,
         blockIconURI,
+        externalCommunication: false,
         blocks: [
           {
             opcode: "Timestamp",

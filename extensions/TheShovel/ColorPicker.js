@@ -42,6 +42,7 @@
         color1: "#ff7db5",
         color2: "#e0649a",
         color3: "#c14d7f",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "showPicker",

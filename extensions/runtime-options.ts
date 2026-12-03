@@ -73,6 +73,7 @@
         color1: "#8c9abf",
         color2: "#7d8aab",
         color3: "#6f7b99",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "getEnabled",
