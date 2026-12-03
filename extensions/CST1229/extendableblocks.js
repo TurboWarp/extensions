@@ -37,6 +37,7 @@
         id: exId,
         name: Scratch.translate("Extendable Blocks"),
         menuIconURI: menuIconURI,
+        externalCommunication: false,
         blocks: [
           {
             opcode: "extendJoin",

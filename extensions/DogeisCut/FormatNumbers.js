@@ -179,6 +179,7 @@
         name: Scratch.translate("Format Numbers"),
         color1: "#419873",
         color2: "#4CA981",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "formatNumber",

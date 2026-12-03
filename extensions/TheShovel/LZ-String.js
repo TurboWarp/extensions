@@ -45,6 +45,7 @@
         name: Scratch.translate("LZ Compress"),
         color1: "#2f3463",
         color2: "#2b2f59",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "compress",

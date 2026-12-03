@@ -9,6 +9,7 @@
         color3: "#0067a9",
         id: "nonameawaregex",
         name: Scratch.translate("Regular Expression"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "set",

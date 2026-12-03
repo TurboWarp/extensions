@@ -37,6 +37,7 @@
         id: "dninwakelock",
         name: Scratch.translate("Wake Lock"),
         docsURI: "https://extensions.turbowarp.org/DNin/wake-lock",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "setWakeLock",

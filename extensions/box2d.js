@@ -13339,6 +13339,7 @@
         docsURI: "https://extensions.turbowarp.org/box2d",
         menuIconURI: menuIconURI,
         blockIconURI: blockIconURI,
+        externalCommunication: false,
         blocks: [
           // Global Setup ------------------
 

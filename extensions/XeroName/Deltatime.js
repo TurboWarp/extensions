@@ -45,6 +45,7 @@
         color2: "#444444",
         color3: "#ffffff",
         menuIconURI: icon,
+        externalCommunication: false,
         blocks: [
           {
             opcode: "dt",

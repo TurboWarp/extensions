@@ -65,6 +65,7 @@
         name: Scratch.translate("Battery"),
         id: "battery",
         color1: "#cf8436",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "charging",

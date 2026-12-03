@@ -19,6 +19,7 @@
         color1: "#45a15c",
         color2: "#317041",
         color3: "#35523c",
+        externalCommunication: false,
         blocks: [
           {
             blockType: Scratch.BlockType.LABEL,
