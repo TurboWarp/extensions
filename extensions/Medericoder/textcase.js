@@ -240,6 +240,7 @@
       return {
         id: "medericodertextcase",
         name: Scratch.translate("Text Case"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "strictlyequal",

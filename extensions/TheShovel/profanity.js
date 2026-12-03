@@ -242,6 +242,7 @@
         color1: "#cf6a3c",
         color2: "#cf6a3c",
         color3: "#cf6a3c",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "checkProfanity",

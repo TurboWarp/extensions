@@ -100,6 +100,7 @@
         // id "text" would conflict with Scratch Lab's Animated Text (lab/text.js)
         id: "strings",
         name: Scratch.translate("Text"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "letters_of",

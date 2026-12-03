@@ -52,6 +52,7 @@
         color3: "#9D5D0E",
         blockIconURI: icon,
         name: Scratch.translate("Browser Fullscreen"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "fullscreen",

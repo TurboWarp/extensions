@@ -443,6 +443,7 @@
         color2: "#3460e3",
         color3: "#2851c9",
         menuIconURI,
+        externalCommunication: false,
         blocks: [
           {
             func: "addCamera",

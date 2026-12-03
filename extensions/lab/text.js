@@ -693,6 +693,7 @@
         name: Scratch.translate("Animated Text"),
         color1: "#9966FF",
         blockIconURI: blockIconURI,
+        externalCommunication: false,
         blocks: [
           {
             opcode: "setText",

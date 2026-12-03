@@ -175,6 +175,7 @@
       return {
         id: "Gamepad",
         name: Scratch.translate("Gamepad"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "gamepadConnected",

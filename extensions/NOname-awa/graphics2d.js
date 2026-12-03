@@ -14,6 +14,7 @@
         color1: "#ff976c",
         color2: "#cc7956",
         color3: "#e58861",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "line_section",
