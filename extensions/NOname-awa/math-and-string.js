@@ -8,6 +8,7 @@
         color3: "#48a100",
         id: "nonameawamathandstring",
         name: Scratch.translate("Math And String"),
+        externalCommunication: false,
         blocks: [
           /* eslint-disable extension/should-translate */
           {

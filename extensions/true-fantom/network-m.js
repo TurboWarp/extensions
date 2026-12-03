@@ -16,6 +16,7 @@
 
         menuIconURI: icon,
 
+        externalCommunication: false,
         blocks: [
           {
             opcode: "connected_to_internet_block",

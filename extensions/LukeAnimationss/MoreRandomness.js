@@ -24,6 +24,7 @@
         color1: "#00c749",
         color2: "#0ead48",
         color3: "#0f9942",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "setSeed",

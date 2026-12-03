@@ -14,6 +14,7 @@
       return {
         id: "lmsCast",
         name: Scratch.translate("Cast"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "toType",

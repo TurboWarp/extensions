@@ -11,6 +11,7 @@
         color1: "#cb0000",
         color2: "#a20000",
         color3: "#a20000",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "CN_number",

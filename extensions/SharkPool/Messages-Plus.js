@@ -96,6 +96,7 @@
         color2: "#E6AC00",
         color3: "#CC9900",
         menuIconURI,
+        externalCommunication: false,
         blocks: [
           {
             opcode: "whenAnyBroadcast",

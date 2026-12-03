@@ -138,6 +138,7 @@
       return {
         id: "pointerlock",
         name: Scratch.translate("Pointerlock"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "setLocked",
