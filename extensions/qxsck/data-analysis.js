@@ -11,6 +11,7 @@
       return {
         id: "qxsckdataanalysis",
         name: Scratch.translate({ id: "name", default: "Data Analysis" }),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "sum",

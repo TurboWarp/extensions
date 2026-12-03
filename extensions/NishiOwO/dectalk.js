@@ -41,6 +41,7 @@
         name: Scratch.translate("SharpVox Text to Speech"),
         blockIconURI: blockIconURI,
         color1: "#b3353f",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "speakAndWait",

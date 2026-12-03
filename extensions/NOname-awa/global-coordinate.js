@@ -18,6 +18,7 @@
         color1: "#2ea4a4",
         menuIconURI: icon,
         name: Scratch.translate("Global Coordinate"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "SET",

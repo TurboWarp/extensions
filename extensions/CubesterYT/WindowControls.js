@@ -56,6 +56,7 @@
         menuIconURI: icon,
         docsURI: "https://extensions.turbowarp.org/CubesterYT/WindowControls",
 
+        externalCommunication: false,
         blocks: [
           {
             blockType: Scratch.BlockType.LABEL,

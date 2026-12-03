@@ -305,6 +305,8 @@
         name: Scratch.translate("Face Sensing"),
         blockIconURI,
 
+        externalCommunication: false,
+
         blocks: [
           ...(detector
             ? []
