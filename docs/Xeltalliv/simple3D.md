@@ -964,6 +964,7 @@ Configures custom rectangular areas for different purposes for the currently act
 Viewport box specifies the area to which the rendered image will be stretched to cover from it's normal -1 to 1 range.
 Clipping box specifies the area in which pixels are allowed to be modified.
 Readback box specifies the area from which reading to list and reading to data URI blocks will read the pixels.
+Fractional values are rounded to the nearest integers.
 
 > [!NOTE]  
 > Coordinates are specified in **real pixels** starting from the bottom left corner, **not scratch units**. You can get the size of the Simple3D layer in pixels from either:

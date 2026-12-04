@@ -4829,10 +4829,10 @@ void main() {
         },
       },
       def: function ({ BOXTYPE, X1, Y1, X2, Y2 }) {
-        X1 = Cast.toNumber(X1);
-        Y1 = Cast.toNumber(Y1);
-        X2 = Cast.toNumber(X2);
-        Y2 = Cast.toNumber(Y2);
+        X1 = Math.round(Cast.toNumber(X1));
+        Y1 = Math.round(Cast.toNumber(Y1));
+        X2 = Math.round(Cast.toNumber(X2));
+        Y2 = Math.round(Cast.toNumber(Y2));
         const x = Math.min(X1, X2);
         const y = Math.min(Y1, Y2);
         const w = Math.max(X1, X2) - x;
