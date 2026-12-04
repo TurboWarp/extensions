@@ -1,8 +1,7 @@
-
 // Name: Cats Facts
 // ID: catsfacts
 // Description: Cat facts, breeds, age conversion, name generators and more.
-// By: mmangaming999
+// By: mmangaming999 <https://github.com/mmangaming999>
 // License: MIT
 
 /*
