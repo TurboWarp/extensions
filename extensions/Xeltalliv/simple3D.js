@@ -438,6 +438,7 @@
       this.mipEnabled = false;
       this.anisotropy = 1;
       this.hasDepthBuffer = false;
+      this.destroyed = false;
       this.update();
     }
     bindTexture() {
@@ -527,6 +528,7 @@
     destroy() {
       gl.deleteTexture(this.texture);
       for (const side of this.sides) side.destroy();
+      this.destroyed = true;
     }
   }
   class Texture2D extends Texture {
@@ -697,6 +699,7 @@
       this.uploadUsage = gl.STATIC_DRAW;
       this.dependants = new Set();
       this.dependencies = new Set();
+      this.destroyed = false;
     }
     update() {
       const buffers = {};
@@ -769,6 +772,7 @@
       for (const otherMesh of this.dependants) {
         otherMesh.update();
       }
+      this.destroyed = true;
       //TODO: continue
     }
   }
@@ -2414,7 +2418,7 @@ void main() {
         textureObj.main.failedToLoad = false;
         mesh.update();
         const onData = function (data) {
-          if (data == null || mesh.destroyed) {
+          if (data == null || mesh.destroyed || textureObj.destroyed) {
             textureObj.main.loading = false;
             textureObj.main.failedToLoad = true;
             return;
@@ -2512,7 +2516,7 @@ void main() {
         textureObj[lookup[SIDE]].failedToLoad = false;
         mesh.update();
         const onData = function (data) {
-          if (data == null || mesh.destroyed) {
+          if (data == null || mesh.destroyed || textureObj.destroyed) {
             textureObj[lookup[SIDE]].loading = false;
             textureObj[lookup[SIDE]].failedToLoad = true;
             return;
@@ -2886,7 +2890,7 @@ void main() {
             list.value.slice(),
             transforms.import
           );
-          if (!output) return;
+          if (!output || mesh.destroyed) return;
           if (output.xyz) {
             const value = new Float32Array(output.xyz);
             uploadBuffer(mesh, "position", value, 3, 0);
