@@ -969,8 +969,8 @@ Fractional values are rounded to the nearest integers.
 > [!NOTE]  
 > Coordinates are specified in **real pixels** starting from the bottom left corner, **not scratch units**. You can get the size of the Simple3D layer in pixels from either:
 ```scratch
-(stage width :: sensing)
-(stage height :: sensing)
+(canvas width :: sensing)
+(canvas height :: sensing)
 
 (render target [width v] :: sensing)
 (render target [height v] :: sensing)
