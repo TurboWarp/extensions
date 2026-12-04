@@ -1927,6 +1927,9 @@ void main() {
   let canvasResolution;
   let canvasUseNearest;
 
+  // Simple3D is designed with the assumption that the modified transforms
+  // are never modified in-place and are always created as new arrays
+
   function resetEverything(options = {}) {
     for (const mesh of meshes.values()) {
       mesh.destroy();
