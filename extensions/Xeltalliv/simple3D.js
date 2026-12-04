@@ -2628,6 +2628,10 @@ void main() {
         uploadBuffer(mesh, "boneIndices", valueI, COUNT, 0);
         if (COUNT > 1) {
           uploadBuffer(mesh, "boneWeights", valueW, COUNT, 0);
+        } else if (mesh.myBuffers.boneWeights) {
+          mesh.myBuffers.boneWeights.destroy();
+          delete mesh.myBuffers.boneWeights;
+          mesh.update();
         }
       },
     },
@@ -3320,7 +3324,7 @@ void main() {
             0
           );
         }
-        if (mesh.buffers.boneIndices) {
+        if (mesh.buffers.boneIndices && program.aloc.a_index !== undefined) {
           gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.boneIndices.buffer);
           gl.enableVertexAttribArray(program.aloc.a_index);
           gl.vertexAttribPointer(
@@ -3332,7 +3336,7 @@ void main() {
             0
           );
         }
-        if (mesh.buffers.boneWeights) {
+        if (mesh.buffers.boneWeights && program.aloc.a_weight !== undefined) {
           gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.boneWeights.buffer);
           gl.enableVertexAttribArray(program.aloc.a_weight);
           gl.vertexAttribPointer(
@@ -3688,10 +3692,10 @@ void main() {
         if (mesh.buffers.texCoords) {
           gl.disableVertexAttribArray(program.aloc.a_uv);
         }
-        if (mesh.buffers.boneIndices) {
+        if (mesh.buffers.boneIndices && program.aloc.a_index !== undefined) {
           gl.disableVertexAttribArray(program.aloc.a_index);
         }
-        if (mesh.buffers.boneWeights) {
+        if (mesh.buffers.boneWeights && program.aloc.a_weight !== undefined) {
           gl.disableVertexAttribArray(program.aloc.a_weight);
         }
         if (mesh.buffers.instanceTransforms) {
