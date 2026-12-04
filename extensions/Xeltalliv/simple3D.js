@@ -4390,6 +4390,7 @@ void main() {
           default:
             return;
         }
+        transforms[selectedTransform] = transforms[selectedTransform].slice();
         transforms[selectedTransform][index] += Cast.toNumber(FACTOR);
       },
     },
