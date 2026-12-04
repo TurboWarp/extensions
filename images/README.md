@@ -329,3 +329,7 @@ All images in this folder are licensed under the [GNU General Public License ver
 
 ## LukeAnimationss/MoreRandomness.png
  - Created by [@LukeAnimationss](https://scratch.mit.edu/users/LukeAnimationss/)
+
+## mmangaming999/CatsFacts.png
+- Created by [@mmangaming999](https://github.com/mmangaming999).
+- Designed using Photopea.
