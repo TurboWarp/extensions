@@ -3,10 +3,13 @@
 // Description: Make GPU accelerated 3D projects easily.
 // By: Vadik1 <https://scratch.mit.edu/users/Vadik1/>
 // License: MPL-2.0 AND BSD-3-Clause
-// Version: 1.3.0
+// Version: 1.3.1
 
 (function (Scratch) {
   "use strict";
+
+  // If you make any changes to the TurboWarp/extensions version of this extension,
+  // regardless of how small, please increment the version number.
 
   /*
    * A modified version of m4 library based on one of the earlier lessons on webglfundamentals.org
