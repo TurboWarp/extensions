@@ -1,7 +1,7 @@
 // Name: Cats Facts
 // ID: catsfacts
 // Description: Cat facts, breeds, age conversion, name generators and more.
-// By: mmangaming999 <https://github.com/mmangaming999>
+// By: mmangaming999
 // License: MIT
 
 /*
@@ -189,7 +189,7 @@
             return (ExtForge.Variables.get("meowstring"))
         }
         async block_5717fa57f6b3ae44(args) {
-            return (("Yes. cats are cute beacause they are sooo fluffy and if you look at them, you wanna eat them and squish them. (=^･ω･^=)"))
+            return (("Yes. cats are cute beacause they are sooo fluffy and if you look at them, you wanna eat them and squish them. (=^ï½¥Ï‰ï½¥^=)"))
         }
         async block_ca0da360eafe6946(args) {
             return randomItem(ExtForge.Variables.get("catnames"));
@@ -273,7 +273,7 @@
         ExtForge.Variables.set("catcolors", (String(ExtForge.Variables.get("catcolors")).split(("|"))))
         ExtForge.Variables.set("catpersonalities", Scratch.Cast.toString(("Playful|Curious|Sleepy|Affectionate|Independent|Adventurous|Shy|Energetic|Gentle|Mischievous|Friendly|Talkative|Quiet|Clingy|Clever|Relaxed|Dramatic|Goofy|Brave|Cuddly|Observant|Sassy|Chill|Social|Protective|Hungry|Grumpy|Chaotic|Patient|Confident|Silly|Loyal|Sweet|Stubborn|Mysterious")))
         ExtForge.Variables.set("catpersonalities", (String(ExtForge.Variables.get("catpersonalities")).split(("|"))))
-        ExtForge.Variables.set("catemoticons", Scratch.Cast.toString(("(=^･ω･^=)|(=^･ｪ･^=)|(=^･^=)|(=^‥^=)|(=｀ω´=)|(=ＴェＴ=)|(=；ェ；=)|(=^-ω-^=)|(=^･o･^=)|ฅ(＾・ω・＾ฅ)|ฅ^•ﻌ•^ฅ|(^・ω・^ )|:3|=^_^=|≽^•⩊•^≼|^._.^|ฅ(•ㅅ•❀)ฅ|(=ↀωↀ=)|(=①ω①=)|(=｀ェ´=)|ʕ•̫͡•ʔ|/ᐠ｡ꞈ｡ᐟ\\|/ᐠ - ˕ -マ|/ᐠ˵- ⩊ -˵マ|(=චᆽච=)|(=^ ◡ ^=)|(=^ ◕ ω ◕ ^=)|ฅ(=･ω･=)ฅ|(=^▽^=)|(=^ ◇ ^=)")))
+        ExtForge.Variables.set("catemoticons", Scratch.Cast.toString(("(=^ï½¥Ï‰ï½¥^=)|(=^ï½¥ï½ªï½¥^=)|(=^ï½¥^=)|(=^â€¥^=)|(=ï½€Ï‰Â´=)|(=ï¼´ã‚§ï¼´=)|(=ï¼›ã‚§ï¼›=)|(=^-Ï‰-^=)|(=^ï½¥oï½¥^=)|à¸…(ï¼¾ãƒ»Ï‰ãƒ»ï¼¾à¸…)|à¸…^â€¢ï»Œâ€¢^à¸…|(^ãƒ»Ï‰ãƒ»^ )|:3|=^_^=|â‰½^â€¢â©Šâ€¢^â‰¼|^._.^|à¸…(â€¢ã……â€¢â€)à¸…|(=â†€Ï‰â†€=)|(=â‘ Ï‰â‘ =)|(=ï½€ã‚§Â´=)|Ê•â€¢Ì«Í¡â€¢Ê”|/á ï½¡êžˆï½¡áŸ\\|/á  - Ë• -ãƒž|/á Ëµ- â©Š -Ëµãƒž|(=à¶ á†½à¶ =)|(=^ â—¡ ^=)|(=^ â—• Ï‰ â—• ^=)|à¸…(=ï½¥Ï‰ï½¥=)à¸…|(=^â–½^=)|(=^ â—‡ ^=)")))
         ExtForge.Variables.set("catemoticons", (String(ExtForge.Variables.get("catemoticons")).split(("|"))))
         ExtForge.Variables.set("catdreams", Scratch.Cast.toString(("An infinite supply of tuna|Chasing a giant mouse|Sleeping on a cloud|Living in a cardboard castle|Swimming in a sea of catnip|Ruling the entire universe|Catching the red laser dot|Eating a giant fish|Flying through space|Being a superhero|Sleeping for 100 years|Getting infinite head scratches|Exploring a magical forest|Finding a mountain of treats|Becoming a famous singer|Owning a human|Living on the moon|Having a golden litter box|Chasing butterflies|Becoming the king of cats|Discovering a planet made of fish|Knocking everything off a table|Living inside a giant blanket|Meeting an alien cat|Having unlimited cardboard boxes|Becoming invisible|Eating a tuna sandwich|Taking over the internet|Finding the warmest sunny spot|Having a personal chef|Being a tiny lion|Exploring an underwater kingdom|Sleeping on a giant pillow|Becoming a wizard|Getting cuddles forever")))
         ExtForge.Variables.set("catdreams", (String(ExtForge.Variables.get("catdreams")).split(("|"))))
@@ -281,3 +281,4 @@
 
     Scratch.extensions.register(extension);
 })(Scratch);
+
