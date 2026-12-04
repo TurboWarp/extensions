@@ -2433,8 +2433,10 @@ void main() {
         };
         if (imageSourceSync) {
           onData(imageSourceSync);
-        } else {
+        } else if (imageSource) {
           imageSource.then(onData);
+        } else {
+          onData(null);
         }
       },
     },
@@ -2531,8 +2533,10 @@ void main() {
         };
         if (imageSourceSync) {
           onData(imageSourceSync);
-        } else {
+        } else if (imageSource) {
           imageSource.then(onData);
+        } else {
+          onData(null);
         }
       },
     },
