@@ -449,7 +449,7 @@ set [my mesh] bone indices [listIndices v] weights [listWeights v] count per ver
 ```
 Used for setting bone indices and weights.
 Count per vertex must be in range between 1 and 4.
-Indices start from 1.
+Indices start from 0.
 Weights are not used when count per vertex is 1.
 Length of supplied indices and weights lists have to match and be divisible by "count per vertex".
 
