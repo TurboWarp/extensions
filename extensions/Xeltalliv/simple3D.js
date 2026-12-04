@@ -2660,6 +2660,7 @@ void main() {
           "list"
         );
         if (!mesh || !list) return;
+        if (list.value.length % 16 !== 0) return;
         const value = list.value.map(Cast.toNumber);
         const myData = mesh.myData;
 
