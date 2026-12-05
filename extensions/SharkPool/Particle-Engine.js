@@ -1840,7 +1840,7 @@ void main() {
       const target = this.getSprite(args.TARGET);
       const data = this.getEngine(target);
       try {
-        const names = Array.from(data.emitters.keys());
+        const names = Array.from(data.emitters?.keys() ?? []);
         return JSON.stringify(names);
       } catch (e) {
         console.warn(e);
