@@ -1,4 +1,8 @@
-
+// Name: Screen Split
+// ID: screensplit
+// Description: Split the stage horizontally, vertically, or diagonally and animate each section independently.
+// By: keitoils002-beep
+// License: MPL-2.0
 (function (Scratch) {
     'use strict';
 
