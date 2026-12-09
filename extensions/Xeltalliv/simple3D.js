@@ -315,8 +315,8 @@
   class Buffer {
     constructor(type) {
       this.buffer = gl.createBuffer();
-      this.bytesPerEl = 1;
-      this.size = 1;
+      this.bytesPerEl = 0;
+      this.size = 0;
       this.length = 0;
       this.type = type;
     }
@@ -688,6 +688,13 @@
       super.destroy();
     }
   }
+  const Update_nothing         = 0;
+  const Update_bufferStructure = 1;
+  const Update_bufferLength    = 2;
+  const Update_flags           = 4;
+  const Update_drawFn          = 8;
+  const Update_flagsAndDrawFn  = Update_flags | Update_drawFn;
+  const Update_all             = Update_bufferStructure | Update_bufferLength | Update_flags | Update_drawFn;
   class Mesh {
     constructor(name) {
       this.name = name;
@@ -695,13 +702,24 @@
       this.myBuffers = {};
       this.data = {};
       this.myData = {};
+
+      this.vaoDirty = true;
+      this.vao = null;
+      this.lengthsDirty = true;
+      this.lengthsMismatch = true;
+      this.flagsDirty = true;
+      this.flagsArray = [];
+      this.flagsString = "";
+      this.drawFnDirty = true;
+      this.drawFn = null;
+
       this.uploadOffset = -1;
       this.uploadUsage = gl.STATIC_DRAW;
       this.dependants = new Set();
       this.dependencies = new Set();
       this.destroyed = false;
     }
-    update() {
+    update(options=0) {
       const buffers = {};
       const data = {};
       for (const otherMesh of this.dependencies) {
@@ -710,8 +728,24 @@
       }
       this.buffers = Object.assign(buffers, this.myBuffers);
       this.data = Object.assign(data, this.myData);
+      if (options & Update_bufferLength) {
+        this.lengthsDirty = true;
+        this.drawFnDirty = true;
+      }
+      if (options & Update_bufferStructure) {
+        this.flagsDirty = true;
+        this.vaoDirty = true;
+        this.lengthsDirty = true;
+        this.drawFnDirty = true;
+      }
+      if (options & Update_flags) {
+        this.flagsDirty = true;
+      }
+      if (options & Update_drawFn) {
+        this.drawFnDirty = true;
+      }
       for (const otherMesh of this.dependants) {
-        otherMesh.update();
+        otherMesh.update(options);
       }
     }
     dependsOn(mesh) {
@@ -758,6 +792,214 @@
     estimateVRAM() {
       return this.estimateListVRAM() + this.estimateTextureVRAM();
     }
+    deleteBuffer(name) {
+      if (!hasOwn(this.myBuffers, name)) return;
+      this.myBuffers[name].destroy();
+      delete this.myBuffers[name];
+      this.update(Update_bufferStructure);
+    }
+    _attribute(loc, buffer, type=gl.FLOAT, norm=false) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer.buffer);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, buffer.size, type, norm, 0, 0);
+    }
+    _instanceAttribute(loc, buffer, type=gl.FLOAT, norm=false) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer.buffer);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, buffer.size, type, norm, 0, 0);
+        gl.vertexAttribDivisor(loc, 1);
+    }
+    createVao() {
+      if (this.vao) {
+        gl.deleteVertexArray(this.vao);
+      }
+
+      const buffers = this.buffers;
+      const aloc = Locations;
+
+      this.vao = gl.createVertexArray();
+      gl.bindVertexArray(this.vao);
+
+      if (buffers.indices) {
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers.indices.buffer);
+      }
+
+      if (buffers.position) {
+        this._attribute(aloc.a_position, buffers.position, gl.FLOAT);
+      }
+      if (buffers.colors) {
+        this._attribute(aloc.a_color, buffers.colors, gl.UNSIGNED_BYTE, true);
+      }
+      if (buffers.texCoords) {
+        this._attribute(aloc.a_uv, buffers.texCoords, gl.FLOAT);
+      }
+      if (buffers.boneIndices) {
+        this._attribute(aloc.a_index, buffers.boneIndices, gl.BYTE);
+      }
+      if (buffers.boneWeights) {
+        this._attribute(aloc.a_weight, buffers.boneWeights, gl.UNSIGNED_SHORT, true);
+      }
+      if (buffers.instanceTransforms) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers.instanceTransforms.buffer);
+        if (buffers.instanceTransforms.size == 16) {
+          gl.enableVertexAttribArray(aloc.a_instanceTransform + 0);
+          gl.enableVertexAttribArray(aloc.a_instanceTransform + 1);
+          gl.enableVertexAttribArray(aloc.a_instanceTransform + 2);
+          gl.enableVertexAttribArray(aloc.a_instanceTransform + 3);
+          gl.vertexAttribPointer(aloc.a_instanceTransform + 0, 4, gl.FLOAT, false, 64, 0);
+          gl.vertexAttribPointer(aloc.a_instanceTransform + 1, 4, gl.FLOAT, false, 64, 16);
+          gl.vertexAttribPointer(aloc.a_instanceTransform + 2, 4, gl.FLOAT, false, 64, 32);
+          gl.vertexAttribPointer(aloc.a_instanceTransform + 3, 4, gl.FLOAT, false, 64, 48);
+          gl.vertexAttribDivisor(aloc.a_instanceTransform + 0, 1);
+          gl.vertexAttribDivisor(aloc.a_instanceTransform + 1, 1);
+          gl.vertexAttribDivisor(aloc.a_instanceTransform + 2, 1);
+          gl.vertexAttribDivisor(aloc.a_instanceTransform + 3, 1);
+        } else {
+          this._instanceAttribute(aloc.a_instanceTransform, buffers.instanceTransforms, gl.FLOAT);
+        }
+      }
+      if (buffers.instanceColors) {
+        this._instanceAttribute(aloc.a_instanceColor, buffers.instanceColors, gl.FLOAT);
+      }
+      if (buffers.instanceUVOffsets) {
+        this._instanceAttribute(aloc.a_instanceUV, buffers.instanceUVOffsets, gl.FLOAT);
+      }
+      this.vaoDirty = false;
+    }
+    deleteVao() {
+      if (this.vao) {
+        gl.deleteVertexArray(this.vao);
+        this.vao = null;
+      }
+    }
+    // Reference:
+    // createVao -> updateFlags
+    // checkLengths -> updateGlCall
+
+    // bufferLengthDirty -> lengthMismatch + drawFn
+    // bufferStructureDirty -> flags + vao + lengthMismatch + drawFn
+    // dataDirty -> flags | drawFn
+    checkLengths() {
+      let length = -1;
+      let lengthIns = -1;
+      let mismatch = !this.buffers.position || this.buffers.position.length == 0;
+      for (const name in this.buffers) {
+        const buffer = this.buffers[name];
+        if (buffer.type == 0) {
+          if (length == -1) length = buffer.length;
+          else if (length !== buffer.length) mismatch = true;
+        } else if (buffer.type == 1) {
+          if (lengthIns == -1) lengthIns = buffer.length;
+          else if (lengthIns !== buffer.length) mismatch = true;
+        }
+      }
+      this.lengthsDirty = false;
+      this.lengthsMismatch = mismatch;
+    }
+    updateFlags() {
+      const buffers = this.buffers;
+      const data = this.data;
+
+      const flags = [];
+
+      // Buffer related flags
+      if (buffers.colors) flags.push("COLORS");
+      if (buffers.texCoords) flags.push(`TEXTURES ${buffers.texCoords.size}`);
+      if (buffers.boneIndices && data.bonesDiff) {
+        flags.push(`SKINNING ${buffers.boneIndices.size}`);
+        flags.push(`BONE_COUNT ${data.bonesDiff.length / 16}`);
+      }
+      if (buffers.instanceTransforms) {
+        flags.push("INSTANCING");
+        if (buffers.instanceTransforms.size <= 3) flags.push("INSTANCE_POS");
+        if (buffers.instanceTransforms.size == 4) flags.push("INSTANCE_POS_SCALE");
+        if (buffers.instanceTransforms.size == 16) flags.push("INSTANCE_MATRIX");
+      }
+      if (buffers.instanceColors) flags.push("INSTANCE_COLOR");
+      if (buffers.instanceUVOffsets) flags.push(buffers.instanceUVOffsets.size == 4 ? "INSTANCE_UVS" : "INSTANCE_UV");
+
+      // Data related flags
+      if (data.interpolation) flags.push(data.interpolation);
+      if (data.alphaTest > 0) flags.push("ALPHATEST");
+      if (data.makeOpaque) flags.push("MAKE_OPAQUE");
+      if (data.billboarding) flags.push("BILLBOARD");
+      if (data.uvOffset) flags.push("UV_OFFSET");
+      if (data.primitives === gl.POINTS) flags.push("POINT_SIZE");
+
+      this.flagsDirty = false;
+      this.flagsArray = flags;
+      this.flagsString = flags.join("|");
+    }
+    updateDrawFn() {
+      const data = this.data;
+      const buffers = this.buffers;
+      const length = buffers.position ? buffers.position.length : 0;
+      const primitives = data.primitives ?? gl.TRIANGLES;
+      const indicesType = buffers.indices ? BytesPerElToGlType[buffers.indices.bytesPerEl] : 0;
+
+      if (data.drawRanges && data.drawRanges[0].length == data.drawRanges[1].length) {
+        const multiDrawCount = data.drawRanges[0].length;
+        let starts = [];
+        let amounts = [];
+        for (let i = 0; i < multiDrawCount; i++) {
+          const drStart = data.drawRanges[0][i];
+          const drAmount = data.drawRanges[1][i];
+          const amountMax = buffers.indices ? buffers.indices.length : length;
+          const size = buffers.indices ? buffers.indices.bytesPerEl : 1;
+          const start = drStart * size;
+          const end = Math.min(drStart + drAmount, amountMax);
+          const amount = end - drStart;
+          starts.push(start);
+          amounts.push(amount);
+        }
+        if (buffers.instanceTransforms) {
+          let instanceCount = buffers.instanceTransforms.length;
+          if (data.maxInstances && instanceCount > data.maxInstances) {
+            instanceCount = data.maxInstances;
+          }
+          // No one will seriosly use instancing + multi-draw, so performance here doesn't matter
+          const instanceCounts = new Float32Array(multiDrawCount).fill(instanceCount);
+          if (buffers.indices) {
+            this.drawFn = ext_md.multiDrawElementsInstancedWEBGL.bind(ext_md, primitives, amounts, 0, indicesType, starts, 0, instanceCounts, 0, multiDrawCount);
+          } else {
+            this.drawFn = ext_md.multiDrawArraysInstancedWEBGL.bind(ext_md, primitives, starts, 0, amounts, 0, instanceCounts, 0, multiDrawCount);
+          }
+        } else {
+          if (buffers.indices) {
+            this.drawFn = ext_md.multiDrawElementsWEBGL.bind(ext_md, primitives, amounts, 0, indicesType, starts, 0, multiDrawCount);
+          } else {
+            this.drawFn = ext_md.multiDrawArraysWEBGL.bind(ext_md, primitives, starts, 0, amounts, 0, multiDrawCount);
+          }
+        }
+      } else {
+        let start = 0;
+        let amount = buffers.indices ? buffers.indices.length : length;
+        if (data.drawRange) {
+          const size = buffers.indices ? buffers.indices.bytesPerEl : 1;
+          start = data.drawRange[0] * size;
+          const end = Math.min(data.drawRange[0] + data.drawRange[1], amount);
+          amount = end - data.drawRange[0];
+        }
+        if (buffers.instanceTransforms) {
+          let instanceCount = buffers.instanceTransforms.length;
+          if (data.maxInstances && instanceCount > data.maxInstances) {
+            instanceCount = data.maxInstances;
+          }
+          if (buffers.indices) {
+            this.drawFn = gl.drawElementsInstanced.bind(gl, primitives, amount, indicesType, start, instanceCount);
+          } else {
+            this.drawFn = gl.drawArraysInstanced.bind(gl, primitives, start, amount, instanceCount);
+          }
+        } else {
+          if (buffers.indices) {
+            this.drawFn = gl.drawElements.bind(gl, primitives, amount, indicesType, start);
+          } else {
+            this.drawFn = gl.drawArrays.bind(gl, primitives, start, amount);
+          }
+        }
+      }
+      this.drawFnDirty = false;
+    }
     destroy() {
       for (let name in this.myBuffers) {
         this.myBuffers[name].destroy();
@@ -770,8 +1012,9 @@
         otherMesh.dependants.delete(this);
       }
       for (const otherMesh of this.dependants) {
-        otherMesh.update();
+        otherMesh.update(Update_all);
       }
+      this.deleteVao();
       this.destroyed = true;
       //TODO: continue
     }
@@ -1198,6 +1441,16 @@
     }
     publicApi.redraw = null;
   }
+  let Locations = {
+    a_position: 0,
+    a_color: 1,
+    a_uv: 2,
+    a_index: 3,
+    a_weight: 4,
+    a_instanceTransform: 5,
+    a_instanceColor: 9,
+    a_instanceUV: 10
+  }
   let vshSrc = `
 #ifdef MSAA_CENTROID
 #define INTERPOLATION centroid
@@ -1212,48 +1465,48 @@
 
 precision highp float;
 
-in vec4 a_position;
+layout (location=${Locations.a_position}) in vec4 a_position;
 #ifdef COLORS
-in vec4 a_color;
+layout (location=${Locations.a_color}) in vec4 a_color;
 #endif
 #ifdef TEXTURES
 #if TEXTURES == 2
-in vec2 a_uv;
+layout (location=${Locations.a_uv}) in vec2 a_uv;
 #elif TEXTURES == 3
-in vec3 a_uv;
+layout (location=${Locations.a_uv}) in vec3 a_uv;
 #endif
 #endif
 #ifdef SKINNING
 #if SKINNING == 1
-in float a_index;
+layout (location=${Locations.a_index}) in float a_index;
 #elif SKINNING == 2
-in vec2 a_index;
-in vec2 a_weight;
+layout (location=${Locations.a_index}) in vec2 a_index;
+layout (location=${Locations.a_weight}) in vec2 a_weight;
 #elif SKINNING == 3
-in vec3 a_index;
-in vec3 a_weight;
+layout (location=${Locations.a_index}) in vec3 a_index;
+layout (location=${Locations.a_weight}) in vec3 a_weight;
 #elif SKINNING == 4
-in vec4 a_index;
-in vec4 a_weight;
+layout (location=${Locations.a_index}) in vec4 a_index;
+layout (location=${Locations.a_weight}) in vec4 a_weight;
 #endif
 #endif
 #ifdef INSTANCE_POS
-in vec3 a_instanceTransform;
+layout (location=${Locations.a_instanceTransform}) in vec3 a_instanceTransform;
 #endif
 #ifdef INSTANCE_POS_SCALE
-in vec4 a_instanceTransform;
+layout (location=${Locations.a_instanceTransform}) in vec4 a_instanceTransform;
 #endif
 #ifdef INSTANCE_MATRIX
-in mat4 a_instanceTransform;
+layout (location=${Locations.a_instanceTransform}) in mat4 a_instanceTransform;
 #endif
 #ifdef INSTANCE_COLOR
-in vec4 a_instanceColor;
+layout (location=${Locations.a_instanceColor}) in vec4 a_instanceColor;
 #endif
 #ifdef INSTANCE_UV
-in vec2 a_instanceUV;
+layout (location=${Locations.a_instanceUV}) in vec2 a_instanceUV;
 #endif
 #ifdef INSTANCE_UVS
-in vec4 a_instanceUV;
+layout (location=${Locations.a_instanceUV}) in vec4 a_instanceUV;
 #endif
 
 INTERPOLATION out vec4 v_color;
@@ -1501,12 +1754,12 @@ void main() {
     constructor() {
       this.programs = {};
     }
-    get(flags) {
-      const key = flags.join("-");
-      let program = this.programs[key];
-      if (program) return program;
-      program = compileProgram(flags);
-      this.programs[key] = program;
+    get(flagsString) {
+      return this.programs[flagsString];
+    }
+    create(flagsString, flagsArray) {
+      const program = compileProgram(flagsArray);
+      this.programs[flagsString] = program;
       return program;
     }
     clear() {
@@ -1697,15 +1950,18 @@ void main() {
   ) {
     if (!mesh || !value) return;
     if (value.length % size !== 0) return;
+    gl.bindVertexArray(null);
     if (mesh.uploadOffset < 0) {
       const buffer =
         mesh.myBuffers[name] ?? (mesh.myBuffers[name] = new Buffer(type));
+      const bufferStructure = (buffer.size !== size || buffer.bytesPerEl !== value.BYTES_PER_ELEMENT) ? Update_bufferStructure : 0;
+      const bufferLength = (buffer.length !== value.length / size) ? Update_bufferLength : 0;
       gl.bindBuffer(target, buffer.buffer);
       gl.bufferData(target, value, mesh.uploadUsage);
       buffer.size = size;
       buffer.length = value.length / size;
       buffer.bytesPerEl = value.BYTES_PER_ELEMENT;
-      mesh.update();
+      mesh.update(bufferStructure | bufferLength);
     } else {
       const buffer = mesh.myBuffers[name];
       if (
@@ -1834,6 +2090,19 @@ void main() {
     }
   }
 
+  function updateGlobalFlags() {
+    const flags = [];
+    if (fogEnabled) {
+      flags.push("FOG");
+      if (fogSpace == "view space") flags.push("FOG_IN_VIEW_SPACE");
+      if (fogSpace == "world space") flags.push("FOG_IN_WORLD_SPACE");
+      if (fogSpace == "model space") flags.push("FOG_IN_MODEL_SPACE");
+      if (fogPosition) flags.push("FOG_POS");
+    }
+    globalFlagsArray = flags;
+    globalFlagsString = flags.join("|");
+  }
+
   if (!Scratch.extensions.unsandboxed)
     throw new Error("Simple 3D extension must be run unsandboxed");
 
@@ -1900,6 +2169,13 @@ void main() {
     "depth": gl.DEPTH_BUFFER_BIT,
     "color and depth": gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT,
   };
+  const BytesPerElToGlType = [
+    0,
+    gl.UNSIGNED_BYTE,
+    gl.UNSIGNED_SHORT,
+    0,
+    gl.UNSIGNED_INT,
+  ];
   const meshes = new Map();
   const programs = new ProgramManager();
   const modelDecoder = new ModelDecoder();
@@ -1923,6 +2199,8 @@ void main() {
   let fogEnabled;
   let fogPosition;
   let fogSpace;
+  let globalFlagsArray;
+  let globalFlagsString;
   let imageSource;
   let imageSourceSync;
   let currentBlending;
@@ -1981,6 +2259,8 @@ void main() {
     fogEnabled = false;
     fogPosition = null;
     fogSpace = "view space";
+    globalFlagsArray = [];
+    globalFlagsString = "";
     imageSource = null;
     imageSourceSync = null;
     currentBlending = "unset";
@@ -2196,7 +2476,7 @@ void main() {
         for (let otherMesh of parentMeshes) {
           otherMesh.dependants.add(mesh);
         }
-        mesh.update();
+        mesh.update(Update_all);
       },
     },
     {
@@ -2411,12 +2691,15 @@ void main() {
           Cast.toString(WRAP) == "repeat" ? gl.REPEAT : gl.CLAMP_TO_EDGE;
         const filter =
           Cast.toString(FILTER) == "blurred" ? gl.LINEAR : gl.NEAREST;
-        let textureObj =
-          mesh.myData.texture ?? (mesh.myData.texture = new Texture2D(mesh));
+        let textureObj = mesh.myData.texture;
+        if (!textureObj) {
+          textureObj = new Texture2D(mesh);
+          mesh.myData.texture = textureObj;
+          mesh.update(Update_flags);
+        };
         if (!(textureObj instanceof Texture2D)) return;
         textureObj.main.loading = true;
         textureObj.main.failedToLoad = false;
-        mesh.update();
         const onData = function (data) {
           if (data == null || mesh.destroyed || textureObj.destroyed) {
             textureObj.main.loading = false;
@@ -2502,8 +2785,12 @@ void main() {
           Cast.toString(WRAP) == "repeat" ? gl.REPEAT : gl.CLAMP_TO_EDGE;
         const filter =
           Cast.toString(FILTER) == "blurred" ? gl.LINEAR : gl.NEAREST;
-        let textureObj =
-          mesh.myData.texture ?? (mesh.myData.texture = new TextureCube(mesh));
+        let textureObj = mesh.myData.texture;
+        if (!textureObj) {
+          textureObj = new TextureCube(mesh);
+          mesh.myData.texture = textureObj;
+          mesh.update(Update_flags);
+        }
         if (!(textureObj instanceof TextureCube)) return;
         const lookup = {
           "X+": "xpos",
@@ -2516,7 +2803,6 @@ void main() {
         if (!hasOwn(lookup, SIDE)) return;
         textureObj[lookup[SIDE]].loading = true;
         textureObj[lookup[SIDE]].failedToLoad = false;
-        mesh.update();
         const onData = function (data) {
           if (data == null || mesh.destroyed || textureObj.destroyed) {
             textureObj[lookup[SIDE]].loading = false;
@@ -2633,9 +2919,7 @@ void main() {
         if (COUNT > 1) {
           uploadBuffer(mesh, "boneWeights", valueW, COUNT, 0);
         } else if (mesh.myBuffers.boneWeights) {
-          mesh.myBuffers.boneWeights.destroy();
-          delete mesh.myBuffers.boneWeights;
-          mesh.update();
+          mesh.deleteBuffer("boneWeights");
         }
       },
     },
@@ -2704,7 +2988,7 @@ void main() {
         } else {
           myData.bonesDiff = myData.bonesCurrRaw;
         }
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -2937,7 +3221,7 @@ void main() {
         mesh.myData.primitives = Primitives[primitivesName];
         mesh.myData.primitivesName = primitivesName;
         mesh.myData.primitivesSize = mesh.myData.primitivesSize || 1;
-        mesh.update();
+        mesh.update(Update_flagsAndDrawFn);
       },
     },
     {
@@ -2958,7 +3242,7 @@ void main() {
         const mesh = meshes.get(Cast.toString(NAME));
         if (!mesh) return;
         mesh.myData.primitivesSize = Math.max(1, Cast.toNumber(SIZE));
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -2982,7 +3266,7 @@ void main() {
         if (!mesh) return;
         if (!hasOwn(Blendings, blending)) return;
         mesh.myData.blending = blending;
-        mesh.update();
+        mesh.update(Update_nothing);
       },
     },
     {
@@ -3005,7 +3289,7 @@ void main() {
         if (!mesh) return;
         if (!hasOwn(Cullings, culling)) return;
         mesh.myData.culling = culling;
-        mesh.update();
+        mesh.update(Update_nothing);
       },
     },
     {
@@ -3034,7 +3318,7 @@ void main() {
         if (!mesh) return;
         mesh.myData.alphaTest = alphaTest;
         mesh.myData.makeOpaque = makeOpaque;
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -3056,7 +3340,7 @@ void main() {
         const billboarding = Cast.toBoolean(BILLBOARDING);
         if (!mesh) return;
         mesh.myData.billboarding = billboarding;
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -3079,7 +3363,7 @@ void main() {
         const useCentroid = Cast.toBoolean(USECENTROID);
         if (!mesh) return;
         mesh.myData.interpolation = useCentroid ? "MSAA_CENTROID" : "";
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -3104,7 +3388,7 @@ void main() {
           mesh.myData.interpolation = "MSAA_CENTROID";
         if (MODE === "separately for each sample" && ext_smi)
           mesh.myData.interpolation = "MSAA_SAMPLE";
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -3131,7 +3415,7 @@ void main() {
         const end = Math.max(0, Math.floor(Cast.toNumber(END)));
         if (!mesh) return;
         mesh.myData.drawRange = [start, Math.max(0, end - start)];
-        mesh.update();
+        mesh.update(Update_drawFn);
       },
     },
     {
@@ -3165,7 +3449,7 @@ void main() {
         );
         const lengths = ends.map((x, i) => Math.max(0, ends[i] - starts[i]));
         mesh.myData.drawRanges = [starts, lengths];
-        mesh.update();
+        mesh.update(Update_drawFn);
       },
     },
     {
@@ -3188,7 +3472,7 @@ void main() {
         if (end < 1) end = Infinity;
         if (!mesh) return;
         mesh.myData.maxInstances = end;
-        mesh.update();
+        mesh.update(Update_drawFn);
       },
     },
     {
@@ -3211,7 +3495,7 @@ void main() {
         const mesh = meshes.get(Cast.toString(NAME));
         if (!mesh) return;
         mesh.myData.uvOffset = [Cast.toNumber(U), Cast.toNumber(V)];
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -3225,219 +3509,22 @@ void main() {
         },
       },
       def: function ({ NAME }, util) {
-        NAME = Cast.toString(NAME);
-        const mesh = meshes.get(NAME);
+        const mesh = meshes.get(Cast.toString(NAME));
         if (!mesh) return;
-        if (!currentRenderTarget.checkIfValid()) return;
-        if (currentRenderTarget.getMesh() == mesh) return;
-        if (!mesh.buffers.position) return;
+        if (!currentRenderTarget.checkIfValid()) return; // this check is trivial, so no need to cache it
+        if (currentRenderTarget.getMesh() === mesh) return;
+        if (mesh.lengthsDirty) mesh.checkLengths();
+        if (mesh.flagsDirty) mesh.updateFlags();
+        if (mesh.drawFnDirty) mesh.updateDrawFn();
+        if (mesh.vaoDirty) mesh.createVao();
+        if (mesh.lengthsMismatch) return;
 
-        // TODO: only recompute this after one or more buffers were changed
-        let length = -1;
-        let lengthIns = -1;
-        for (const name in mesh.buffers) {
-          const buffer = mesh.buffers[name];
-          if (buffer.type == 0) {
-            if (length == -1) length = buffer.length;
-            else if (length !== buffer.length) return;
-          } else if (buffer.type == 1) {
-            if (lengthIns == -1) lengthIns = buffer.length;
-            else if (lengthIns !== buffer.length) return;
-          }
-        }
-        if (length == -1) return;
-
-        // TODO: keep list of per mesh flags, list of global flags, and simply concatenate them here
-        let flags = [];
-        if (mesh.buffers.colors) flags.push("COLORS");
-        if (mesh.buffers.texCoords)
-          flags.push(`TEXTURES ${mesh.buffers.texCoords.size}`);
-        if (fogEnabled) {
-          flags.push("FOG");
-          if (fogSpace == "view space") flags.push("FOG_IN_VIEW_SPACE");
-          if (fogSpace == "world space") flags.push("FOG_IN_WORLD_SPACE");
-          if (fogSpace == "model space") flags.push("FOG_IN_MODEL_SPACE");
-          if (fogPosition) flags.push("FOG_POS");
-        }
-        if (mesh.buffers.boneIndices && mesh.data.bonesDiff) {
-          flags.push(`SKINNING ${mesh.buffers.boneIndices.size}`);
-          flags.push(`BONE_COUNT ${mesh.data.bonesDiff.length / 16}`);
-        }
-        if (mesh.data.interpolation) flags.push(mesh.data.interpolation);
-        if (mesh.data.alphaTest > 0) flags.push("ALPHATEST");
-        if (mesh.data.makeOpaque) flags.push("MAKE_OPAQUE");
-        if (mesh.data.billboarding) flags.push("BILLBOARD");
-        if (mesh.data.uvOffset) flags.push("UV_OFFSET");
-        if (mesh.data.primitives === gl.POINTS) flags.push("POINT_SIZE");
-        if (mesh.buffers.instanceTransforms) {
-          flags.push("INSTANCING");
-          if (mesh.buffers.instanceTransforms.size <= 3)
-            flags.push("INSTANCE_POS");
-          if (mesh.buffers.instanceTransforms.size == 4)
-            flags.push("INSTANCE_POS_SCALE");
-          if (mesh.buffers.instanceTransforms.size == 16)
-            flags.push("INSTANCE_MATRIX");
-        }
-        if (mesh.buffers.instanceColors) flags.push("INSTANCE_COLOR");
-        if (mesh.buffers.instanceUVOffsets)
-          flags.push(
-            mesh.buffers.instanceUVOffsets.size == 4
-              ? "INSTANCE_UVS"
-              : "INSTANCE_UV"
-          );
-        const program = programs.get(flags);
+        let program = programs.get(globalFlagsString+"|"+mesh.flagsString);
+        if (!program) program = programs.create(globalFlagsString+"|"+mesh.flagsString, [...globalFlagsArray, ...mesh.flagsArray]);
         if (!program.program) return;
+
+        gl.bindVertexArray(mesh.vao);
         gl.useProgram(program.program);
-
-        // TODO: replace the following slow monstrosity with fast VAOs
-        if (mesh.buffers.indices) {
-          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.buffers.indices.buffer);
-        }
-
-        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.position.buffer);
-        gl.enableVertexAttribArray(program.aloc.a_position);
-        gl.vertexAttribPointer(
-          program.aloc.a_position,
-          mesh.buffers.position.size,
-          gl.FLOAT,
-          false,
-          0,
-          0
-        );
-
-        if (mesh.buffers.colors) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.colors.buffer);
-          gl.enableVertexAttribArray(program.aloc.a_color);
-          gl.vertexAttribPointer(
-            program.aloc.a_color,
-            mesh.buffers.colors.size,
-            gl.UNSIGNED_BYTE,
-            true,
-            0,
-            0
-          );
-        }
-        if (mesh.buffers.texCoords) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.texCoords.buffer);
-          gl.enableVertexAttribArray(program.aloc.a_uv);
-          gl.vertexAttribPointer(
-            program.aloc.a_uv,
-            mesh.buffers.texCoords.size,
-            gl.FLOAT,
-            false,
-            0,
-            0
-          );
-        }
-        if (mesh.buffers.boneIndices && program.aloc.a_index !== undefined) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.boneIndices.buffer);
-          gl.enableVertexAttribArray(program.aloc.a_index);
-          gl.vertexAttribPointer(
-            program.aloc.a_index,
-            mesh.buffers.boneIndices.size,
-            gl.BYTE,
-            false,
-            0,
-            0
-          );
-        }
-        if (mesh.buffers.boneWeights && program.aloc.a_weight !== undefined) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.boneWeights.buffer);
-          gl.enableVertexAttribArray(program.aloc.a_weight);
-          gl.vertexAttribPointer(
-            program.aloc.a_weight,
-            mesh.buffers.boneWeights.size,
-            gl.UNSIGNED_SHORT,
-            true,
-            0,
-            0
-          );
-        }
-        if (mesh.buffers.instanceTransforms) {
-          gl.bindBuffer(
-            gl.ARRAY_BUFFER,
-            mesh.buffers.instanceTransforms.buffer
-          );
-          if (mesh.buffers.instanceTransforms.size == 16) {
-            gl.enableVertexAttribArray(program.aloc.a_instanceTransform);
-            gl.enableVertexAttribArray(program.aloc.a_instanceTransform + 1);
-            gl.enableVertexAttribArray(program.aloc.a_instanceTransform + 2);
-            gl.enableVertexAttribArray(program.aloc.a_instanceTransform + 3);
-            gl.vertexAttribPointer(
-              program.aloc.a_instanceTransform,
-              4,
-              gl.FLOAT,
-              false,
-              64,
-              0
-            );
-            gl.vertexAttribPointer(
-              program.aloc.a_instanceTransform + 1,
-              4,
-              gl.FLOAT,
-              false,
-              64,
-              16
-            );
-            gl.vertexAttribPointer(
-              program.aloc.a_instanceTransform + 2,
-              4,
-              gl.FLOAT,
-              false,
-              64,
-              32
-            );
-            gl.vertexAttribPointer(
-              program.aloc.a_instanceTransform + 3,
-              4,
-              gl.FLOAT,
-              false,
-              64,
-              48
-            );
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform, 1);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform + 1, 1);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform + 2, 1);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform + 3, 1);
-          } else {
-            gl.enableVertexAttribArray(program.aloc.a_instanceTransform);
-            gl.vertexAttribPointer(
-              program.aloc.a_instanceTransform,
-              mesh.buffers.instanceTransforms.size,
-              gl.FLOAT,
-              false,
-              0,
-              0
-            );
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform, 1);
-          }
-        }
-        if (mesh.buffers.instanceColors) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.instanceColors.buffer);
-          gl.enableVertexAttribArray(program.aloc.a_instanceColor);
-          gl.vertexAttribPointer(
-            program.aloc.a_instanceColor,
-            mesh.buffers.instanceColors.size,
-            gl.FLOAT,
-            false,
-            0,
-            0
-          );
-          gl.vertexAttribDivisor(program.aloc.a_instanceColor, 1);
-        }
-        if (mesh.buffers.instanceUVOffsets) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.instanceUVOffsets.buffer);
-          gl.enableVertexAttribArray(program.aloc.a_instanceUV);
-          gl.vertexAttribPointer(
-            program.aloc.a_instanceUV,
-            mesh.buffers.instanceUVOffsets.size,
-            gl.FLOAT,
-            false,
-            0,
-            0
-          );
-          gl.vertexAttribDivisor(program.aloc.a_instanceUV, 1);
-        }
 
         const blending = mesh.data.blending ?? "default";
         if (blending !== currentBlending) {
@@ -3487,8 +3574,7 @@ void main() {
         if (fogEnabled) {
           gl.uniform3fv(program.uloc.u_fog_color, fogColor);
           gl.uniform2fv(program.uloc.u_fog_dist, fogDistance);
-          if (fogPosition)
-            gl.uniform3fv(program.uloc.u_fog_position, fogPosition);
+          if (fogPosition) gl.uniform3fv(program.uloc.u_fog_position, fogPosition);
         }
         if (mesh.data.alphaTest > 0) {
           gl.uniform1f(program.uloc.u_alpha_threshold, mesh.data.alphaTest);
@@ -3511,220 +3597,16 @@ void main() {
           gl.uniform2fv(program.uloc.u_uvOffset, mesh.data.uvOffset);
         }
 
-        gl.uniformMatrix4fv(
-          program.uloc.u_projection,
-          false,
-          transforms.viewToProjected
-        );
+        gl.uniformMatrix4fv(program.uloc.u_projection, false, transforms.viewToProjected);
         gl.uniformMatrix4fv(program.uloc.u_view, false, transforms.worldToView);
-        gl.uniformMatrix4fv(
-          program.uloc.u_model,
-          false,
-          transforms.modelToWorld
-        );
+        gl.uniformMatrix4fv(program.uloc.u_model, false, transforms.modelToWorld);
 
-        if (
-          mesh.data.drawRanges &&
-          mesh.data.drawRanges[0].length == mesh.data.drawRanges[1].length
-        ) {
-          const multiDrawCount = mesh.data.drawRanges[0].length;
-          let starts = [];
-          let amounts = [];
-          for (let i = 0; i < multiDrawCount; i++) {
-            const drStart = mesh.data.drawRanges[0][i];
-            const drAmount = mesh.data.drawRanges[1][i];
-            const amountMax = mesh.buffers.indices
-              ? mesh.buffers.indices.length
-              : length;
-            const size = mesh.buffers.indices
-              ? mesh.buffers.indices.bytesPerEl
-              : 1;
-            const start = drStart * size;
-            const end = Math.min(drStart + drAmount, amountMax);
-            const amount = end - drStart;
-            starts.push(start);
-            amounts.push(amount);
-          }
-          if (mesh.buffers.instanceTransforms) {
-            let instanceCount = mesh.buffers.instanceTransforms.length;
-            if (
-              mesh.data.maxInstances &&
-              instanceCount > mesh.data.maxInstances
-            ) {
-              instanceCount = mesh.data.maxInstances;
-            }
-            if (mesh.buffers.indices) {
-              const indexTypes = [
-                null,
-                gl.UNSIGNED_BYTE,
-                gl.UNSIGNED_SHORT,
-                null,
-                gl.UNSIGNED_INT,
-              ];
-              ext_md.multiDrawElementsInstancedWEBGL(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                amounts,
-                0,
-                indexTypes[mesh.buffers.indices.bytesPerEl],
-                starts,
-                0,
-                new Float32Array(multiDrawCount).fill(instanceCount),
-                0,
-                multiDrawCount
-              );
-            } else {
-              ext_md.multiDrawArraysInstancedWEBGL(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                starts,
-                0,
-                amounts,
-                0,
-                new Float32Array(multiDrawCount).fill(instanceCount),
-                0,
-                multiDrawCount
-              );
-            }
-          } else {
-            if (mesh.buffers.indices) {
-              const indexTypes = [
-                null,
-                gl.UNSIGNED_BYTE,
-                gl.UNSIGNED_SHORT,
-                null,
-                gl.UNSIGNED_INT,
-              ];
-              ext_md.multiDrawElementsWEBGL(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                amounts,
-                0,
-                indexTypes[mesh.buffers.indices.bytesPerEl],
-                starts,
-                0,
-                multiDrawCount
-              );
-            } else {
-              ext_md.multiDrawArraysWEBGL(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                starts,
-                0,
-                amounts,
-                0,
-                multiDrawCount
-              );
-            }
-          }
-        } else {
-          let start = 0;
-          let amount = mesh.buffers.indices
-            ? mesh.buffers.indices.length
-            : length;
-          if (mesh.data.drawRange) {
-            const size = mesh.buffers.indices
-              ? mesh.buffers.indices.bytesPerEl
-              : 1;
-            start = mesh.data.drawRange[0] * size;
-            const end = Math.min(
-              mesh.data.drawRange[0] + mesh.data.drawRange[1],
-              amount
-            );
-            amount = end - mesh.data.drawRange[0];
-          }
-          if (mesh.buffers.instanceTransforms) {
-            let instanceCount = mesh.buffers.instanceTransforms.length;
-            if (
-              mesh.data.maxInstances &&
-              instanceCount > mesh.data.maxInstances
-            ) {
-              instanceCount = mesh.data.maxInstances;
-            }
-            if (mesh.buffers.indices) {
-              const indexTypes = [
-                null,
-                gl.UNSIGNED_BYTE,
-                gl.UNSIGNED_SHORT,
-                null,
-                gl.UNSIGNED_INT,
-              ];
-              gl.drawElementsInstanced(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                amount,
-                indexTypes[mesh.buffers.indices.bytesPerEl],
-                start,
-                instanceCount
-              );
-            } else {
-              gl.drawArraysInstanced(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                start,
-                amount,
-                instanceCount
-              );
-            }
-          } else {
-            if (mesh.buffers.indices) {
-              const indexTypes = [
-                null,
-                gl.UNSIGNED_BYTE,
-                gl.UNSIGNED_SHORT,
-                null,
-                gl.UNSIGNED_INT,
-              ];
-              gl.drawElements(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                amount,
-                indexTypes[mesh.buffers.indices.bytesPerEl],
-                start
-              );
-            } else {
-              gl.drawArrays(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                start,
-                amount
-              );
-            }
-          }
-        }
+        mesh.drawFn();
 
         if (currentRenderTarget === canvasRenderTarget) {
           canvasDirty = true; // Telling extension to update texture
           renderer.dirty = true; // Telling renderer to redraw the screen
           runtime.requestRedraw(); // Telling sequencer to yield in loops
-        }
-
-        if (mesh.buffers.colors) {
-          gl.disableVertexAttribArray(program.aloc.a_color);
-        }
-        if (mesh.buffers.texCoords) {
-          gl.disableVertexAttribArray(program.aloc.a_uv);
-        }
-        if (mesh.buffers.boneIndices && program.aloc.a_index !== undefined) {
-          gl.disableVertexAttribArray(program.aloc.a_index);
-        }
-        if (mesh.buffers.boneWeights && program.aloc.a_weight !== undefined) {
-          gl.disableVertexAttribArray(program.aloc.a_weight);
-        }
-        if (mesh.buffers.instanceTransforms) {
-          if (mesh.buffers.instanceTransforms.size == 16) {
-            gl.disableVertexAttribArray(program.aloc.a_instanceTransform);
-            gl.disableVertexAttribArray(program.aloc.a_instanceTransform + 1);
-            gl.disableVertexAttribArray(program.aloc.a_instanceTransform + 2);
-            gl.disableVertexAttribArray(program.aloc.a_instanceTransform + 3);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform, 0);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform + 1, 0);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform + 2, 0);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform + 3, 0);
-          } else {
-            gl.disableVertexAttribArray(program.aloc.a_instanceTransform);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform, 0);
-          }
-        }
-        if (mesh.buffers.instanceColors) {
-          gl.disableVertexAttribArray(program.aloc.a_instanceColor);
-          gl.vertexAttribDivisor(program.aloc.a_instanceColor, 0);
-        }
-        if (mesh.buffers.instanceUVOffsets) {
-          gl.disableVertexAttribArray(program.aloc.a_instanceUV);
-          gl.vertexAttribDivisor(program.aloc.a_instanceUV, 0);
         }
       },
     },
@@ -4931,6 +4813,7 @@ void main() {
       },
       def: function ({ STATE }) {
         fogEnabled = Cast.toBoolean(STATE);
+        updateGlobalFlags();
       },
     },
     {
@@ -5007,6 +4890,7 @@ void main() {
         fogPosition = [Cast.toNumber(X), Cast.toNumber(Y), Cast.toNumber(Z)];
         if (fogPosition[0] == 0 && fogPosition[1] == 0 && fogPosition[2] == 0)
           fogPosition = null;
+        updateGlobalFlags();
       },
     },
     {
