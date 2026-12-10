@@ -663,6 +663,7 @@
         "PwLDev/vibration@name": "振動",
         "SamuelLouf/Geolocation@description": "ユーザーの現在位置を取得する（ブラウザからの許可が必要）。デスクトップアプリやElectronでパッケージされたプロジェクトではサポートされていない。",
         "SamuelLouf/Geolocation@name": "位置情報",
+        "SamuelLouf/Wikipedia@description": "Wikipediaの記事ページのコンテンツを取得する。",
         "SamuelLouf/Wikipedia@name": "ウィキペディア",
         "SharkPool/Camera@description": "ステージの表示されている部分を動かします。",
         "SharkPool/Camera@name": "カメラ V2",
