@@ -329,3 +329,6 @@ All images in this folder are licensed under the [GNU General Public License ver
 
 ## LukeAnimationss/MoreRandomness.png
  - Created by [@LukeAnimationss](https://scratch.mit.edu/users/LukeAnimationss/)
+
+## redred-15/ink-render-blur.png
+ - Drawn by [@Redred-15](https://scratch.mit.edu/users/Redred-15/).
