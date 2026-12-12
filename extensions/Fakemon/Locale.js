@@ -38,8 +38,8 @@ Locale can be confusing to some users, so accurate documentation should help exp
     let fetchResult;
     try {
       // @ts-ignore
-      fetchResult = await Scratch.fetch(
-        "https://raw.githubusercontent.com/TurboWarp/scratch-translate-extension-languages-mirror/main/package/languages.json"
+      fetchResult = await Scratch.external.fetch(
+        "https://raw.githubusercontent.com/TurboWarp/scratch-translate-extension-languages-mirror/7302daf7d73a775d12322216ea3de130d811b226/package/languages.json"
       );
     } catch (error) {
       if (
@@ -931,16 +931,16 @@ Locale can be confusing to some users, so accurate documentation should help exp
           "fakemonLocale_addButton"
         );
         actionButton.title = Scratch.translate("Add string");
-        actionButton.addEventListener("click", () => {
+        actionButton.addEventListener("click", async () => {
           if (Object.keys(localeObject).length > 0) {
-            let string = prompt(
+            let string = await prompt(
               Scratch.translate(
                 "What string would you like to add for translation? (blank to cancel)"
               )
             );
             if (string)
               if (!Object.hasOwnProperty.call(sourceParentedObject, string)) {
-                Object.keys(localeObject).forEach((lang, i) => {
+                Object.keys(localeObject).forEach((lang) => {
                   localeObject[lang][string] = "";
                 });
               } else {
@@ -1189,7 +1189,11 @@ Locale can be confusing to some users, so accurate documentation should help exp
           variables = Object.create(null);
         }
 
-      return this._evaluatePlaceholders(translated, variables);
+      try {
+        return this._evaluatePlaceholders(translated, variables);
+      } catch {
+        return "";
+      }
     }
 
     getLanguageCode() {
@@ -1586,13 +1590,18 @@ Locale can be confusing to some users, so accurate documentation should help exp
         a == 1 ? thing : a > 4 ? "thingów" : "things"
       */
 
+      /** Variable class for use in Locale expressions */
       class Variable {
-        constructor(/** @type {string} */ variable) {
-          this.variable = variable;
+        constructor(/** @type {string | Variable} */ variable) {
+          if (variable instanceof Variable) this.variable = variable.variable;
+          else this.variable = variable;
         }
 
         get value() {
-          return variables?.[this.variable];
+          if (Object.prototype.hasOwnProperty.call(variables, this.variable))
+            return variables?.[this.variable];
+
+          return undefined;
         }
 
         set value(/** @type {any} */ newValue) {
@@ -1607,7 +1616,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
       const DICT_ON = Symbol("DICT_ON");
       const LIST_ON = Symbol("LIST_ON");
 
-      const OPERATORS = "-+=*/%!^&(){}?:~";
+      const OPERATORS = "-+=*/|%!^&(){}<>?:;~";
       const DIGITS = "1234567890.";
       const QUOTES = "'\"";
       const WHITESPACE = " \t\n";
@@ -1618,6 +1627,36 @@ Locale can be confusing to some users, so accurate documentation should help exp
       let token = "";
       let charIndex = 0;
 
+      const ALL_OPERATORS = [
+        "+",
+        "-",
+        "*",
+        "/",
+        "%",
+        "**",
+        "~",
+        "==",
+        "===",
+        "!=",
+        "!==",
+        "<",
+        "<=",
+        ">",
+        ">=",
+        "!",
+        "^",
+        "^",
+        "&",
+        "&&",
+        "||",
+        "??",
+        "?:",
+        "(",
+        ")",
+        "{",
+        "}",
+      ];
+
       /**
        * Pops a value from the stack.
        *
@@ -1627,10 +1666,14 @@ Locale can be confusing to some users, so accurate documentation should help exp
        */
       const stackPop = (raw = false, numeric = false) => {
         let popped = stack.pop();
+        if (!popped) return;
 
         if (raw) return popped;
 
+        // Skips symbols
         popped = popped instanceof Variable ? popped.value : popped;
+
+        if (popped instanceof Symbol) return stackPop(raw, numeric);
 
         return numeric ? Cast.toNumber(popped) : popped;
       };
@@ -1659,6 +1702,13 @@ Locale can be confusing to some users, so accurate documentation should help exp
 
             charIndex++;
             char = expression.charAt(charIndex);
+
+            let matches = ALL_OPERATORS.filter((op) =>
+              op.startsWith(token)
+            ).length;
+
+            if (matches <= 0) break;
+            if (matches == 1) break;
           }
 
           var operand1, operand2, operand3;
@@ -1700,9 +1750,14 @@ Locale can be confusing to some users, so accurate documentation should help exp
 
               stack.push(operand1 ** operand2);
               break;
+            case "~":
+              stack.push(~stackPop(false, true));
+              break;
             case "=":
               operand2 = stackPop();
               operand1 = stackPop(true);
+
+              if (operand1 === null || operand1 === undefined) break;
 
               if (!(operand1 instanceof Variable))
                 operand1 = new Variable(Cast.toString(operand1));
@@ -1720,6 +1775,18 @@ Locale can be confusing to some users, so accurate documentation should help exp
               operand1 = stackPop();
 
               boolPush(operand1 === operand2);
+              break;
+            case "!=":
+              operand2 = stackPop();
+              operand1 = stackPop();
+
+              boolPush(operand1 != operand2);
+              break;
+            case "!==":
+              operand2 = stackPop();
+              operand1 = stackPop();
+
+              boolPush(operand1 !== operand2);
               break;
             case "<":
               operand2 = stackPop();
@@ -1836,8 +1903,6 @@ Locale can be confusing to some users, so accurate documentation should help exp
             if (char === ".") {
               if (dotCount < 1) dotCount++;
               else break;
-
-              continue;
             }
 
             token += char;
@@ -1923,7 +1988,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
         stack.push(new Variable(token));
       }
 
-      return Cast.toString(stack.at(-1));
+      return Cast.toString(stackPop() ?? "");
     }
   }
 
