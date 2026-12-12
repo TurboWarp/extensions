@@ -1867,7 +1867,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
               }
 
               stack.push(operand2);
-              break;  
+              break;
           }
 
           continue;
@@ -1965,7 +1965,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
         stack.push(new Variable(token));
       }
 
-      return Cast.toString(stackPop());
+      return Cast.toString(stackPop() ?? "");
     }
   }
 
