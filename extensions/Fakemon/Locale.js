@@ -1727,6 +1727,9 @@ Locale can be confusing to some users, so accurate documentation should help exp
               operand2 = stackPop();
               operand1 = stackPop(true);
 
+              if (operand1 === null || operand1 === undefined)
+                break;
+
               if (!(operand1 instanceof Variable))
                 operand1 = new Variable(Cast.toString(operand1));
 
@@ -1858,8 +1861,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
               }
 
               stack.push(operand2);
-              break;
-
+              break;  
           }
 
           continue;
