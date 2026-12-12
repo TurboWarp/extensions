@@ -1,4 +1,5 @@
 # Locale
+
 Locale allows developers to manually register translations of text and get information about languages. It was designed to simplify the process of including manually-curated translations in projects and mitigate the need for automatic translations such as those provided by the Translate extension.
 
 > [!NOTE]
@@ -9,15 +10,18 @@ Locale allows developers to manually register translations of text and get infor
 > You can also use the blocks in the **Language Code ⇆ Name Conversions** section of Locale.
 
 ## Working With Translation Information
+
 The first step to translating text is _having_ the translations. These blocks allow you to register translations of text to be used later.
 
 Translation information is stored in the project file, but it is recommended to always have the translation registration blocks in the project.
 
 ### Global Translations
+
 If you want to register all of your translations within the same block, you can use:
 ```scratch
 set global translation information to JSON [{}] ::#2a5fa0
 ```
+
 In the input, use JSON in the following format to register translations:
 ```json
 {
@@ -36,6 +40,7 @@ If you need to merge the existing the existing information with something new, u
 ```scratch
 merge current translation information with JSON [{}] ::#2a5fa0
 ```
+
 This block uses the newly-provided JSON to update the existing global translation information by keeping the information that only exists in the original object and adding the new object's values from there. Keys from both objects will use the new values.
 
 You can get the global information with this block:
@@ -49,10 +54,12 @@ For an array of all languages that can be translated to, use:
 ```
 
 ### Per-Language Translations
+
 Sometimes, you might want to register all of the translations, one language at a time. For this, you can use:
 ```scratch
 set translations for language code [es] to JSON [{}] ::#2a5fa0
 ```
+
 In this block, the first input is the language code, and the second input is the JSON. 
 The JSON follows a similar format to last time, but, since you're defining the language code somewhere else, that part isn't needed.
 
@@ -73,6 +80,7 @@ To merge per-language translation information, use this block:
 ```scratch
 merge current translations for language code [es] with JSON [{}] ::#2a5fa0
 ```
+
 This block is similar to the previous merge block, but for a specific language rather than all of them. The first input is the language code, and the second is the JSON to merge.
 
 You can get per-language information with this block:
@@ -81,10 +89,12 @@ You can get per-language information with this block:
 ```
 
 ### Per-Word Translations
+
 If you only want to register one translation with a block, you can use:
 ```scratch
 set translation for [Hello, World!] in language code [es] to [¡Hola, mundo!] ::#2a5fa0
 ```
+
 Here, the first input is the text in your language (or an ID), the second is the language code, and the third is the translation.
 You don't need to know JSON for this block, since it does everything for you.
 
@@ -100,11 +110,13 @@ Many of these blocks are for the languages preferred by the user. These can be u
 ```scratch
 (get user's current language code ::#2a5fa0)
 ```
+
 If it's available, this block uses the language TurboWarp (or any other Scratch mod) is set to. However, if that information isn't available, like in packaged projects, the highest-priority language set by the browser is used.
 
 ```scratch
 (get user's preferred language array ::#2a5fa0)
 ```
+
 This block gets all languages preferred by the user as an array. It pulls both from the browser and, if available, TurboWarp.
 
 ```scratch
@@ -116,6 +128,7 @@ This block returns true if the afformentioned preferred language array contains 
 ```scratch
 (preferred languages that can be translated to ::#2a5fa0)
 ```
+
 This block returns an array of language codes that are both preferred by the user and have registered translations.
 
 ### Language Code ⇆ Name Conversions
@@ -125,19 +138,23 @@ Sometimes, you might want to get the name from a language code or the code from 
 ```scratch
 (name of language with code [es v] ::#2a5fa0)
 ```
+
 This block returns the name associated with the language code in the current language.
 
 ```scratch
 (name of language with code [es v] in [Spanish v] ::#2a5fa0)
 ```
+
 This block returns the name associated with the language code in the specified language.
 
 ```scratch
 (code of language with name [Spanish v] ::#2a5fa0)
 ```
+
 This block returns the language code of the specified language. The language's name can be in **any** language supported by the extension, not just the current one or its native name.
 
 ## Translating Text
+
 The last block you should know about is the translate block. It's what actually gets the translation to be used in the project.
 
 ```scratch
@@ -171,6 +188,7 @@ This block returns every translation that has failed since the most recent green
 This block is the same as the above but it provides the text being translated, the language being translated to, and the error message that explains why the translation failed.
 
 ### Expressions
+
 The placeholder translate block allows the usage of expressions within square brackets (`[` and `]`). Variables can be provided as a JSON dictionary into the variables argument.
 
 ```scratch
@@ -193,13 +211,16 @@ Basic usage of expressions includes replacing an expression with the value of a 
 In this case, `[apples]` will resolve to `1`.
 
 #### Numbers
+
 Numbers are any of the [positive reals](https://en.wikipedia.org/wiki/Positive_real_numbers), including `0`.
 Negative numbers require a workaround, as expressions treat `-` as an operator: `0 1-` -> `-1`.
 
 ##### Booleans
+
 Booleans are abstracted into a binary number value; `true` is represented with `1`, and `false` is represented with `0`.
 
 #### Lists and Dictionaries
+
 Lists are sets of items. Dictionaries are sets of both items and the keys that refer to those items.
 A list may be a set containing the items `1`, `2`, and `3`. A dictionary may be a set of `foo` whose value is `bar`.
 
@@ -207,6 +228,7 @@ A list is declared between parentheses (`(` and `)`). A dictionary is declared b
 A list can be declared as `(1 2 3)`. A dictionary can be declared as `{"foo" "bar"}`.
 
 #### Operators
+
 Operators can consume values on the stack and, optionally, push to the stack.
 
 Arithmetic operators:
@@ -251,39 +273,47 @@ Logical operators:
 > The ternary operator is not to be confused with the [Elvis operator](https://en.wikipedia.org/wiki/Elvis_operator).
 
 ## Configuration
+
 Locale also provides some configuration blocks to read and write to some settings that change the way translations work.
 
 ```scratch
 (get configuration ::#2a5fa0)
 ```
+
 This block returns all configuration information as an object.
 
 ```scratch
 set Boolean configuration [... v] to [true v] ::#2a5fa0
 ```
+
 This block sets a configuration key to a Boolean (true or false) value. The keys that can be set will be covered later.
 
 ```scratch
 <get Boolean configuration [... v] ::#2a5fa0>
 ```
+
 This block gets a Boolean configuration value.
 
 ```scratch
 set string configuration [... v] to [...] ::#2a5fa0
 ```
+
 This block sets a configuration key to a string (text) value. The keys that can be set will be covered later.
 
 ```scratch
 (get string configuration [... v] ::#2a5fa0)
 ```
+
 This block sets a string configuration value.
 
 ### Boolean Values
+
 | Display Name               | Internal Name      | Default Value | Description                                                                                    |
 |----------------------------|--------------------|---------------|------------------------------------------------------------------------------------------------|
 | error on translation fail? | `throwErrorOnFail` | `false`       | When a translation fails, return the error that occurred instead of falling back to the input. |
 
 ### String Values
+
 | Display Name                          | Internal Name      | Default Value | Description                                                                                                                                                              |
 |---------------------------------------|--------------------|---------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | special translation prefix            | `specialPrefix`    | `_`           | Prefix that denotes a special translation that contains a non-string value (e.g. objects or arrays). Useful when you have a specific data format that your code expects. |
