@@ -243,6 +243,7 @@
 
         menuIconURI: icon,
 
+        externalCommunication: false,
         blocks: [
           {
             opcode: "moveSteps",

@@ -53,6 +53,7 @@
         color2: "#EC9C13",
         color3: "#CF8B17",
         menuIconURI: menuIconURI,
+        externalCommunication: false,
         blocks: [
           {
             opcode: "whenCloneStartsWithVar",

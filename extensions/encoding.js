@@ -419,6 +419,7 @@
         color3: "#83aaf0",
         menuIconURI: icon2,
         blockIconURI: icon,
+        externalCommunication: false,
         blocks: [
           {
             opcode: "encode",

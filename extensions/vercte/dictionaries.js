@@ -22,6 +22,7 @@
         color1: "#008cff",
         color2: "#0073d1",
         color3: "#0066ba",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "dict_list",
