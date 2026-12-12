@@ -58,8 +58,8 @@ The JSON follows a similar format to last time, but, since you're defining the l
 
 ```json
 {
-  "text in your language":"translation in other language",
-  "more text in your language":"another translation in other language"
+  "text in your language": "translation in other language",
+  "more text in your language": "another translation in other language"
 }
 ```
 
