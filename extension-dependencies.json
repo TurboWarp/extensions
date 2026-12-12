@@ -52,6 +52,10 @@
       "sha256": "6518882687ffbbb43c3af5a5a4f4381ca2a2efb0d2db4d456d232af0f08a0b07",
       "contentType": "text/plain; charset=utf-8"
     },
+    "https://raw.githubusercontent.com/TurboWarp/scratch-translate-extension-languages-mirror/7302daf7d73a775d12322216ea3de130d811b226/package/languages.json": {
+      "sha256": "346fd939c6d71116f781dbec342d0c36643f954efb594a1cd3e7e0a45f583f5e",
+      "contentType": "text/plain; charset=utf-8"
+    },
     "https://raw.githubusercontent.com/dectalk/tw-dectalk/b387df5a1133dd08a8f3af94d7899dec3f507fd8/dtc.js": {
       "sha256": "de29c298d3e260d348e9f8eed74e644258e8222fdf741a55665400d560876e8b",
       "contentType": "application/octet-stream"
