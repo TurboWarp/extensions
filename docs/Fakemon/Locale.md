@@ -21,11 +21,11 @@ set global translation information to JSON [{}] ::#2a5fa0
 In the input, use JSON in the following format to register translations:
 ```json
 {
-  "language-code":{
+  "language-code": {
     "text in your language": "translation in other language",
     "more text in your language": "another translation in other language"
   },
-  "other-language-code":{
+  "other-language-code": {
     "even more text in your language": "blah blah blah"
   }
 }
