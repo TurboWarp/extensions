@@ -1598,14 +1598,16 @@ Locale can be confusing to some users, so accurate documentation should help exp
         }
 
         get value() {
-          if (Object.prototype.hasOwnProperty.call(variables, this.variable))
-            return variables?.[this.variable];
+          if (this.variable) {
+            if (Object.prototype.hasOwnProperty.call(variables, this.variable))
+              return variables?.[this.variable];
 
-          return undefined;
+            return undefined;
+          } else return undefined;
         }
 
         set value(/** @type {any} */ newValue) {
-          Reflect.set(variables, this.variable, newValue);
+          if (this.variable) Reflect.set(variables, this.variable, newValue);
         }
 
         toString() {
@@ -1623,6 +1625,9 @@ Locale can be confusing to some users, so accurate documentation should help exp
       const VARIABLE =
         "1234567890abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_";
 
+      /**
+       * @type any[]
+       */
       const stack = [];
       let token = "";
       let charIndex = 0;
