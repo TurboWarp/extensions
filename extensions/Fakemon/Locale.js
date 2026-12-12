@@ -1548,9 +1548,8 @@ Locale can be confusing to some users, so accurate documentation should help exp
      *
      * @param {string} expression The expression
      * @param {any} variables Variables to use during evaluation of expression
-     * @param {boolean} returnStack Should the whole stack be returned?
      */
-    _evaluateExpression(expression, variables, returnStack = false) {
+    _evaluateExpression(expression, variables) {
       // TODO: EXPRESSION EVALUATOR
       /* LOCALE EXPRESSIONS SPEC - v0.1-pre
       ---[OPERATORS]---
