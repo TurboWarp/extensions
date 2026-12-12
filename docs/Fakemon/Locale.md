@@ -7,7 +7,6 @@ Locale allows developers to manually register translations of text and get infor
 > Additionally, many blocks take a language code as an input.
 > A list of ISO 639-1 language codes can be found [here](https://www.w3schools.com/tags/ref_language_codes.asp).
 > You can also use the blocks in the **Language Code ⇆ Name Conversions** section of Locale.
- 
 
 ## Working With Translation Information
 The first step to translating text is _having_ the translations. These blocks allow you to register translations of text to be used later.
@@ -22,13 +21,13 @@ set global translation information to JSON [{}] ::#2a5fa0
 In the input, use JSON in the following format to register translations:
 ```json
 {
-    "language-code":{
-        "text in your language":"translation in other language",
-        "more text in your language":"another translation in other language"
-    },
-    "other-language-code":{
-        "even more text in your language":"blah blah blah"
-    }
+  "language-code":{
+    "text in your language": "translation in other language",
+    "more text in your language": "another translation in other language"
+  },
+  "other-language-code":{
+    "even more text in your language": "blah blah blah"
+  }
 }
 ```
 
@@ -59,9 +58,9 @@ The JSON follows a similar format to last time, but, since you're defining the l
 
 ```json
 {
-    "text in your language":"translation in other language",
-    "more text in your language":"another translation in other language"
-    }
+  "text in your language":"translation in other language",
+  "more text in your language":"another translation in other language"
+}
 ```
 
 To remove the translation information for a language, use this block:
@@ -110,6 +109,7 @@ This block gets all languages preferred by the user as an array. It pulls both f
 
 ```scratch
 <does the user prefer language code [es]? ::#2a5fa0>
+```
 
 This block returns true if the afformentioned preferred language array contains the specified language code, or false otherwise.
 
@@ -171,8 +171,7 @@ This block returns every translation that has failed since the most recent green
 This block is the same as the above but it provides the text being translated, the language being translated to, and the error message that explains why the translation failed.
 
 ### Expressions
-
-The placeholder translate block allows the usage of expressions within square brackets.
+The placeholder translate block allows the usage of expressions within square brackets (`[` and `]`). Variables can be provided as a JSON dictionary into the variables argument.
 
 ```scratch
 (placeholder translate [Hello, world!] to language code [es] with variables [{}] ::#2a5fa0)
@@ -180,29 +179,83 @@ The placeholder translate block allows the usage of expressions within square br
 
 Expressions can be used in various ways (e.g. pluralization rules).
 
-#### Basic Usage
+---
+
+> [!NOTE]
+> Expressions are stack-oriented; see [RPN](https://en.wikipedia.org/wiki/Reverse_Polish_notation) and [stack-oriented programming](https://en.wikipedia.org/wiki/Stack-oriented_programming) for more info.
+> This may change in the future.
 
 Basic usage of expressions includes replacing an expression with the value of a variable.
-
 ```scratch
-(placeholder translate [I have [apples] apple(s)!] to language code [es] with variables [{"apples": 1}] ::#2a5fa0)
+(placeholder translate [I have \[apples\] apple(s)!] to language code [es] with variables [{"apples": 1}] ::#2a5fa0)
 ```
 
-Values can also be modified (keep in mind that expressions are stack-based; see [RPN](https://en.wikipedia.org/wiki/Reverse_Polish_notation)).
-For example, `apples 1 +` (where `apples` is a number) yields the sum of the `apples` and 1.
+In this case, `[apples]` will resolve to `1`.
 
-#### Advanced Usage
+#### Numbers
+Numbers are any of the [positive reals](https://en.wikipedia.org/wiki/Positive_real_numbers), including `0`.
+Negative numbers require a workaround, as expressions treat `-` as an operator: `0 1-` -> `-1`.
 
-TBD
+##### Booleans
+Booleans are abstracted into a binary number value; `true` is represented with `1`, and `false` is represented with `0`.
+
+#### Lists and Dictionaries
+Lists are sets of items. Dictionaries are sets of both items and the keys that refer to those items.
+A list may be a set containing the items `1`, `2`, and `3`. A dictionary may be a set of `foo` whose value is `bar`.
+
+A list is declared between parentheses (`(` and `)`). A dictionary is declared between curly braces (`{` and `}`)
+A list can be declared as `(1 2 3)`. A dictionary can be declared as `{"foo" "bar"}`.
+
+#### Operators
+Operators can consume values on the stack and, optionally, push to the stack.
+
+Arithmetic operators:
+| Operator | Function                                                            | Example(s)                            |
+|----------|---------------------------------------------------------------------|---------------------------------------|
+| `+`      | Adds or joins two values                                            | `1 1 +` -> `2`; `'1' '1' +` -> `'11'` |
+| `-`      | Subtracts two values                                                | `5 2 -` -> `3`                        |
+| `*`      | Multiplies two values                                               | `5 2 *` -> `10`                       |
+| `/`      | Divides two values                                                  | `5 2 /` -> `2.5`                      |
+| `%`      | Remainder of a division of two values                               | `5 2 %` -> `1`                        |
+| `**`     | Exponentiation of one value to another's power                      | `5 2 **` -> `25`                      |
+| `~`      | [Inversion](https://en.wikipedia.org/wiki/Bit_inversion) of a value | `2~` -> `-3`                          |
+
+Equality operators:
+| Operator | Function                                                  | Example(s)                             |
+|----------|-----------------------------------------------------------|----------------------------------------|
+| `=`      | Sets a variable's value                                   | `apples 1 =` sets `apples` to `1`      |
+| `==`     | Checks if two values are loosely equal                    | `1 1 ==` and `1 "1" ==` are `true`     |
+| `===`    | Checks if two values are strictly equal                   | `1 "1" ===` is `false`                 |
+| `!=`     | Checks if two values are **not** loosely equal            | `1 1 !=` and `1 "1" !=` are `false`    |
+| `!==`    | Checks if two values are **not** strictly equal           | `1 "1" !==` is `true`                  |
+| `<`      | Checks if a value is less than another                    | `5 10 <` is `true`; `1 1 <` is `false` |
+| `<=`     | Checks if a value is less than **or** equal to another    | `1 1 <=` is `true`                     |
+| `>`      | Checks if a value is greater than another                 | `10 5 >` is `true`; `1 1 >` is `false` |
+| `>=`     | Checks if a value is greater than **or** equal to another | `1 1 >=` is `true`                     |
+
+> [!NOTE]
+> For more info on loose equality and strict equality, see: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Equality_comparisons_and_sameness
+
+Logical operators:
+| Operator | Function                                               | Example(s)                                                  |
+|----------|--------------------------------------------------------|-------------------------------------------------------------|
+| `!`      | Logical NOT; `true` becomes `false` and vice versa     | `1!` is `false` and `0!` is `true`                          |
+| `&`      | Logical AND; `true` only if both values are `true`     | `1 1 &` is `true` and `1 0 &` is `false`                    |
+| `^`      | Logical XOR; `true` if only one value is `true`        | `1 1 ^` is `false` and `1 0 ^` is `true`                    |
+| `&&`     | If the first value is `true`, return the other         | `1 5 &&` -> `5`; `0 8 &&` -> `0`                            |
+| `\|\|`   | If the first value is `false`, return the other        | `0 5 \|\|` -> `5`; `1 2 \|\|` -> `1`                        |
+| `??`     | If the first value is `null`, return the other         | `0 10 ??` -> `0`; `var 5 ??` -> `5` (if `var` is undefined) |
+| `?:`     | [Ternary operator](https://en.wikipedia.org/wiki/%3F:) | `1 2 3 ?:` -> `2`; `0 "a" "b' ?:` -> `"b"`                  |
+
+> [!IMPORTANT]
+> The ternary operator is not to be confused with the [Elvis operator](https://en.wikipedia.org/wiki/Elvis_operator).
 
 ## Configuration
-
 Locale also provides some configuration blocks to read and write to some settings that change the way translations work.
 
 ```scratch
 (get configuration ::#2a5fa0)
 ```
-
 This block returns all configuration information as an object.
 
 ```scratch
@@ -226,15 +279,15 @@ This block sets a configuration key to a string (text) value. The keys that can 
 This block sets a string configuration value.
 
 ### Boolean Values
-|Display Name|Internal Name|Default Value|Description|
-|------------|-------------|-------------|-----------|
-|return an error instead of the input when a translation fails|`throwErrorOnFail`|`false`|When a translation fails, return the error that occurred instead of falling back to the input.|
+| Display Name               | Internal Name      | Default Value | Description                                                                                    |
+|----------------------------|--------------------|---------------|------------------------------------------------------------------------------------------------|
+| error on translation fail? | `throwErrorOnFail` | `false`       | When a translation fails, return the error that occurred instead of falling back to the input. |
 
 ### String Values
-|Display Name|Internal Name|Default Value|Description|
-|------------|-------------|-------------|-----------|
-|special translation prefix|`specialPrefix`|`_`|The prefix that denotes a special translation that contains a non-string value like an object or array, useful for when you have a specific data format that your code expects.
-|special translation fallback language|`specialFallback`|`en`|The language that a failed special translation falls back to, useful for when you still need a value for the data. Note that `throwErrorOnFail` has priority over this key.|
+| Display Name                          | Internal Name      | Default Value | Description                                                                                                                                                              |
+|---------------------------------------|--------------------|---------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| special translation prefix            | `specialPrefix`    | `_`           | Prefix that denotes a special translation that contains a non-string value (e.g. objects or arrays). Useful when you have a specific data format that your code expects. |
+| special translation fallback language | `specialFallback`  | `en`          | Language that a special translation falls back to; useful when you still need a value. `throwErrorOnFail` takes priority.                                                |
 
 ## Example
 

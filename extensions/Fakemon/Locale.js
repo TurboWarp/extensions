@@ -1628,7 +1628,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
                              "~", "==", "===", "!=", "!==",
                              "<", "<=", ">", ">=", "!", "^",
                              "^", "&", "&&", "||", "??", "?:",
-                             "(", ")", "{", "}"]
+                             "(", ")", "{", "}"];
 
       /**
        * Pops a value from the stack.
@@ -1860,6 +1860,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
 
               stack.push(operand2);
               break;
+
           }
 
           continue;
