@@ -1593,10 +1593,8 @@ Locale can be confusing to some users, so accurate documentation should help exp
       /** Variable class for use in Locale expressions */
       class Variable {
         constructor(/** @type {string | Variable} */ variable) {
-          if (variable instanceof Variable)
-            this.variable = variable.variable;
-          else
-            this.variable = variable;
+          if (variable instanceof Variable) this.variable = variable.variable;
+          else this.variable = variable;
         }
 
         get value() {
@@ -1629,11 +1627,35 @@ Locale can be confusing to some users, so accurate documentation should help exp
       let token = "";
       let charIndex = 0;
 
-      const ALL_OPERATORS = ["+", "-", "*", "/", "%", "**",
-                             "~", "==", "===", "!=", "!==",
-                             "<", "<=", ">", ">=", "!", "^",
-                             "^", "&", "&&", "||", "??", "?:",
-                             "(", ")", "{", "}"];
+      const ALL_OPERATORS = [
+        "+",
+        "-",
+        "*",
+        "/",
+        "%",
+        "**",
+        "~",
+        "==",
+        "===",
+        "!=",
+        "!==",
+        "<",
+        "<=",
+        ">",
+        ">=",
+        "!",
+        "^",
+        "^",
+        "&",
+        "&&",
+        "||",
+        "??",
+        "?:",
+        "(",
+        ")",
+        "{",
+        "}",
+      ];
 
       /**
        * Pops a value from the stack.
@@ -1681,7 +1703,9 @@ Locale can be confusing to some users, so accurate documentation should help exp
             charIndex++;
             char = expression.charAt(charIndex);
 
-            let matches = ALL_OPERATORS.filter(op => op.startsWith(token)).length;
+            let matches = ALL_OPERATORS.filter((op) =>
+              op.startsWith(token)
+            ).length;
 
             if (matches <= 0) break;
             if (matches == 1) break;
@@ -1733,8 +1757,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
               operand2 = stackPop();
               operand1 = stackPop(true);
 
-              if (operand1 === null || operand1 === undefined)
-                break;
+              if (operand1 === null || operand1 === undefined) break;
 
               if (!(operand1 instanceof Variable))
                 operand1 = new Variable(Cast.toString(operand1));
