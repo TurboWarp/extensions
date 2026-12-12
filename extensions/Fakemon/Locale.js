@@ -38,7 +38,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
     let fetchResult;
     try {
       // @ts-ignore
-      fetchResult = await Scratch.fetch(
+      fetchResult = await Scratch.external.fetch(
         "https://raw.githubusercontent.com/TurboWarp/scratch-translate-extension-languages-mirror/main/package/languages.json"
       );
     } catch (error) {
