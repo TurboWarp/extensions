@@ -183,7 +183,10 @@ Locale can be confusing to some users, so accurate documentation should help exp
             arguments: {
               JSON: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: `{"en":{"${Scratch.translate("Hello, world!")}":"Hello, world!"},"es":{"${Scratch.translate("Hello, world!")}":"¡Hola, mundo!"}}`,
+                defaultValue: JSON.stringify({
+                  en: { [Scratch.translate("Hello, world!")]: "Hello, world!" },
+                  es: { [Scratch.translate("Hello, world!")]: "¡Hola, mundo!" },
+                }),
               },
             },
           },
@@ -197,7 +200,9 @@ Locale can be confusing to some users, so accurate documentation should help exp
             arguments: {
               JSON: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: `{"pl":{"${Scratch.translate("Hello, world!")}":"Cześć, świat!"}}`,
+                defaultValue: JSON.stringify({
+                  pl: { [Scratch.translate("Hello, world!")]: "Cześć, świat!" },
+                }),
               },
             },
           },
@@ -232,7 +237,9 @@ Locale can be confusing to some users, so accurate documentation should help exp
               },
               JSON: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: `{"${Scratch.translate("Hello, world!")}":"¡Hola, mundo!"}`,
+                defaultValue: JSON.stringify({
+                  [Scratch.translate("Hello, world!")]: "¡Hola, mundo!",
+                }),
               },
             },
           },
@@ -263,7 +270,10 @@ Locale can be confusing to some users, so accurate documentation should help exp
               },
               JSON: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: `{"${Scratch.translate("Apples and bananas")}":"Manzanas y plátanos"}`,
+                defaultValue: JSON.stringify({
+                  [Scratch.translate("Apples and bananas")]:
+                    "Manzanas y plátanos",
+                }),
               },
             },
           },
