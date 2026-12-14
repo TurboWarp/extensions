@@ -626,51 +626,85 @@ Locale can be confusing to some users, so accurate documentation should help exp
         doToggle(); // Ask for the user's consent just in case
     }
 
-    // eslint-disable-next-line require-await
     async showTranslationModal() {
-      // Some of this is taken from SharkPool's Dropdown Maker extension
-      // @ts-ignore
-      ScratchBlocks?.Procedures?.createProcedureDefCallback_();
+      if (document.getElementById("fakemonLocale_modalContainer")) return;
 
-      const modalContent = document.querySelector(
-        `[class*="custom-procedures_modal-content_"]`
-      );
+      const modalContainer = document.createElement("div");
+      modalContainer.id = "fakemonLocale_modalContainer";
 
-      // @ts-ignore
-      modalContent.style.width = "1050px";
-      const blockSpace = document.querySelector(
-        `[class^="custom-procedures_workspace_"]`
-      );
-      blockSpace?.remove();
+      modalContainer.addEventListener("click", (event) => {
+        if (event.target !== modalContainer) return;
 
-      const modalBody = document.querySelector(
-        `[class*="custom-procedures_body_"]`
-      );
-      if (!modalBody) return;
+        modalContainer.remove();
+      });
 
-      // @ts-ignore
-      modalBody?.replaceChildren([]);
-      modalBody?.classList?.add("fakemonLocale_modalBody");
+      const modalContent = document.createElement("div");
+      modalContent.id = "fakemonLocale_modalContent";
+      modalContainer.append(modalContent);
 
-      const clearGhostInput = () => {
-        /** @type {Element | null} */
-        const element = document.querySelector(`[class*="removableTextInput"]`);
+      const modalTitle = document.createElement("div");
+      modalTitle.id = "fakemonLocale_modalTitle";
+      modalContent.append(modalTitle);
 
-        // @ts-ignore
-        if (!element) {
-          setTimeout(clearGhostInput, 8);
-          return;
-        }
+      const modalTitleSpan = document.createElement("span");
+      modalTitleSpan.textContent = Scratch.translate("Translations");
+      modalTitle.append(modalTitleSpan);
 
-        // @ts-ignore
-        element.style.opacity = 0;
-      };
-
-      clearGhostInput();
+      const modalBody = document.createElement("div");
+      modalBody.id = "fakemonLocale_modalBody";
+      modalContent.append(modalBody);
 
       const styles = document.createElement("style");
+
       styles.textContent = `
-      .fakemonLocale_modalBody select {
+      #fakemonLocale_modalContainer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #60606030;
+        backdrop-filter: blur(4px);
+        z-index: 999999;
+      }
+
+      #fakemonLocale_modalContent {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 80%;
+        aspect-ratio: 2.5 / 1.5;
+        background: #202020;
+        color: #ffffff;
+        border: 3px #d0d0d0 solid;
+        border-radius: 16px;
+        overflow: hidden;
+      }
+
+      #fakemonLocale_modalTitle {
+        width: 100%;
+        height: 10%;
+        background: #303030;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #fakemonLocale_modalTitle span {
+        width: 30%;
+        font-size: 1.2rem;
+        text-align: center;
+        display: block;
+      }
+
+      #fakemonLocale_modalBody {
+        width: 95%;
+        height: 85%;
+        padding: 2.5%;
+      }
+
+      #fakemonLocale_modalBody select {
         border: 0.1em solid #969696;
         padding: 0.1em 0.3em 0.1em 0.3em;
 
@@ -690,7 +724,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
       }
 
       .fakemonLocale_actionItem {
-      width: 25px !important; /* Otherwise it'll take up way more space than it needs */
+        width: 25px !important; /* Otherwise it'll take up way more space than it needs */
       }
 
       #fakemonLocale_table tr th,
@@ -725,33 +759,44 @@ Locale can be confusing to some users, so accurate documentation should help exp
       }
 
       .fakemonLocale_actionButton {
-      width: 20px;
-      height: 20px;
-      border: none;
-      border-radius: 5px;
+        width: 20px;
+        height: 20px;
+        border: none;
+        border-radius: 5px;
       }
 
       .fakemonLocale_removeButton {
-      background-color: #ff6666;
+        background-color: #ff6666;
       }
 
       .fakemonLocale_addButton {
-      background-color: #6afe99;
-      color: black;
+        background-color: #6afe99;
+        color: black;
       }
       `;
 
-      modalBody?.append(styles);
+      document.querySelector("div#app")?.append(modalContainer);
+      modalContent.append(styles);
 
-      /** @type {Element | null} */
-      const title = document.querySelector(
-        `[class*="modal_header-item-title_"]`
-      );
-      if (title) title.textContent = Scratch.translate("Translations");
+      let viewedLanguage = Object.keys(localeObject).at(0);
+      if (!viewedLanguage) {
+        if (confirm(Scratch.translate(
+          "Currently, you have not added any languages. Would you like to add one now?"
+        ))) {
+          let languageCode = await prompt(
+            Scratch.translate(
+              "What should the language code be? (blank to cancel)"
+            )
+          );
 
-      // The custom block modal auto-selects an input but we don't want to do that
+          if (languageCode) {
+            Reflect.set(localeObject, languageCode, Object.create(null));
+            viewedLanguage = languageCode;
 
-      let viewedLanguage = Object.keys(localeObject).at(0) ?? "%all";
+            this._updateExtensionStorage();
+          } else viewedLanguage = "%all";
+        }
+      }
 
       const langIndicator = document.createElement("span");
       langIndicator.textContent = Scratch.translate("View translations in: ");
@@ -798,6 +843,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
 
       const refillTable = (newLanguage = "%all") => {
         this._updateExtensionStorage(); // localeObject was likely just updated
+
         let showAllLanguages = newLanguage === "%all";
         table.setAttribute("showall", Cast.toString(showAllLanguages));
 
@@ -940,7 +986,9 @@ Locale can be confusing to some users, so accurate documentation should help exp
           "fakemonLocale_actionButton",
           "fakemonLocale_addButton"
         );
+
         actionButton.title = Scratch.translate("Add string");
+
         actionButton.addEventListener("click", async () => {
           if (Object.keys(localeObject).length > 0) {
             let string = await prompt(
