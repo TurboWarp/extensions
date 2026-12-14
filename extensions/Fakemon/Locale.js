@@ -857,9 +857,13 @@ Locale can be confusing to some users, so accurate documentation should help exp
 
       let viewedLanguage = Object.keys(localeObject).at(0);
       if (!viewedLanguage) {
-        if (confirm(Scratch.translate(
-          "Currently, you have not added any languages. Would you like to add one now?"
-        ))) {
+        if (
+          confirm(
+            Scratch.translate(
+              "Currently, you have not added any languages. Would you like to add one now?"
+            )
+          )
+        ) {
           let languageCode = await prompt(
             Scratch.translate(
               "What should the language code be? (blank to cancel)"
@@ -998,29 +1002,33 @@ Locale can be confusing to some users, so accurate documentation should help exp
           actionButton.title = Scratch.translate("Remove string");
 
           actionButton.addEventListener("click", () => {
-            let whichPrompt = showAllLanguages ?
-              "Are you sure you want to delete the string \"{string}\" for this language?" :
-              "Are you sure you want to delete the string \"{string}\" for ALL languages?"
+            let whichPrompt = showAllLanguages
+              ? 'Are you sure you want to delete the string "{string}" for this language?'
+              : 'Are you sure you want to delete the string "{string}" for ALL languages?';
 
             if (
-              !(confirm(
-                Scratch.translate(
-                  whichPrompt,
-                  {
-                    string: sourceName
-                  }
-                )
-              ))
-            ) return;
+              !confirm(
+                Scratch.translate(whichPrompt, {
+                  string: sourceName,
+                })
+              )
+            )
+              return;
 
             if (showAllLanguages) {
               Object.keys(localeObject).forEach((languageCode) => {
-                Reflect.deleteProperty(localeObject?.[languageCode], sourceName);
+                Reflect.deleteProperty(
+                  localeObject?.[languageCode],
+                  sourceName
+                );
               });
 
               refillTable(viewedLanguage);
             } else {
-              Reflect.deleteProperty(localeObject?.[viewedLanguage], sourceName);
+              Reflect.deleteProperty(
+                localeObject?.[viewedLanguage],
+                sourceName
+              );
               refillTable(viewedLanguage);
             }
           });
@@ -1313,7 +1321,6 @@ Locale can be confusing to some users, so accurate documentation should help exp
       return this.getLanguageArray(true).includes(args.LANG);
     }
 
-
     /**
      * @param {boolean} raw Whether or not to return the raw JSON (for internal use) instead of the stringified version
      * @returns {string | string[]}
@@ -1486,7 +1493,6 @@ Locale can be confusing to some users, so accurate documentation should help exp
         return "";
       }
     }
-
 
     /* --- */
 
