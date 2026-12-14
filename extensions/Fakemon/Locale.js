@@ -219,6 +219,20 @@ Locale can be confusing to some users, so accurate documentation should help exp
             hideFromPalette: !showRecreatableBlocks,
           },
           {
+            opcode: "doesLangExist",
+            blockType: Scratch.BlockType.BOOLEAN,
+            text: Scratch.translate(
+              "can language with code [LANG] be translated to?"
+            ),
+            hideFromPalette: !showRecreatableBlocks,
+            arguments: {
+              LANG: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: "es",
+              },
+            },
+          },
+          {
             blockType: Scratch.BlockType.LABEL,
             text: Scratch.translate("Per-Language Translations"),
             hideFromPalette: !showRecreatableBlocks,
@@ -255,7 +269,6 @@ Locale can be confusing to some users, so accurate documentation should help exp
               },
             },
           },
-
           {
             opcode: "mergePerLangLocaleJSON",
             blockType: Scratch.BlockType.COMMAND,
@@ -626,57 +639,127 @@ Locale can be confusing to some users, so accurate documentation should help exp
         doToggle(); // Ask for the user's consent just in case
     }
 
-    // eslint-disable-next-line require-await
     async showTranslationModal() {
-      // Some of this is taken from SharkPool's Dropdown Maker extension
-      // @ts-ignore
-      ScratchBlocks?.Procedures?.createProcedureDefCallback_();
+      if (document.getElementById("fakemonLocale_modalContainer")) return;
 
-      const modalContent = document.querySelector(
-        `[class*="custom-procedures_modal-content_"]`
-      );
+      const modalContainer = document.createElement("div");
+      modalContainer.id = "fakemonLocale_modalContainer";
 
-      // @ts-ignore
-      modalContent.style.width = "1050px";
-      const blockSpace = document.querySelector(
-        `[class^="custom-procedures_workspace_"]`
-      );
-      blockSpace?.remove();
+      modalContainer.addEventListener("click", (event) => {
+        if (event.target !== modalContainer) return;
 
-      const modalBody = document.querySelector(
-        `[class*="custom-procedures_body_"]`
-      );
-      if (!modalBody) return;
+        modalContainer.remove();
+      });
 
-      // @ts-ignore
-      modalBody?.replaceChildren([]);
-      modalBody?.classList?.add("fakemonLocale_modalBody");
+      const modalContent = document.createElement("div");
+      modalContent.id = "fakemonLocale_modalContent";
+      modalContainer.append(modalContent);
 
-      const clearGhostInput = () => {
-        /** @type {Element | null} */
-        const element = document.querySelector(`[class*="removableTextInput"]`);
+      const modalTitle = document.createElement("div");
+      modalTitle.id = "fakemonLocale_modalTitle";
+      modalContent.append(modalTitle);
 
-        // @ts-ignore
-        if (!element) {
-          setTimeout(clearGhostInput, 8);
-          return;
-        }
+      const modalTitleSpan = document.createElement("span");
+      modalTitleSpan.textContent = Scratch.translate("Translations");
+      modalTitle.append(modalTitleSpan);
 
-        // @ts-ignore
-        element.style.opacity = 0;
-      };
+      const modalCloseButton = document.createElement("button");
+      modalCloseButton.addEventListener("click", () => modalContainer.remove());
+      modalTitle.append(modalCloseButton);
 
-      clearGhostInput();
+      const modalBody = document.createElement("div");
+      modalBody.id = "fakemonLocale_modalBody";
+      modalContent.append(modalBody);
 
       const styles = document.createElement("style");
+
       styles.textContent = `
-      .fakemonLocale_modalBody select {
+      #fakemonLocale_modalContainer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #30303030;
+        backdrop-filter: blur(4px);
+        z-index: 999999;
+      }
+
+      #fakemonLocale_modalContent {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 75vw;
+        height: min(50vw, 75vh);
+        background: #202020;
+        color: #ffffff;
+        border: 3px #d0d0d0 solid;
+        border-radius: 16px;
+        overflow: hidden;
+      }
+
+      #fakemonLocale_modalTitle {
+        width: 100%;
+        height: 10%;
+        background: #303030;
+        display: flex;
+        align-items: center;
+        gap: 0;
+      }
+
+      #fakemonLocale_modalTitle > span {
+        width: 90%;
+        font-size: 1.25em;
+        text-align: center;
+        display: block;
+        margin-left: 5%;
+        margin-right: 5%;
+      }
+
+      #fakemonLocale_modalTitle > button {
+        background: #202020;
+        height: 80%;
+        aspect-ratio: 1;
+        transform: translateX(-15%);
+        border: 2px #d0d0d0 solid;
+        border-radius: 999999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #fakemonLocale_modalTitle > button:hover {
+        background: #303030;
+      }
+
+      #fakemonLocale_modalTitle > button::before {
+        content: "×";
+        color: white;
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 40px;
+        display: block;
+      }
+
+      #fakemonLocale_modalBody {
+        width: 95%;
+        height: 85%;
+        padding: 2.5%;
+      }
+
+      #fakemonLocale_modalBody select {
         border: 0.1em solid #969696;
         padding: 0.1em 0.3em 0.1em 0.3em;
 
         color: white;
         border-radius: 0;
         background: #202020;
+      }
+
+      #fakemonLocale_tableContainer {
+        min-width: 100%;
+        overflow: scroll;
       }
 
       #fakemonLocale_table {
@@ -690,7 +773,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
       }
 
       .fakemonLocale_actionItem {
-      width: 25px !important; /* Otherwise it'll take up way more space than it needs */
+        width: 0 !important; /* Otherwise it'll take up way more space than it needs */
       }
 
       #fakemonLocale_table tr th,
@@ -725,33 +808,76 @@ Locale can be confusing to some users, so accurate documentation should help exp
       }
 
       .fakemonLocale_actionButton {
-      width: 20px;
-      height: 20px;
-      border: none;
-      border-radius: 5px;
+        width: 30px;
+        height: 30px;
+        border: none;
+        border-radius: 5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .fakemonLocale_actionButton::before {
+        color: white;
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 20px;
+        display: block;
       }
 
       .fakemonLocale_removeButton {
-      background-color: #ff6666;
+        background: #b80003;
+      }
+
+      .fakemonLocale_removeButton:hover {
+        background: #f20722;
+        cursor: pointer;
+      }
+
+      .fakemonLocale_removeButton::before {
+        content: "-";
       }
 
       .fakemonLocale_addButton {
-      background-color: #6afe99;
-      color: black;
+        background: #0b9b01;
+      }
+
+      .fakemonLocale_addButton:hover {
+        background: #11c904;
+        cursor: pointer;
+      }
+
+      .fakemonLocale_addButton::before {
+        content: "+";
       }
       `;
 
-      modalBody?.append(styles);
+      document.querySelector("div#app")?.append(modalContainer);
+      modalContent.append(styles);
 
-      /** @type {Element | null} */
-      const title = document.querySelector(
-        `[class*="modal_header-item-title_"]`
-      );
-      if (title) title.textContent = Scratch.translate("Translations");
+      let viewedLanguage = Object.keys(localeObject).at(0);
+      if (!viewedLanguage) {
+        if (
+          confirm(
+            Scratch.translate(
+              "Currently, you have not added any languages. Would you like to add one now?"
+            )
+          )
+        ) {
+          let languageCode = await prompt(
+            Scratch.translate(
+              "What should the language code be? (blank to cancel)"
+            )
+          );
 
-      // The custom block modal auto-selects an input but we don't want to do that
+          if (languageCode) {
+            Reflect.set(localeObject, languageCode, Object.create(null));
+            viewedLanguage = languageCode;
 
-      let viewedLanguage = Object.keys(localeObject).at(0) ?? "%all";
+            this._updateExtensionStorage();
+          } else viewedLanguage = "%all";
+        }
+      }
 
       const langIndicator = document.createElement("span");
       langIndicator.textContent = Scratch.translate("View translations in: ");
@@ -777,6 +903,8 @@ Locale can be confusing to some users, so accurate documentation should help exp
           }),
           newLangOption
         );
+
+        langSelection.value = viewedLanguage;
       };
 
       refillSelection();
@@ -785,9 +913,13 @@ Locale can be confusing to some users, so accurate documentation should help exp
       langIndicator.append(langSelection);
       modalBody?.append(langIndicator);
 
-      let table = document.createElement("table");
+      const tableContainer = document.createElement("div");
+      tableContainer.id = "fakemonLocale_tableContainer";
+      modalBody.append(tableContainer);
+
+      const table = document.createElement("table");
       table.id = "fakemonLocale_table";
-      modalBody?.append(table);
+      tableContainer.append(table);
 
       const tableHead = document.createElement("thead");
       const tableBody = document.createElement("tbody");
@@ -798,6 +930,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
 
       const refillTable = (newLanguage = "%all") => {
         this._updateExtensionStorage(); // localeObject was likely just updated
+
         let showAllLanguages = newLanguage === "%all";
         table.setAttribute("showall", Cast.toString(showAllLanguages));
 
@@ -850,6 +983,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
 
         // @ts-ignore
         tableBody.replaceChildren([]);
+
         Object.entries(sourceParentedObject).forEach((sourceEntry) => {
           let sourceName = sourceEntry?.at(0),
             sourceTranslations = sourceEntry?.at(1);
@@ -858,27 +992,47 @@ Locale can be confusing to some users, so accurate documentation should help exp
 
           let actionItem = document.createElement("td");
           actionItem.classList.add("fakemonLocale_actionItem");
+
           let actionButton = document.createElement("button");
-          actionButton.innerText = "-";
           actionButton.classList.add(
             "fakemonLocale_actionButton",
             "fakemonLocale_removeButton"
           );
+
           actionButton.title = Scratch.translate("Remove string");
+
           actionButton.addEventListener("click", () => {
+            let whichPrompt = showAllLanguages
+              ? 'Are you sure you want to delete the string "{string}" for this language?'
+              : 'Are you sure you want to delete the string "{string}" for ALL languages?';
+
             if (
-              confirm(
-                Scratch.translate(
-                  "Are you sure you want to delete this string?"
-                )
+              !confirm(
+                Scratch.translate(whichPrompt, {
+                  string: sourceName,
+                })
               )
-            ) {
-              Object.keys(localeObject).forEach((lang) => {
-                Reflect.deleteProperty(localeObject[lang], sourceName);
+            )
+              return;
+
+            if (showAllLanguages) {
+              Object.keys(localeObject).forEach((languageCode) => {
+                Reflect.deleteProperty(
+                  localeObject?.[languageCode],
+                  sourceName
+                );
               });
+
+              refillTable(viewedLanguage);
+            } else {
+              Reflect.deleteProperty(
+                localeObject?.[viewedLanguage],
+                sourceName
+              );
               refillTable(viewedLanguage);
             }
           });
+
           actionItem.appendChild(actionButton);
           translationRow.append(actionItem);
 
@@ -886,15 +1040,18 @@ Locale can be confusing to some users, so accurate documentation should help exp
           sourceItem.textContent = sourceName;
 
           translationRow.append(sourceItem);
+
           const languagesToCheck = showAllLanguages
             ? Object.keys(localeObject)
             : [viewedLanguage];
+
           languagesToCheck?.forEach((languageCode) => {
             let translationItem = document.createElement("td");
             let translationSpan = document.createElement("span");
 
             translationSpan.textContent =
               sourceTranslations?.[languageCode] || "";
+
             translationSpan.contentEditable = "true";
 
             translationSpan.addEventListener("keydown", (event) => {
@@ -933,14 +1090,17 @@ Locale can be confusing to some users, so accurate documentation should help exp
         });
 
         let finalRow = document.createElement("tr");
+
         let actionItem = document.createElement("td");
+
         let actionButton = document.createElement("button");
-        actionButton.innerText = "+";
         actionButton.classList.add(
           "fakemonLocale_actionButton",
           "fakemonLocale_addButton"
         );
+
         actionButton.title = Scratch.translate("Add string");
+
         actionButton.addEventListener("click", async () => {
           if (Object.keys(localeObject).length > 0) {
             let string = await prompt(
@@ -1055,6 +1215,23 @@ Locale can be confusing to some users, so accurate documentation should help exp
       return JSON.stringify(localeObject) || "{}";
     }
 
+    /**
+     * @param {boolean} raw Whether or not to return the raw JSON (for internal use) instead of the stringified version
+     * @returns {string | string[]}
+     */
+    supportedLanguages(raw = false) {
+      let languages = Object.keys(localeObject);
+
+      return raw ? languages : JSON.stringify(languages);
+    }
+
+    /** @param {{ LANG: string; }} args */
+    doesLangExist(args) {
+      return Object.prototype.hasOwnProperty.call(localeObject, args.LANG);
+    }
+
+    /* --- */
+
     /** @param {{ LANG: string; JSON: string; }} args */
     setPerLangLocaleJSON(args) {
       let backupLocaleObject = localeObject; // Save a backup in case something breaks
@@ -1098,6 +1275,15 @@ Locale can be confusing to some users, so accurate documentation should help exp
       this._updateExtensionStorage();
     }
 
+    /* --- */
+
+    /** @param {{ LANG: string; }} args */
+    getPerLangLocaleJSON(args) {
+      return JSON.stringify(localeObject[args.LANG]) || "{}";
+    }
+
+    /* --- */
+
     /** @param {{ LANG: string; TEXTIN: string | number; TEXTOUT: any; }} args */
     setPerWordTranslation(args) {
       if (!Object.prototype.hasOwnProperty.call(localeObject, args.LANG)) {
@@ -1108,103 +1294,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
       this._updateExtensionStorage();
     }
 
-    /** @param {{ LANG: string; }} args */
-    getPerLangLocaleJSON(args) {
-      return JSON.stringify(localeObject[args.LANG]) || "{}";
-    }
-
-    /**
-     * @returns {any}
-     * @param {{ TEXT: string; LANG: string; VARS?: any, throwErrorOnFail?: boolean }} args
-     */
-    translate(args) {
-      args.TEXT = Scratch.Cast.toString(args.TEXT);
-      const isSpecial = args.TEXT.startsWith(config.specialPrefix);
-      const throwErrorOnFail = config.throwErrorOnFail || args.throwErrorOnFail;
-      const translationLogInfo = {
-        text: args.TEXT,
-        lang: args.LANG,
-        isSpecial: isSpecial,
-        vars: args.VARS
-          ? Object.getPrototypeOf(args.VARS) == Object.prototype
-            ? args.VARS
-            : JSON.parse(args.VARS)
-          : null,
-        timestamp: new Date().getTime(),
-      };
-
-      allAttemptedTranslations.push(translationLogInfo);
-
-      try {
-        let translation = localeObject[args.LANG][args.TEXT];
-        if (!translation) {
-          translation = throwErrorOnFail
-            ? Scratch.translate(
-                `The {lang} translation object does not contain an entry for {text}`,
-                { lang: args.LANG, text: args.TEXT }
-              )
-            : isSpecial && args.LANG != config.specialFallback
-              ? this.translate({
-                  ...args,
-                  LANG: config.specialFallback,
-                  throwErrorOnFail: true,
-                })
-              : args.TEXT;
-
-          allFailedTranslations.push({
-            ...translationLogInfo,
-            error: Scratch.translate(
-              `The {lang} translation object does not contain an entry for {text}`,
-              { lang: args.LANG, text: args.TEXT }
-            ),
-          });
-        }
-        if (Object.getPrototypeOf(translation) == Object.prototype) {
-          translation = JSON.stringify(translation);
-        }
-        return Scratch.Cast.toString(translation || args.TEXT);
-      } catch (error) {
-        allFailedTranslations.push({
-          ...translationLogInfo,
-          // @ts-ignore
-          error: error.message,
-        });
-        // @ts-ignore
-        return throwErrorOnFail
-          ? // @ts-ignore
-            error.message
-          : isSpecial && args.LANG != config.specialFallback
-            ? this.translate({
-                ...args,
-                LANG: config.specialFallback,
-                throwErrorOnFail: true,
-              })
-            : args.TEXT;
-      }
-    }
-
-    /** @param {{ VARS?: any; TEXT: any; LANG: any; }} args */
-    placeholderTranslate(args) {
-      const translated = this.translate({
-        TEXT: Cast.toString(args.TEXT),
-        LANG: Cast.toString(args.LANG),
-      });
-
-      let variables = args.VARS;
-
-      if (Object.getPrototypeOf(variables) !== Object.prototype)
-        try {
-          variables = JSON.parse(variables);
-        } catch {
-          variables = Object.create(null);
-        }
-
-      try {
-        return this._evaluatePlaceholders(translated, variables);
-      } catch {
-        return "";
-      }
-    }
+    /* --- */
 
     getLanguageCode() {
       // @ts-ignore
@@ -1235,16 +1325,6 @@ Locale can be confusing to some users, so accurate documentation should help exp
      * @param {boolean} raw Whether or not to return the raw JSON (for internal use) instead of the stringified version
      * @returns {string | string[]}
      */
-    supportedLanguages(raw = false) {
-      let languages = Object.keys(localeObject);
-
-      return raw ? languages : JSON.stringify(languages);
-    }
-
-    /**
-     * @param {boolean} raw Whether or not to return the raw JSON (for internal use) instead of the stringified version
-     * @returns {string | string[]}
-     */
     supportedPreferredLanguages(raw = false) {
       let matches = this._matchLanguages(
         this.getLanguageArray(true),
@@ -1255,6 +1335,8 @@ Locale can be confusing to some users, so accurate documentation should help exp
       // @ts-ignore
       return raw ? matches : JSON.stringify(matches);
     }
+
+    /* --- */
 
     /** @param {{ CODE: any; }} args */
     nameFromCode(args) {
@@ -1315,6 +1397,105 @@ Locale can be confusing to some users, so accurate documentation should help exp
       }
     }
 
+    /* --- */
+
+    /**
+     * @returns {any}
+     * @param {{ TEXT: string; LANG: string; VARS?: any, throwErrorOnFail?: boolean }} args
+     */
+    translate(args) {
+      args.TEXT = Cast.toString(args.TEXT);
+      const isSpecial = args.TEXT.startsWith(config.specialPrefix);
+      const throwErrorOnFail = config.throwErrorOnFail || args.throwErrorOnFail;
+      const translationLogInfo = {
+        text: args.TEXT,
+        lang: args.LANG,
+        isSpecial: isSpecial,
+        vars: args.VARS
+          ? Object.getPrototypeOf(args.VARS) == Object.prototype
+            ? args.VARS
+            : JSON.parse(args.VARS)
+          : null,
+        timestamp: new Date().getTime(),
+      };
+
+      allAttemptedTranslations.push(translationLogInfo);
+
+      try {
+        let translation = localeObject[args.LANG][args.TEXT];
+        if (!translation) {
+          translation = throwErrorOnFail
+            ? Scratch.translate(
+                `The {lang} translation object does not contain an entry for {text}`,
+                { lang: args.LANG, text: args.TEXT }
+              )
+            : isSpecial && args.LANG != config.specialFallback
+              ? this.translate({
+                  ...args,
+                  LANG: config.specialFallback,
+                  throwErrorOnFail: true,
+                })
+              : args.TEXT;
+
+          allFailedTranslations.push({
+            ...translationLogInfo,
+            error: Scratch.translate(
+              `The {lang} translation object does not contain an entry for {text}`,
+              { lang: args.LANG, text: args.TEXT }
+            ),
+          });
+        }
+
+        if (Object.getPrototypeOf(translation) == Object.prototype) {
+          translation = JSON.stringify(translation);
+        }
+
+        return Cast.toString(translation || args.TEXT);
+      } catch (error) {
+        allFailedTranslations.push({
+          ...translationLogInfo,
+          // @ts-ignore
+          error: error.message,
+        });
+        // @ts-ignore
+        return throwErrorOnFail
+          ? // @ts-ignore
+            error.message
+          : isSpecial && args.LANG != config.specialFallback
+            ? this.translate({
+                ...args,
+                LANG: config.specialFallback,
+                throwErrorOnFail: true,
+              })
+            : args.TEXT;
+      }
+    }
+
+    /** @param {{ VARS?: any; TEXT: any; LANG: any; }} args */
+    placeholderTranslate(args) {
+      const translated = this.translate({
+        TEXT: Cast.toString(args.TEXT),
+        LANG: Cast.toString(args.LANG),
+      });
+
+      let variables = args.VARS;
+
+      if (Object.getPrototypeOf(variables) !== Object.prototype)
+        try {
+          variables = JSON.parse(variables);
+        } catch {
+          variables = Object.create(null);
+        }
+
+      try {
+        return this._evaluatePlaceholders(translated, variables);
+      } catch {
+        return "";
+      }
+    }
+
+    /* --- */
+
     clearAttemptedTranslationInfo() {
       allAttemptedTranslations = [];
       allFailedTranslations = [];
@@ -1337,6 +1518,8 @@ Locale can be confusing to some users, so accurate documentation should help exp
     getAllFailedTranslationsObj() {
       return JSON.stringify(allFailedTranslations);
     }
+
+    /* --- */
 
     getConfig() {
       return JSON.stringify(config);
@@ -1364,7 +1547,8 @@ Locale can be confusing to some users, so accurate documentation should help exp
       return Cast.toString(config?.[args.KEY]);
     }
 
-    // Internal functions
+    /* Internal functions */
+
     _updateExtensionStorage() {
       try {
         // @ts-ignore since extension storage IS a thing
