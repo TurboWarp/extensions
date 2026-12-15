@@ -1829,33 +1829,28 @@ void main() {
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, uboBuffer);
     return uboBuffer;
   }
+  function updateGlobal(array, start) {
+    globalArray.set(array, start);
+    globalMin = Math.min(globalMin, start);
+    globalMax = Math.max(globalMax, start+array.length);
+  }
   function updateTintUBO() {
-    const a = transformF32X8;
-    a[0] = colorMultiplier[0];
-    a[1] = colorMultiplier[1];
-    a[2] = colorMultiplier[2];
-    a[3] = colorMultiplier[3];
-    a[4] = colorAdder[0];
-    a[5] = colorAdder[1];
-    a[6] = colorAdder[2];
-    a[7] = colorAdder[3];
-    gl.bindBuffer(gl.UNIFORM_BUFFER, globalUniformBuffer);
-    gl.bufferSubData(gl.UNIFORM_BUFFER, 192, a); // 64 * 3 + 0 = 192
+    globalArray.set(colorMultiplier, 48); // 16 * 3 = 48
+    globalArray.set(colorAdder, 52); // 48 + 4 = 52
+    globalMin = Math.min(globalMin, 48);
+    globalMax = Math.max(globalMax, 56); // 48 + 4 + 4 = 56
   }
   function updateFogUBO() {
-    const a = transformF32X8;
-    a[0] = fogColor[0];
-    a[1] = fogColor[1];
-    a[2] = fogColor[2];
-    a[3] = fogDistance[0];
-    if (fogPosition) {
-      a[4] = fogPosition[0];
-      a[5] = fogPosition[1];
-      a[6] = fogPosition[2];
-    }
-    a[7] = fogDistance[1];
-    gl.bindBuffer(gl.UNIFORM_BUFFER, globalUniformBuffer);
-    gl.bufferSubData(gl.UNIFORM_BUFFER, 224, a); // 64 * 3 + 4 * 4 * 2 = 192 + 32 = 224
+    globalArray[56 + 0] = fogColor[0]; // 16 * 3 + 8 = 56
+    globalArray[56 + 1] = fogColor[1];
+    globalArray[56 + 2] = fogColor[2];
+    globalArray[56 + 3] = fogDistance[0];
+    globalArray[56 + 4] = fogPosition[0];
+    globalArray[56 + 5] = fogPosition[1];
+    globalArray[56 + 6] = fogPosition[2];
+    globalArray[56 + 7] = fogDistance[1];
+    globalMin = Math.min(globalMin, 56);
+    globalMax = Math.max(globalMax, 64);
   }
   // requireNonPackagedRuntime by LilyMakesThings
   function requireNonPackagedRuntime(blockName) {
@@ -2160,30 +2155,10 @@ void main() {
       if (fogSpace == "view space") flags.push("FOG_IN_VIEW_SPACE");
       if (fogSpace == "world space") flags.push("FOG_IN_WORLD_SPACE");
       if (fogSpace == "model space") flags.push("FOG_IN_MODEL_SPACE");
-      if (fogPosition) flags.push("FOG_POS");
+      if (fogPositionEnabled) flags.push("FOG_POS");
     }
     globalFlagsArray = flags;
     globalFlagsString = flags.join("|");
-  }
-  function toFloat32Array(b) {
-    const a = transformF32X16;
-    a[0] = b[0];
-    a[1] = b[1];
-    a[2] = b[2];
-    a[3] = b[3];
-    a[4] = b[4];
-    a[5] = b[5];
-    a[6] = b[6];
-    a[7] = b[7];
-    a[8] = b[8];
-    a[9] = b[9];
-    a[10] = b[10];
-    a[11] = b[11];
-    a[12] = b[12];
-    a[13] = b[13];
-    a[14] = b[14];
-    a[15] = b[15];
-    return a;
   }
 
   if (!Scratch.extensions.unsandboxed)
@@ -2206,6 +2181,9 @@ void main() {
   let ext_md;
   let texture;
   let globalUniformBuffer;
+  let globalArray = new Float32Array(64);
+  let globalMin = 0;
+  let globalMax = 0;
   initGlContext();
   // prettier-ignore
   const Blendings = {
@@ -2273,8 +2251,6 @@ void main() {
   let skinId = null;
 
   let currentRenderTarget;
-  let transformF32X8 = new Float32Array(8);
-  let transformF32X16 = new Float32Array(16);
   let transforms;
   let transformsUsed;
   let transformed;
@@ -2285,6 +2261,7 @@ void main() {
   let fogDistance;
   let fogEnabled;
   let fogPosition;
+  let fogPositionEnabled;
   let fogSpace;
   let globalFlagsArray;
   let globalFlagsString;
@@ -2350,7 +2327,8 @@ void main() {
     fogColor = [1, 1, 1];
     fogDistance = [10, 90];
     fogEnabled = false;
-    fogPosition = null;
+    fogPosition = [0, 0, 0];
+    fogPositionEnabled = false;
     fogSpace = "view space";
     updateFogUBO();
     globalFlagsArray = [];
@@ -3687,15 +3665,21 @@ void main() {
         //gl.bindBuffer(gl.UNIFORM_BUFFER, globalUniformBuffer); // must always be bound
         if (transforms.viewToProjected !== transformsUsed.viewToProjected) {
           transformsUsed.viewToProjected = transforms.viewToProjected;
-          gl.bufferSubData(gl.UNIFORM_BUFFER,   0, toFloat32Array(transforms.viewToProjected), 0);
+          updateGlobal(transforms.viewToProjected, 0);
         }
         if (transforms.worldToView !== transformsUsed.worldToView) {
           transformsUsed.worldToView = transforms.worldToView;
-          gl.bufferSubData(gl.UNIFORM_BUFFER,  64, toFloat32Array(transforms.worldToView), 0);
+          updateGlobal(transforms.worldToView, 16);
         }
         if (transforms.modelToWorld !== transformsUsed.modelToWorld) {
           transformsUsed.modelToWorld = transforms.modelToWorld;
-          gl.bufferSubData(gl.UNIFORM_BUFFER, 128, toFloat32Array(transforms.modelToWorld), 0);
+          updateGlobal(transforms.modelToWorld, 32);
+        }
+
+        if (globalMin < globalMax) {
+          gl.bufferSubData(gl.UNIFORM_BUFFER, globalMin*4, globalArray, globalMin, globalMax-globalMin);
+          globalMin = globalArray.length;
+          globalMax = 0;
         }
 
         mesh.drawFn();
@@ -4989,8 +4973,7 @@ void main() {
       def: function ({ SPACE, X, Y, Z }) {
         fogSpace = Cast.toString(SPACE);
         fogPosition = [Cast.toNumber(X), Cast.toNumber(Y), Cast.toNumber(Z)];
-        if (fogPosition[0] == 0 && fogPosition[1] == 0 && fogPosition[2] == 0)
-          fogPosition = null;
+        fogPositionEnabled = fogPosition[0] !== 0 || fogPosition[1] !== 0 || fogPosition[2] !== 0;
         updateGlobalFlags();
         updateFogUBO();
       },
