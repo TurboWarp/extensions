@@ -1519,17 +1519,26 @@ INTERPOLATION out vec3 v_uv;
 #endif
 INTERPOLATION out vec3 v_viewpos;
 
-uniform mat4 u_projection;
-uniform mat4 u_view;
-uniform mat4 u_model;
+uniform Global {
+  highp mat4 u_projection;
+  highp mat4 u_view;
+  highp mat4 u_model;
+  highp vec4 u_color_mul;
+  highp vec4 u_color_add;
+  highp vec3 u_fog_color;
+  highp float u_fog_dist_min;
+  highp vec3 u_fog_position;
+  highp float u_fog_dist_diff;
+};
+#ifdef UV_OFFSET
+uniform vec2 u_uvOffset;
+#endif
 #ifdef BONE_COUNT
 uniform mat4 u_bones[BONE_COUNT];
 #endif
 #ifdef POINT_SIZE
 uniform float u_point_size;
 #endif
-uniform vec2 u_uvOffset;
-uniform vec3 u_fog_position;
 
 void main() {
   vec4 pos = a_position;
@@ -1663,11 +1672,21 @@ uniform sampler2D u_texture;
 uniform samplerCube u_texture;
 #endif
 #endif
-uniform vec4 u_color_mul;
-uniform vec4 u_color_add;
-uniform vec3 u_fog_color;
-uniform vec2 u_fog_dist;
+
+uniform Global {
+  highp mat4 u_projection;
+  highp mat4 u_view;
+  highp mat4 u_model;
+  highp vec4 u_color_mul;
+  highp vec4 u_color_add;
+  highp vec3 u_fog_color;
+  highp float u_fog_dist_min;
+  highp vec3 u_fog_position;
+  highp float u_fog_dist_diff;
+};
+#ifdef ALPHATEST
 uniform float u_alpha_threshold;
+#endif
 
 void main() {
 #ifdef TEXTURES
@@ -1687,7 +1706,7 @@ void main() {
 #endif
   color = color * u_color_mul + u_color_add;
 #ifdef FOG
-  float fog = (length(v_viewpos) - u_fog_dist.x) / u_fog_dist.y;
+  float fog = (length(v_viewpos) - u_fog_dist_min) / u_fog_dist_diff;
   color.rgb = mix(color.rgb, u_fog_color, clamp(fog, 0.0, 1.0));
 #endif
   color.a = clamp(color.a, 0.0, 1.0);
@@ -1760,6 +1779,10 @@ void main() {
     create(flagsString, flagsArray) {
       const program = compileProgram(flagsArray);
       this.programs[flagsString] = program;
+      if (program.program) {
+        const globalIndex = gl.getUniformBlockIndex(program.program, "Global");
+        gl.uniformBlockBinding(program.program, globalIndex, 0);
+      }
       return program;
     }
     clear() {
@@ -1794,6 +1817,45 @@ void main() {
       );
     };
     return texture;
+  }
+  function createGlobalUniformBuffer() {
+    const vec4Size = 4 * 4;
+    const mat4Size = vec4Size * 4;
+    const blockSize = mat4Size * 3 + vec4Size * 4;
+    const uboBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.UNIFORM_BUFFER, uboBuffer);
+    gl.bufferData(gl.UNIFORM_BUFFER, blockSize, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.UNIFORM_BUFFER, null);
+    gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, uboBuffer);
+    return uboBuffer;
+  }
+  function updateTintUBO() {
+    const a = transformF32X8;
+    a[0] = colorMultiplier[0];
+    a[1] = colorMultiplier[1];
+    a[2] = colorMultiplier[2];
+    a[3] = colorMultiplier[3];
+    a[4] = colorAdder[0];
+    a[5] = colorAdder[1];
+    a[6] = colorAdder[2];
+    a[7] = colorAdder[3];
+    gl.bindBuffer(gl.UNIFORM_BUFFER, globalUniformBuffer);
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 192, a); // 64 * 3 + 0 = 192
+  }
+  function updateFogUBO() {
+    const a = transformF32X8;
+    a[0] = fogColor[0];
+    a[1] = fogColor[1];
+    a[2] = fogColor[2];
+    a[3] = fogDistance[0];
+    if (fogPosition) {
+      a[4] = fogPosition[0];
+      a[5] = fogPosition[1];
+      a[6] = fogPosition[2];
+    }
+    a[7] = fogDistance[1];
+    gl.bindBuffer(gl.UNIFORM_BUFFER, globalUniformBuffer);
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 224, a); // 64 * 3 + 4 * 4 * 2 = 192 + 32 = 224
   }
   // requireNonPackagedRuntime by LilyMakesThings
   function requireNonPackagedRuntime(blockName) {
@@ -2003,6 +2065,7 @@ void main() {
     gl.enable(gl.DEPTH_TEST);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     texture = getDefaultTexture();
+    globalUniformBuffer = createGlobalUniformBuffer();
   }
   function disposeGlContext() {
     gl.deleteTexture(texture);
@@ -2102,6 +2165,26 @@ void main() {
     globalFlagsArray = flags;
     globalFlagsString = flags.join("|");
   }
+  function toFloat32Array(b) {
+    const a = transformF32X16;
+    a[0] = b[0];
+    a[1] = b[1];
+    a[2] = b[2];
+    a[3] = b[3];
+    a[4] = b[4];
+    a[5] = b[5];
+    a[6] = b[6];
+    a[7] = b[7];
+    a[8] = b[8];
+    a[9] = b[9];
+    a[10] = b[10];
+    a[11] = b[11];
+    a[12] = b[12];
+    a[13] = b[13];
+    a[14] = b[14];
+    a[15] = b[15];
+    return a;
+  }
 
   if (!Scratch.extensions.unsandboxed)
     throw new Error("Simple 3D extension must be run unsandboxed");
@@ -2122,6 +2205,7 @@ void main() {
   let ext_smi;
   let ext_md;
   let texture;
+  let globalUniformBuffer;
   initGlContext();
   // prettier-ignore
   const Blendings = {
@@ -2189,7 +2273,10 @@ void main() {
   let skinId = null;
 
   let currentRenderTarget;
+  let transformF32X8 = new Float32Array(8);
+  let transformF32X16 = new Float32Array(16);
   let transforms;
+  let transformsUsed;
   let transformed;
   let selectedTransform;
   let colorMultiplier;
@@ -2250,15 +2337,22 @@ void main() {
       import: m4.identity(),
       custom: m4.identity(),
     };
+    transformsUsed = {
+      modelToWorld: null,
+      worldToView: null,
+      viewToProjected: null,
+    }
     transformed = [0, 0, 0, 0];
     selectedTransform = "viewToProjected";
     colorMultiplier = [1, 1, 1, 1];
     colorAdder = [0, 0, 0, 0];
+    updateTintUBO();
     fogColor = [1, 1, 1];
     fogDistance = [10, 90];
     fogEnabled = false;
     fogPosition = null;
     fogSpace = "view space";
+    updateFogUBO();
     globalFlagsArray = [];
     globalFlagsString = "";
     imageSource = null;
@@ -3561,21 +3655,14 @@ void main() {
         }
 
         if (mesh.buffers.texCoords) {
-          gl.activeTexture(gl.TEXTURE0);
+          //gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(
             mesh.data.texture?.target ?? gl.TEXTURE_2D,
             mesh.data.texture?.texture ?? texture
           );
-          gl.uniform1i(program.uloc.u_texture, 0);
+          //gl.uniform1i(program.uloc.u_texture, 0);
         }
 
-        gl.uniform4fv(program.uloc.u_color_mul, colorMultiplier);
-        gl.uniform4fv(program.uloc.u_color_add, colorAdder);
-        if (fogEnabled) {
-          gl.uniform3fv(program.uloc.u_fog_color, fogColor);
-          gl.uniform2fv(program.uloc.u_fog_dist, fogDistance);
-          if (fogPosition) gl.uniform3fv(program.uloc.u_fog_position, fogPosition);
-        }
         if (mesh.data.alphaTest > 0) {
           gl.uniform1f(program.uloc.u_alpha_threshold, mesh.data.alphaTest);
         }
@@ -3597,9 +3684,19 @@ void main() {
           gl.uniform2fv(program.uloc.u_uvOffset, mesh.data.uvOffset);
         }
 
-        gl.uniformMatrix4fv(program.uloc.u_projection, false, transforms.viewToProjected);
-        gl.uniformMatrix4fv(program.uloc.u_view, false, transforms.worldToView);
-        gl.uniformMatrix4fv(program.uloc.u_model, false, transforms.modelToWorld);
+        //gl.bindBuffer(gl.UNIFORM_BUFFER, globalUniformBuffer); // must always be bound
+        if (transforms.viewToProjected !== transformsUsed.viewToProjected) {
+          transformsUsed.viewToProjected = transforms.viewToProjected;
+          gl.bufferSubData(gl.UNIFORM_BUFFER,   0, toFloat32Array(transforms.viewToProjected), 0);
+        }
+        if (transforms.worldToView !== transformsUsed.worldToView) {
+          transformsUsed.worldToView = transforms.worldToView;
+          gl.bufferSubData(gl.UNIFORM_BUFFER,  64, toFloat32Array(transforms.worldToView), 0);
+        }
+        if (transforms.modelToWorld !== transformsUsed.modelToWorld) {
+          transformsUsed.modelToWorld = transforms.modelToWorld;
+          gl.bufferSubData(gl.UNIFORM_BUFFER, 128, toFloat32Array(transforms.modelToWorld), 0);
+        }
 
         mesh.drawFn();
 
@@ -4799,6 +4896,7 @@ void main() {
         ];
         if (OPERATION == "multiplier") colorMultiplier = color;
         if (OPERATION == "adder") colorAdder = color;
+        updateTintUBO();
       },
     },
     {
@@ -4814,6 +4912,7 @@ void main() {
       def: function ({ STATE }) {
         fogEnabled = Cast.toBoolean(STATE);
         updateGlobalFlags();
+        updateFogUBO();
       },
     },
     {
@@ -4840,6 +4939,7 @@ void main() {
           Cast.toNumber(GREEN),
           Cast.toNumber(BLUE),
         ];
+        updateFogUBO();
       },
     },
     {
@@ -4860,6 +4960,7 @@ void main() {
         NEAR = Cast.toNumber(NEAR);
         FAR = Cast.toNumber(FAR);
         fogDistance = [NEAR, FAR - NEAR];
+        updateFogUBO();
       },
     },
     {
@@ -4891,6 +4992,7 @@ void main() {
         if (fogPosition[0] == 0 && fogPosition[1] == 0 && fogPosition[2] == 0)
           fogPosition = null;
         updateGlobalFlags();
+        updateFogUBO();
       },
     },
     {
@@ -5494,6 +5596,7 @@ void main() {
       setWorkerSrc: (src) => {
         workerSrc = src;
       },
+      globalUniformBuffer,
       extInfo,
       Extension,
       Blendings,
