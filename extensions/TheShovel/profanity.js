@@ -242,6 +242,7 @@
         color1: "#cf6a3c",
         color2: "#cf6a3c",
         color3: "#cf6a3c",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "checkProfanity",
@@ -267,7 +268,7 @@
     checkProfanity({ TEXT, REPLACEMENT }) {
       // Use a function as the second argument so that replacing with "$&" does not allow
       // bypass.
-      return String(TEXT).replace(regex, () => REPLACEMENT);
+      return Scratch.Cast.toString(TEXT).replace(regex, () => REPLACEMENT);
     }
   }
 

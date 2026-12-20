@@ -1,6 +1,7 @@
 // Name: RGB Channels
 // ID: lbdrawtest
 // Description: Only render or stamp certain RGB channels.
+// By: Longboost
 // License: MIT
 
 (function (Scratch) {
@@ -25,6 +26,7 @@
         color1: "#aaaaaa",
         color2: "#888888",
         color3: "#888888",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "true",

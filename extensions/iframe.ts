@@ -1,15 +1,15 @@
 // Name: Iframe
 // ID: iframe
 // Description: Display webpages or HTML over the stage.
+// By: GarboMuffin
 // Context: "iframe" is an HTML element that lets websites embed other websites.
 // License: MIT AND MPL-2.0
 
-(function (Scratch) {
+(function (Scratch: typeof globalThis.Scratch) {
   "use strict";
 
-  /** @type {HTMLIFrameElement|null} */
-  let iframe = null;
-  let overlay = null;
+  let iframe: HTMLIFrameElement | null = null;
+  let overlay: RenderWebGL.Overlay | null = null;
 
   const featurePolicy = {
     accelerometer: "'none'",
@@ -53,6 +53,8 @@
   let height = -1; // negative means default
   let interactive = true;
   let resizeBehavior = "scale";
+  let latestMessage: string | number | boolean = "";
+  let latestParentMessage: string | number | boolean = "";
 
   const updateFrameAttributes = () => {
     if (!iframe) {
@@ -92,7 +94,7 @@
   const getOverlayMode = () =>
     resizeBehavior === "scale" ? "scale-centered" : "manual";
 
-  const createFrame = (src) => {
+  const createFrame = (src: string) => {
     iframe = document.createElement("iframe");
     iframe.style.width = "100%";
     iframe.style.height = "100%";
@@ -105,7 +107,6 @@
         .map(([name, permission]) => `${name} ${permission}`)
         .join("; ")
     );
-    iframe.setAttribute("allowtransparency", "true");
     iframe.setAttribute("allowtransparency", "true");
     iframe.setAttribute("src", src);
 
@@ -121,12 +122,40 @@
     }
   };
 
+  const normalizeMessage = (data: unknown): string | number | boolean =>
+    typeof data === "string" ||
+    typeof data === "number" ||
+    typeof data === "boolean"
+      ? data
+      : JSON.stringify(data);
+
+  const getParentWindow = (): Window | null => {
+    // if no parent, window.parent is us. which is not useful
+    if (window.parent !== window) {
+      return window.parent;
+    }
+    if (window.opener) {
+      return window.opener;
+    }
+    return null;
+  };
+
+  window.addEventListener("message", (e) => {
+    if (iframe && iframe.contentWindow && e.source === iframe.contentWindow) {
+      latestMessage = normalizeMessage(e.data);
+      Scratch.vm.runtime.startHats("iframe_whenMessage");
+    } else if (e.source === getParentWindow()) {
+      latestParentMessage = normalizeMessage(e.data);
+      Scratch.vm.runtime.startHats("iframe_whenMessageParent");
+    }
+  });
+
   Scratch.vm.on("STAGE_SIZE_CHANGED", updateFrameAttributes);
 
   Scratch.vm.runtime.on("RUNTIME_DISPOSED", closeFrame);
 
-  class IframeExtension {
-    getInfo() {
+  class IframeExtension implements Scratch.Extension {
+    getInfo(): Scratch.Info {
       return {
         name: Scratch.translate("Iframe"),
         id: "iframe",
@@ -247,6 +276,52 @@
               },
             },
           },
+          "---",
+          {
+            opcode: "sendMessage",
+            blockType: Scratch.BlockType.COMMAND,
+            text: Scratch.translate("send message [MESSAGE] to iframe"),
+            arguments: {
+              MESSAGE: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: "hello",
+              },
+            },
+          },
+          {
+            opcode: "whenMessage",
+            blockType: Scratch.BlockType.EVENT,
+            text: Scratch.translate("when message received from iframe"),
+            isEdgeActivated: false,
+          },
+          {
+            opcode: "iframeMessage",
+            blockType: Scratch.BlockType.REPORTER,
+            text: Scratch.translate("iframe message"),
+          },
+          "---",
+          {
+            opcode: "sendMessageParent",
+            blockType: Scratch.BlockType.COMMAND,
+            text: Scratch.translate("send message [MESSAGE] to parent window"),
+            arguments: {
+              MESSAGE: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: "hello",
+              },
+            },
+          },
+          {
+            opcode: "whenMessageParent",
+            blockType: Scratch.BlockType.EVENT,
+            text: Scratch.translate("when message received from parent window"),
+            isEdgeActivated: false,
+          },
+          {
+            opcode: "parentMessage",
+            blockType: Scratch.BlockType.REPORTER,
+            text: Scratch.translate("parent window message"),
+          },
         ],
         menus: {
           getMenu: {
@@ -287,14 +362,15 @@
       };
     }
 
-    async display({ URL }) {
+    async display({ URL }: { URL: unknown }) {
       closeFrame();
-      if (await Scratch.canEmbed(URL)) {
-        createFrame(Scratch.Cast.toString(URL));
+      const url = Scratch.Cast.toString(URL);
+      if (await Scratch.canEmbed(url)) {
+        createFrame(url);
       }
     }
 
-    async displayHTML({ HTML }) {
+    async displayHTML({ HTML }: { HTML: unknown }) {
       closeFrame();
       const url = `data:text/html;,${encodeURIComponent(
         Scratch.Cast.toString(HTML)
@@ -320,7 +396,7 @@
       closeFrame();
     }
 
-    get({ MENU }) {
+    get({ MENU }: { MENU: unknown }) {
       MENU = Scratch.Cast.toString(MENU);
       if (MENU === "url") {
         if (iframe) return iframe.getAttribute("src");
@@ -344,32 +420,32 @@
       }
     }
 
-    setX({ X }) {
+    setX({ X }: { X: unknown }) {
       x = Scratch.Cast.toNumber(X);
       updateFrameAttributes();
     }
 
-    setY({ Y }) {
+    setY({ Y }: { Y: unknown }) {
       y = Scratch.Cast.toNumber(Y);
       updateFrameAttributes();
     }
 
-    setWidth({ WIDTH }) {
+    setWidth({ WIDTH }: { WIDTH: unknown }) {
       width = Scratch.Cast.toNumber(WIDTH);
       updateFrameAttributes();
     }
 
-    setHeight({ HEIGHT }) {
+    setHeight({ HEIGHT }: { HEIGHT: unknown }) {
       height = Scratch.Cast.toNumber(HEIGHT);
       updateFrameAttributes();
     }
 
-    setInteractive({ INTERACTIVE }) {
+    setInteractive({ INTERACTIVE }: { INTERACTIVE: unknown }) {
       interactive = Scratch.Cast.toBoolean(INTERACTIVE);
       updateFrameAttributes();
     }
 
-    setResize({ RESIZE }) {
+    setResize({ RESIZE }: { RESIZE: unknown }) {
       if (RESIZE === "scale" || RESIZE === "viewport") {
         resizeBehavior = RESIZE;
         if (overlay) {
@@ -378,6 +454,27 @@
           updateFrameAttributes();
         }
       }
+    }
+
+    sendMessage({ MESSAGE }: { MESSAGE: unknown }) {
+      if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage(MESSAGE, "*");
+      }
+    }
+
+    sendMessageParent({ MESSAGE }: { MESSAGE: unknown }) {
+      const parentWindow = getParentWindow();
+      if (parentWindow) {
+        parentWindow.postMessage(MESSAGE, "*");
+      }
+    }
+
+    iframeMessage() {
+      return latestMessage;
+    }
+
+    parentMessage() {
+      return latestParentMessage;
     }
   }
 

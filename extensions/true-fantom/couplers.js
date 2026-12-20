@@ -22,6 +22,7 @@
 
         menuIconURI: icon,
 
+        externalCommunication: false,
         blocks: [
           /* eslint-disable extension/should-translate */
           {

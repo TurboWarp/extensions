@@ -1,7 +1,7 @@
 // Name: HTML Encode
-// ID: clayhtmlencode
+// ID: claytonhtmlencode
 // Description: Escape untrusted text to safely include in HTML.
-// By: ClaytonTDM
+// By: clay-rip
 // License: MIT
 
 (function (Scratch) {
@@ -12,6 +12,7 @@
       return {
         id: "claytonhtmlencode",
         name: Scratch.translate("HTML Encode"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "encode",
@@ -37,9 +38,9 @@
           case "&":
             return "&amp;";
           case '"':
-            return "&apos;";
-          case "'":
             return "&quot;";
+          case "'":
+            return "&apos;";
           case ">":
             return "&gt;";
           case "<":

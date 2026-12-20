@@ -56,6 +56,7 @@
         menuIconURI: icon,
         docsURI: "https://extensions.turbowarp.org/CubesterYT/WindowControls",
 
+        externalCommunication: false,
         blocks: [
           {
             blockType: Scratch.BlockType.LABEL,
@@ -559,7 +560,6 @@
         default:
           "Are you sure you want to close this window?\n\n(This message will not appear when the project is packaged)",
       });
-      // @ts-expect-error
       if (typeof ScratchBlocks === "undefined" || confirm(editorConfirmation)) {
         window.close();
       }

@@ -53,6 +53,7 @@
         color2: "#EC9C13",
         color3: "#CF8B17",
         menuIconURI: menuIconURI,
+        externalCommunication: false,
         blocks: [
           {
             opcode: "whenCloneStartsWithVar",
@@ -74,10 +75,29 @@
             extensions: ["colours_control"],
           },
           {
+            opcode: "createCloneOfMyselfWithVar",
+            blockType: Scratch.BlockType.COMMAND,
+            text: Scratch.translate(
+              "create clone of myself with [INPUTA] set to [INPUTB]"
+            ),
+            filter: [Scratch.TargetType.SPRITE],
+            arguments: {
+              INPUTA: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variablesMenu",
+              },
+              INPUTB: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: "1",
+              },
+            },
+            extensions: ["colours_control"],
+          },
+          {
             opcode: "createCloneWithVar",
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate(
-              "create clone with [INPUTA] set to [INPUTB]"
+              "create clone of original with [INPUTA] set to [INPUTB]"
             ),
             filter: [Scratch.TargetType.SPRITE],
             arguments: {
@@ -439,6 +459,20 @@
       return false;
     }
 
+    createCloneOfMyselfWithVar(args, util) {
+      // @ts-expect-error - not typed yet
+      Scratch.vm.runtime.ext_scratch3_control._createClone(
+        "_myself_",
+        util.target
+      );
+      const clones = util.target.sprite.clones;
+      const cloneNum = clones.length - 1;
+      const cloneVariable = clones[cloneNum].lookupVariableById(args.INPUTA);
+      if (cloneVariable) {
+        cloneVariable.value = args.INPUTB;
+      }
+    }
+
     createCloneWithVar(args, util) {
       // @ts-expect-error - not typed yet
       Scratch.vm.runtime.ext_scratch3_control._createClone(
@@ -675,7 +709,6 @@
     }
 
     getVariables() {
-      // @ts-expect-error - Blockly not typed yet
       const variables =
         typeof Blockly === "undefined"
           ? []

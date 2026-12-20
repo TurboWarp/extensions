@@ -32,6 +32,7 @@
         color1: "#ff661a",
         color2: "#f2590d",
         color3: "#e64d00",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "deleteItems",
@@ -477,7 +478,7 @@
       if (!list2) return;
       const currentVal = list1.value;
       for (let i = 0; i < args.NUM; i++) {
-        list1.value = list1.value.concat(currentVal);
+        list2.value = list2.value.concat(currentVal);
       }
     }
 
@@ -608,7 +609,8 @@
         "list"
       );
       if (!list2) return;
-      list1.value = list2.value;
+
+      list1.value = [...list2.value];
     }
 
     joinLists(args, util) {

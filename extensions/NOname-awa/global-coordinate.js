@@ -18,6 +18,7 @@
         color1: "#2ea4a4",
         menuIconURI: icon,
         name: Scratch.translate("Global Coordinate"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "SET",
@@ -442,6 +443,8 @@
         if (isNaN(y)) {
           y = 0;
         }
+        gx[screen - 1] = x;
+        gy[screen - 1] = y;
       }
     }
     Set_GX({ x, screen }) {

@@ -21,6 +21,7 @@
         name: Scratch.translate("More Motion"),
         color1: "#4c97ff",
         color2: "#3373cc",
+        externalCommunication: false,
         blocks: [
           {
             filter: [Scratch.TargetType.STAGE],
@@ -368,7 +369,7 @@
       if (bottom > top) {
         let temp = bottom;
         bottom = top;
-        bottom = temp;
+        top = temp;
       }
 
       const drawable =

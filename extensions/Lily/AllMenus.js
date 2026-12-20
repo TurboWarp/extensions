@@ -24,9 +24,9 @@
         case "&":
           return "&amp;";
         case '"':
-          return "&apos;";
-        case "'":
           return "&quot;";
+        case "'":
+          return "&apos;";
         case ">":
           return "&gt;";
         case "<":
@@ -67,6 +67,7 @@
       return {
         id: "lmsAllMenus",
         name: Scratch.translate("All Menus"),
+        externalCommunication: false,
         blocks: [
           {
             blockType: Scratch.BlockType.XML,

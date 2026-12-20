@@ -1,9 +1,10 @@
 // Name: Pointerlock
 // ID: pointerlock
 // Description: Adds blocks for mouse locking. Mouse x & y blocks will report the change since the previous frame while the pointer is locked. Replaces the pointerlock experiment.
+// By: GarboMuffin
 // License: MIT AND MPL-2.0
 
-(function (Scratch) {
+(function (Scratch: typeof globalThis.Scratch) {
   "use strict";
 
   if (!Scratch.extensions.unsandboxed) {
@@ -22,7 +23,7 @@
     rect = canvas.getBoundingClientRect();
   });
 
-  const postMouseData = (e, isDown) => {
+  const postMouseData = (e: MouseEvent, isDown?: boolean) => {
     const { movementX, movementY } = e;
     const { width, height } = rect;
     const x = mouse._clientX + movementX;
@@ -48,11 +49,27 @@
     }
   };
 
+  // We want to disable rounding when pointerlock is active so that high framerates don't dramatically
+  // limit the project's input precision.
+  const originalGetScratchX = mouseDevice.getScratchX.bind(mouseDevice);
+  const originalGetScratchY = mouseDevice.getScratchY.bind(mouseDevice);
+  mouseDevice.getScratchX = () => {
+    if (isPointerLockEnabled) {
+      return mouse._scratchX;
+    }
+    return originalGetScratchX();
+  };
+  mouseDevice.getScratchY = () => {
+    if (isPointerLockEnabled) {
+      return mouse._scratchY;
+    }
+    return originalGetScratchY();
+  };
+
   document.addEventListener(
     "mousedown",
     (e) => {
-      // @ts-expect-error
-      if (canvas.contains(e.target)) {
+      if (canvas.contains(e.target as Node | null)) {
         if (isLocked) {
           postMouseData(e, true);
         } else if (isPointerLockEnabled) {
@@ -67,8 +84,10 @@
     (e) => {
       if (isLocked) {
         postMouseData(e, false);
-        // @ts-expect-error
-      } else if (isPointerLockEnabled && canvas.contains(e.target)) {
+      } else if (
+        isPointerLockEnabled &&
+        canvas.contains(e.target as Node | null)
+      ) {
         canvas.requestPointerLock();
       }
     },
@@ -92,7 +111,10 @@
   });
 
   const oldStep = vm.runtime._step;
-  vm.runtime._step = function (...args) {
+  vm.runtime._step = function (
+    this: VM.Runtime,
+    ...args: Parameters<typeof oldStep>
+  ) {
     const ret = oldStep.call(this, ...args);
     if (isPointerLockEnabled) {
       const { width, height } = rect;
@@ -111,11 +133,12 @@
     }
   });
 
-  class Pointerlock {
-    getInfo() {
+  class Pointerlock implements Scratch.Extension {
+    getInfo(): Scratch.Info {
       return {
         id: "pointerlock",
         name: Scratch.translate("Pointerlock"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "setLocked",
@@ -153,7 +176,7 @@
       };
     }
 
-    setLocked(args) {
+    setLocked(args: { enabled: unknown }) {
       isPointerLockEnabled = Scratch.Cast.toBoolean(args.enabled) === true;
       if (!isPointerLockEnabled && isLocked) {
         document.exitPointerLock();
