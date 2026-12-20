@@ -1038,7 +1038,7 @@
     getFonts() {
       if (runtime.fontManager) {
         const customFonts = runtime.fontManager.getFonts().map((f) => ({
-          text: Scratch.translate(f.name),
+          text: f.name,
           value: f.family,
         }));
 
