@@ -25,7 +25,7 @@
 
   const BUILT_IN_FONTS = [
     ...new Set(Array.from(document.fonts).map((f) => f.family)),
-  ].map((f) => ({ text: Scratch.translate(f), value: f }));
+  ].map((f) => ({ text: f, value: f }));
 
   const MODE_MODAL = "modal";
   const MODE_IMMEDIATELY_SHOW_SELECTOR = "selector";
