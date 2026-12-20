@@ -1589,7 +1589,7 @@
     }
   }
   onmessage = (evt) => {
-    const {type, string, importMatrix} = evt.data;
+    const {id, type, string, importMatrix} = evt.data;
     let output = null;
     const transfer = [];
     try {
@@ -1640,77 +1640,149 @@
       output = null;
       console.error(e);
     }
-    postMessage(output, transfer);
+    postMessage({ id, output: output }, transfer);
   }
   `;
   class ModelDecoder {
     constructor() {
       this.worker = null;
       this.timeout = -1;
-      this.resolveFn = null;
+      this.timeoutCreated = 0;
       this.queue = [];
-      this.timeLimit = 90000;
+      this.sent = new Map();
+      this.timeLimit = 90000; // 90 seconds
+      this.byteLimit = 33554432; // 32 MiB
+      this.fileLimit = 10; // 10 files
+      this.bytesInFlight = 0;
+      this.filesInFlight = 0;
+      this.fileId = 0;
       this.boundHandle = this.handle.bind(this);
+      this.boundOnWorkerTimeout = this.onWorkerTimeout.bind(this);
     }
     decode(type, string, importMatrix) {
+      const id = this.fileId++;
       return new Promise((resolve) => {
-        this.queue.push({ data: { type, string, importMatrix }, resolve });
-        this.tryMoveQueue();
+        this.queue.push({
+          send: { id, type, string, importMatrix },
+          keep: { id, resolve, size: string.length }
+        });
+        this.tryAdvanceQueue();
       });
     }
-    tryMoveQueue() {
-      if (this.busy) return;
-      if (this.queue.length == 0) return;
+    tryAdvanceQueue() {
+      while(true) {
+        if (this.queue.length == 0) return;
+        const item = this.queue[0];
+        if (this.filesInFlight + 1 > this.fileLimit) return;
+        if (this.bytesInFlight + item.keep.size > this.byteLimit && this.filesInFlight > 0) return;
+        this.queue.shift()
+        this.sent.set(item.keep.id, item.keep);
+        this.recomputeInFlight();
+        this.send(item.send);
+        if (this.timeout === -1) {
+          this.timeout = setTimeout(this.boundOnWorkerTimeout, this.timeLimit);
+          this.timeoutCreated = performance.now();
+        }
+      }
+    }
+    handle(event) {
+      const item = this.sent.get(event.data.id);
+      if (item) {
+        this.sent.delete(event.data.id);
+        this.recomputeInFlight();
+        item.resolve(event.data.output);
+        this.tryAdvanceQueue();
+      }
+
+      // restart timer
+      // however, clearTimeout and setTimeout are surprizingly expensive
+      // so avoid doing it too much
+      const now = performance.now();
+      const needsTimerRunning = this.sent.size > 0;
+      const createdLongAgo = (now - this.timeoutCreated) > 1000;
+      if (this.timeout > -1) { // timer is running
+        if (needsTimerRunning) { // restart
+          if (createdLongAgo) { // existing timer will trigger too early
+            clearTimeout(this.timeout);
+            this.timeout = setTimeout(this.boundOnWorkerTimeout, this.timeLimit);
+            this.timeoutCreated = now;
+          } else { // existing timer is good enough
+            // nothing to do
+          }
+        } else { // stop
+          clearTimeout(this.timeout);
+          this.timeout = -1
+          this.timeoutCreated = 0;
+        }
+      } else { // timer isn't running
+        if (needsTimerRunning) { // start
+          this.timeout = setTimeout(this.boundOnWorkerTimeout, this.timeLimit);
+          this.timeoutCreated = now;
+        } else {  // no timer running, no timer needed
+          // nothing to do
+        }
+      }
+    }
+    recomputeInFlight() {
+      let filesInFlight = 0;
+      let bytesInFlight = 0;
+      for(const [_id, item] of this.sent) {
+        filesInFlight += 1;
+        bytesInFlight += item.size;
+      }
+      this.filesInFlight = filesInFlight;
+      this.bytesInFlight = bytesInFlight;
+    }
+    clear() {
+      this.clearQueue();
+      this.clearSent();
+    }
+    destroy() {
+      this.clearQueue();
+      this.clearSent();
+      this.destroyWorker();
+    }
+    clearQueue() {
+      for (const item of this.queue) {
+        item.resolve(null);
+      }
+      this.queue = [];
+    }
+    clearSent() {
+      for(const [_id, item] of this.sent) {
+        item.resolve(null);
+      }
+      this.sent.clear();
+      this.recomputeInFlight();
+      if (this.timeout !== -1) {
+        clearTimeout(this.timeout);
+        this.timeout = -1;
+        this.timeoutCreated = 0;
+      }
+    }
+    destroyWorker() {
+      if (this.worker) {
+        this.worker.removeEventListener("message", this.boundHandle);
+        this.worker.terminate();
+        this.worker = null;
+      }
+    }
+    send(data) {
       if (!this.worker) {
         this.worker = new Worker(
           `data:text/javascript;base64,${btoa(workerSrc)}`
         );
         this.worker.addEventListener("message", this.boundHandle);
       }
-      const { data, resolve } = this.queue.shift();
-      this.resolveFn = resolve;
-      this.busy = true;
       this.worker.postMessage(data);
-      this.timeout = setTimeout(this.restartWorker.bind(this), this.timeLimit);
     }
-    handle(output) {
-      if (this.timeout !== -1) {
-        clearTimeout(this.timeout);
-        this.timeout = -1;
-      }
-      this.resolveFn(output.data);
-      this.resolveFn = null;
-      this.busy = false;
-      this.tryMoveQueue();
-    }
-    clear() {
-      for (const { resolve } of this.queue) {
-        resolve(null);
-      }
-      this.queue = [];
-    }
-    destroy() {
-      this.clear();
-      this.destroyWorker();
-    }
-    destroyWorker() {
-      if (this.resolveFn) {
-        this.resolveFn(null);
-        this.resolveFn = null;
-      }
-      if (this.worker) {
-        this.worker.removeEventListener("message", this.boundHandle);
-        this.worker.terminate();
-        this.worker = null;
-        this.busy = false;
-      }
-    }
-    restartWorker() {
+    onWorkerTimeout() {
       console.warn(
         "Simple3D: Worker took too long to decode the model and was terminated"
       );
+      this.clearSent(); // yes, those will be lost, but if they are restared, it'd probably get stuck again
       this.destroyWorker();
-      this.tryMoveQueue();
+      this.tryAdvanceQueue();
     }
   }
   class SimpleSkin extends Scratch.vm.renderer.exports.Skin {
