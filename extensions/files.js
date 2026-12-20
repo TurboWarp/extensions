@@ -702,7 +702,7 @@
             blockType: Scratch.BlockType.BUTTON,
             text: hideStyleBlocks
               ? Scratch.translate("Show Modal Customization")
-              : Scratch.translate("Hide Modal Customization")
+              : Scratch.translate("Hide Modal Customization"),
           },
           {
             opcode: "resetStyle",
