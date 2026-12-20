@@ -1595,7 +1595,7 @@
       let model = null;
       if (type == "obj mtl") model = new ObjModelImporter(string);
       if (type == "off") model = new OffModelImporter(string.split("\\n"));
-      if (!model) return;
+      if (!model) throw new Error("Unrecognized model type: "+type);
       output = model.output;
       if (output.xyz) {
         const xyz = output.xyz;
