@@ -9,10 +9,11 @@
 
 (function (Scratch) {
   "use strict";
-  if (!Scratch.extensions.unsandboxed) throw new Error("Looks Expanded must run unsandboxed!");
+  if (!Scratch.extensions.unsandboxed)
+    throw new Error("Looks Expanded must run unsandboxed!");
 
   const menuIconURI =
-"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5Ny43MzkiIGhlaWdodD0iOTcuNzM5IiB2aWV3Qm94PSIwIDAgOTcuNzM5IDk3LjczOSI+PGcgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIj48cGF0aCBkPSJNMCA0OC44N0MwIDIxLjg4IDIxLjg4IDAgNDguODcgMHM0OC44NyAyMS44OCA0OC44NyA0OC44Ny0yMS44OCA0OC44Ny00OC44NyA0OC44N1MwIDc1Ljg2IDAgNDguODciIGZpbGw9IiM2MzQyYTYiLz48cGF0aCBkPSJNNS43ODIgNDguODdjMC0yMy43OTcgMTkuMjkxLTQzLjA4OCA0My4wODgtNDMuMDg4UzkxLjk1OCAyNS4wNzMgOTEuOTU4IDQ4Ljg3IDcyLjY2NyA5MS45NTggNDguODcgOTEuOTU4IDUuNzgyIDcyLjY2NyA1Ljc4MiA0OC44NyIgZmlsbD0iIzk2ZiIvPjxwYXRoIGQ9Ik0xNi4xODYgNDQuOTk2YzQuNTMyLTUuMzEgMTYuMjE4LTE2Ljg3NCAzMi4xNzYtMTcuMDM0IDE3LjExNy0uMTcyIDI5LjMzNCAxMi41MzkgMzMuNTIgMTcuNjA0IDEuMDM5IDEuMjU4IDEuMSAyLjc2NC4xNjcgMy45MjctMy45MzUgNC45MDEtMTUuODk4IDE3LjY4Mi0zMy42ODcgMTcuNzY3LTE2Ljk1Ni4wOC0yOC43My0xMi41OS0zMi43MzYtMTcuNjI0LS45OTMtMS4yNDctLjc5My0zLjA1NC41Ni00LjY0IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTM1LjE0NiA0Ny42MWMwLTcuNTM2IDYuMTEtMTMuNjQ1IDEzLjY0NS0xMy42NDUgNy41MzYgMCAxMy42NDUgNi4xMSAxMy42NDUgMTMuNjQ1IDAgNy41MzYtNi4xMSAxMy42NDUtMTMuNjQ1IDEzLjY0NS03LjUzNiAwLTEzLjY0NS02LjExLTEzLjY0NS0xMy42NDUiIGZpbGw9IiM5NmYiLz48cGF0aCBkPSJNNDEuMzQyIDQ3LjYxYTcuNDQ5IDcuNDQ5IDAgMSAxIDE0Ljg5OCAwIDcuNDQ5IDcuNDQ5IDAgMCAxLTE0Ljg5OCAwIiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTY1LjY1IDc4Ljc5YTIuOTIgMi45MiAwIDAgMS0yLjkxOC0yLjkydi02LjcxMmgtNi43MTNhMi45MiAyLjkyIDAgMCAxLTIuOTE5LTIuOTE5VjY0LjA1YTIuOTIgMi45MiAwIDAgMSAyLjkxOS0yLjkxOGg2LjcxM3YtNi43MTNBMi45MiAyLjkyIDAgMCAxIDY1LjY1IDUxLjVoMi4xOWEyLjkyIDIuOTIgMCAwIDEgMi45MTggMi45MTl2Ni43MTNoNi43MTNhMi45MiAyLjkyIDAgMCAxIDIuOTE5IDIuOTE4djIuMTlhMi45MiAyLjkyIDAgMCAxLTIuOTIgMi45MThoLTYuNzEydjYuNzEzYTIuOTIgMi45MiAwIDAgMS0yLjkxOSAyLjkxOXoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzk2ZiIgc3Ryb2tlLXdpZHRoPSI4Ii8+PHBhdGggZD0iTTY1LjY1IDc4Ljc5YTIuOTIgMi45MiAwIDAgMS0yLjkxOC0yLjkydi02LjcxMmgtNi43MTNhMi45MiAyLjkyIDAgMCAxLTIuOTE5LTIuOTE5VjY0LjA1YTIuOTIgMi45MiAwIDAgMSAyLjkxOS0yLjkxOGg2LjcxM3YtNi43MTNBMi45MiAyLjkyIDAgMCAxIDY1LjY1IDUxLjVoMi4xOWEyLjkyIDIuOTIgMCAwIDEgMi45MTggMi45MTl2Ni43MTNoNi43MTNhMi45MiAyLjkyIDAgMCAxIDIuOTE5IDIuOTE4djIuMTlhMi45MiAyLjkyIDAgMCAxLTIuOTIgMi45MThoLTYuNzEydjYuNzEzYTIuOTIgMi45MiAwIDAgMS0yLjkxOSAyLjkxOXoiIGZpbGw9IiNmZmYiLz48L2c+PC9zdmc+";
+    "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5Ny43MzkiIGhlaWdodD0iOTcuNzM5IiB2aWV3Qm94PSIwIDAgOTcuNzM5IDk3LjczOSI+PGcgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIj48cGF0aCBkPSJNMCA0OC44N0MwIDIxLjg4IDIxLjg4IDAgNDguODcgMHM0OC44NyAyMS44OCA0OC44NyA0OC44Ny0yMS44OCA0OC44Ny00OC44NyA0OC44N1MwIDc1Ljg2IDAgNDguODciIGZpbGw9IiM2MzQyYTYiLz48cGF0aCBkPSJNNS43ODIgNDguODdjMC0yMy43OTcgMTkuMjkxLTQzLjA4OCA0My4wODgtNDMuMDg4UzkxLjk1OCAyNS4wNzMgOTEuOTU4IDQ4Ljg3IDcyLjY2NyA5MS45NTggNDguODcgOTEuOTU4IDUuNzgyIDcyLjY2NyA1Ljc4MiA0OC44NyIgZmlsbD0iIzk2ZiIvPjxwYXRoIGQ9Ik0xNi4xODYgNDQuOTk2YzQuNTMyLTUuMzEgMTYuMjE4LTE2Ljg3NCAzMi4xNzYtMTcuMDM0IDE3LjExNy0uMTcyIDI5LjMzNCAxMi41MzkgMzMuNTIgMTcuNjA0IDEuMDM5IDEuMjU4IDEuMSAyLjc2NC4xNjcgMy45MjctMy45MzUgNC45MDEtMTUuODk4IDE3LjY4Mi0zMy42ODcgMTcuNzY3LTE2Ljk1Ni4wOC0yOC43My0xMi41OS0zMi43MzYtMTcuNjI0LS45OTMtMS4yNDctLjc5My0zLjA1NC41Ni00LjY0IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTM1LjE0NiA0Ny42MWMwLTcuNTM2IDYuMTEtMTMuNjQ1IDEzLjY0NS0xMy42NDUgNy41MzYgMCAxMy42NDUgNi4xMSAxMy42NDUgMTMuNjQ1IDAgNy41MzYtNi4xMSAxMy42NDUtMTMuNjQ1IDEzLjY0NS03LjUzNiAwLTEzLjY0NS02LjExLTEzLjY0NS0xMy42NDUiIGZpbGw9IiM5NmYiLz48cGF0aCBkPSJNNDEuMzQyIDQ3LjYxYTcuNDQ5IDcuNDQ5IDAgMSAxIDE0Ljg5OCAwIDcuNDQ5IDcuNDQ5IDAgMCAxLTE0Ljg5OCAwIiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTY1LjY1IDc4Ljc5YTIuOTIgMi45MiAwIDAgMS0yLjkxOC0yLjkydi02LjcxMmgtNi43MTNhMi45MiAyLjkyIDAgMCAxLTIuOTE5LTIuOTE5VjY0LjA1YTIuOTIgMi45MiAwIDAgMSAyLjkxOS0yLjkxOGg2LjcxM3YtNi43MTNBMi45MiAyLjkyIDAgMCAxIDY1LjY1IDUxLjVoMi4xOWEyLjkyIDIuOTIgMCAwIDEgMi45MTggMi45MTl2Ni43MTNoNi43MTNhMi45MiAyLjkyIDAgMCAxIDIuOTE5IDIuOTE4djIuMTlhMi45MiAyLjkyIDAgMCAxLTIuOTIgMi45MThoLTYuNzEydjYuNzEzYTIuOTIgMi45MiAwIDAgMS0yLjkxOSAyLjkxOXoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzk2ZiIgc3Ryb2tlLXdpZHRoPSI4Ii8+PHBhdGggZD0iTTY1LjY1IDc4Ljc5YTIuOTIgMi45MiAwIDAgMS0yLjkxOC0yLjkydi02LjcxMmgtNi43MTNhMi45MiAyLjkyIDAgMCAxLTIuOTE5LTIuOTE5VjY0LjA1YTIuOTIgMi45MiAwIDAgMSAyLjkxOS0yLjkxOGg2LjcxM3YtNi43MTNBMi45MiAyLjkyIDAgMCAxIDY1LjY1IDUxLjVoMi4xOWEyLjkyIDIuOTIgMCAwIDEgMi45MTggMi45MTl2Ni43MTNoNi43MTNhMi45MiAyLjkyIDAgMCAxIDIuOTE5IDIuOTE4djIuMTlhMi45MiAyLjkyIDAgMCAxLTIuOTIgMi45MThoLTYuNzEydjYuNzEzYTIuOTIgMi45MiAwIDAgMS0yLjkxOSAyLjkxOXoiIGZpbGw9IiNmZmYiLz48L2c+PC9zdmc+";
 
   const vm = Scratch.vm;
   const Cast = Scratch.Cast;
@@ -27,8 +28,12 @@
   const MAX_REPLACERS = 25;
 
   const newSingleEffects = {
-    saturation: 1, opaque: 0, contrast: 1,
-    posterize: 0, sepia: 0, bloom: 0
+    saturation: 1,
+    opaque: 0,
+    contrast: 1,
+    posterize: 0,
+    sepia: 0,
+    bloom: 0,
   };
 
   const genEffectFactory = () => {
@@ -43,7 +48,7 @@
       maskSize: [0, 0],
       spriteMask: -1,
       spriteMaskInvert: 0,
-      newEffects: { ...newSingleEffects }
+      newEffects: { ...newSingleEffects },
     };
   };
 
@@ -75,9 +80,13 @@
         // replace attribute properties with variables we can modify
         .replaceAll("vec4(a_position", "vec4(positionSP")
         .replace("v_texCoord = a_texCoord;", "")
-        .replace("#if !(defined(DRAW_MODE_line) || defined(DRAW_MODE_background))", "#if 1")
-        .replace(`void main() {`,
-        `uniform vec2 u_warpSP[4];
+        .replace(
+          "#if !(defined(DRAW_MODE_line) || defined(DRAW_MODE_background))",
+          "#if 1"
+        )
+        .replace(
+          `void main() {`,
+          `uniform vec2 u_warpSP[4];
 
 void main() {
   vec2 positionSP = a_position;
@@ -103,7 +112,7 @@ void main() {
   #else
   gl_Position = u_projectionMatrix * u_modelMatrix * vec4(positionSP, 0, 1);
   #endif`
-      );
+        );
       if (isPM) {
         // penguinmod has skewing, which we have to disable for warping to work
         args[1][0] = args[1][0].replace(
@@ -112,9 +121,10 @@ void main() {
         );
       }
 
-      args[1][1] = args[1][1].replace(
-        `uniform sampler2D u_skin;`,
-        `uniform sampler2D u_skin;
+      args[1][1] = args[1][1]
+        .replace(
+          `uniform sampler2D u_skin;`,
+          `uniform sampler2D u_skin;
 uniform sampler2D u_maskTextureSP;
 uniform float u_shouldMaskSP;
 uniform vec2 u_maskScaleSP;
@@ -152,9 +162,10 @@ vec3 spHSV2RGB(vec3 c) {
   vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
   return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
 }`
-      ).replace(
-        `gl_FragColor.rgb = clamp(gl_FragColor.rgb / (gl_FragColor.a + epsilon), 0.0, 1.0);`,
-        `gl_FragColor.rgb = clamp(gl_FragColor.rgb / (gl_FragColor.a + epsilon), 0.0, 1.0);
+        )
+        .replace(
+          `gl_FragColor.rgb = clamp(gl_FragColor.rgb / (gl_FragColor.a + epsilon), 0.0, 1.0);`,
+          `gl_FragColor.rgb = clamp(gl_FragColor.rgb / (gl_FragColor.a + epsilon), 0.0, 1.0);
 vec3 finalColor = gl_FragColor.rgb;
 float finalAlpha = gl_FragColor.a;
 
@@ -231,14 +242,15 @@ gl_FragColor.rgb = finalColor * u_tintColorSP.rgb;
 float baseAlpha = finalAlpha;
 if (baseAlpha > 0.0 && baseAlpha < 1.0) baseAlpha = mix(baseAlpha, 1.0, u_opaqueSP);
 gl_FragColor.a = baseAlpha;`
-      ).replaceAll(
-        // The unpremultiply code will now always run due to palette replacement stuff.
-        // This is a bit more inefficient, but whatever.
-        "#if defined(ENABLE_color) || defined(ENABLE_brightness)",
-        // i have no idea how webgl works, and i don"t want to have to remove the #endif somehow
-        // just do something that will always be true -CST
-        "#if defined(MAX_REPLACERS)"
-      );
+        )
+        .replaceAll(
+          // The unpremultiply code will now always run due to palette replacement stuff.
+          // This is a bit more inefficient, but whatever.
+          "#if defined(ENABLE_color) || defined(ENABLE_brightness)",
+          // i have no idea how webgl works, and i don"t want to have to remove the #endif somehow
+          // just do something that will always be true -CST
+          "#if defined(MAX_REPLACERS)"
+        );
     }
     return ogCreateProgramInfo.apply(this, args);
   };
@@ -259,7 +271,8 @@ gl_FragColor.a = baseAlpha;`
     const [mw, mh] = data.maskSize;
     if (!sw || !sh || !mw || !mh) return [1, 1];
 
-    const rx = sw / mw, ry = sh / mh;
+    const rx = sw / mw,
+      ry = sh / mh;
     let k = 1; // displayed mask size = image size * k
 
     if (data.maskFit === "contain") k = Math.min(rx, ry);
@@ -287,7 +300,9 @@ gl_FragColor.a = baseAlpha;`
     uniforms.u_replaceColorFromSP = replaceFrom;
     uniforms.u_replaceColorToSP = replaceTo;
     uniforms.u_replaceThresholdSP = replaceThresh;
-    uniforms.u_numReplacersSP = replacers ? Math.min(replacers.length, MAX_REPLACERS) : 0;
+    uniforms.u_numReplacersSP = replacers
+      ? Math.min(replacers.length, MAX_REPLACERS)
+      : 0;
     uniforms.u_tintColorSP = effectData.tint;
     uniforms.u_warpSP = effectData.warp;
     uniforms.u_shouldMaskSP = effectData.shouldMask;
@@ -312,14 +327,17 @@ gl_FragColor.a = baseAlpha;`
           if (!configuredMaskTextures.has(texture)) {
             twgl.setTextureParameters(render.gl, texture, {
               minMag: render.gl.LINEAR,
-              wrap: render.gl.CLAMP_TO_EDGE
+              wrap: render.gl.CLAMP_TO_EDGE,
             });
             configuredMaskTextures.add(texture);
           }
 
           const maskerModel = ogGetUniforms.call(masker).u_modelMatrix;
           const inv = twgl.m4.inverse(maskerModel);
-          uniforms.u_spriteMaskMatrixSP = twgl.m4.multiply(inv, uniforms.u_modelMatrix);
+          uniforms.u_spriteMaskMatrixSP = twgl.m4.multiply(
+            inv,
+            uniforms.u_modelMatrix
+          );
           uniforms.u_spriteMaskTexSP = texture;
           uniforms.u_spriteMaskInvertSP = effectData.spriteMaskInvert;
           uniforms.u_shouldSpriteMaskSP = 1;
@@ -328,7 +346,7 @@ gl_FragColor.a = baseAlpha;`
     }
 
     return uniforms;
-  }
+  };
 
   // reset on stop/start/clear
   const ogClearEffects = vm.exports.RenderedTarget.prototype.clearEffects;
@@ -341,11 +359,13 @@ gl_FragColor.a = baseAlpha;`
   // manipulate bounds for warping
   const radianConverter = Math.PI / 180;
   function rotatePoint(x, y, cx, cy, rads) {
-    const cos = Math.cos(rads), sin = Math.sin(rads);
-    const dx = x - cx, dy = y - cy;
+    const cos = Math.cos(rads),
+      sin = Math.sin(rads);
+    const dx = x - cx,
+      dy = y - cy;
     return {
       x: cx + dx * cos - dy * sin,
-      y: cy + dx * sin + dy * cos
+      y: cy + dx * sin + dy * cos,
     };
   }
   function warpBounds(drawable, bounds) {
@@ -356,22 +376,24 @@ gl_FragColor.a = baseAlpha;`
 
     // original getBounds already accounts for rotation, so we have to make our own system
     // for getting the non-rotated scale and position
-    warpVals = warpVals.map((v, i) => i > 0 && i < 5 ? v * -1 : v);
+    warpVals = warpVals.map((v, i) => (i > 0 && i < 5 ? v * -1 : v));
     const angle = (drawable._direction - 90) * radianConverter;
     const [x, y] = drawable._position;
     const width = drawable.skin.size[0] * (drawable.scale[0] / 200);
     const height = drawable.skin.size[1] * (drawable.scale[1] / 200);
 
     const points = [
-      { x: (warpVals[0] * 2) * -width + x, y: (warpVals[1] * -2) * height - y },
-      { x: (warpVals[2] * 2) * width + x, y: (warpVals[3] * -2) * height - y },
-      { x: (warpVals[4] * 2) * width + x, y: (warpVals[5] * -2) * -height - y },
-      { x: (warpVals[6] * 2) * -width + x, y: (warpVals[7] * -2) * -height - y }
+      { x: warpVals[0] * 2 * -width + x, y: warpVals[1] * -2 * height - y },
+      { x: warpVals[2] * 2 * width + x, y: warpVals[3] * -2 * height - y },
+      { x: warpVals[4] * 2 * width + x, y: warpVals[5] * -2 * -height - y },
+      { x: warpVals[6] * 2 * -width + x, y: warpVals[7] * -2 * -height - y },
     ];
 
-    const rotatedPoints = points.map(p => rotatePoint(p.x, p.y, x, -y, angle));
-    const xs = rotatedPoints.map(p => p.x);
-    const ys = rotatedPoints.map(p => p.y);
+    const rotatedPoints = points.map((p) =>
+      rotatePoint(p.x, p.y, x, -y, angle)
+    );
+    const xs = rotatedPoints.map((p) => p.x);
+    const ys = rotatedPoints.map((p) => p.y);
 
     bounds.left = Math.min(...xs);
     bounds.top = -Math.min(...ys);
@@ -382,11 +404,11 @@ gl_FragColor.a = baseAlpha;`
   }
 
   const ogGetBounds = render.exports.Drawable.prototype.getBounds;
-  render.exports.Drawable.prototype.getBounds = function() {
+  render.exports.Drawable.prototype.getBounds = function () {
     return warpBounds(this, ogGetBounds.call(this));
   };
   const ogGetAABB = render.exports.Drawable.prototype.getAABB;
-  render.exports.Drawable.prototype.getAABB = function() {
+  render.exports.Drawable.prototype.getAABB = function () {
     return warpBounds(this, ogGetAABB.call(this));
   };
 
@@ -396,18 +418,30 @@ gl_FragColor.a = baseAlpha;`
     const gl = render.gl;
     penSkin._lineShader = render._shaderManager.getShader("line", 0);
     penSkin._drawTextureShader = render._shaderManager.getShader("default", 0);
-    penSkin.a_position_loc = gl.getAttribLocation(penSkin._lineShader.program, "a_position");
-    penSkin.a_lineColor_loc = gl.getAttribLocation(penSkin._lineShader.program, "a_lineColor");
-    penSkin.a_lineThicknessAndLength_loc = gl.getAttribLocation(penSkin._lineShader.program, "a_lineThicknessAndLength");
-    penSkin.a_penPoints_loc = gl.getAttribLocation(penSkin._lineShader.program, "a_penPoints");
+    penSkin.a_position_loc = gl.getAttribLocation(
+      penSkin._lineShader.program,
+      "a_position"
+    );
+    penSkin.a_lineColor_loc = gl.getAttribLocation(
+      penSkin._lineShader.program,
+      "a_lineColor"
+    );
+    penSkin.a_lineThicknessAndLength_loc = gl.getAttribLocation(
+      penSkin._lineShader.program,
+      "a_lineThicknessAndLength"
+    );
+    penSkin.a_penPoints_loc = gl.getAttribLocation(
+      penSkin._lineShader.program,
+      "a_penPoints"
+    );
   }
 
   // this will allow clones to inherit parent effects
   const ogInitDrawable = vm.exports.RenderedTarget.prototype.initDrawable;
-  vm.exports.RenderedTarget.prototype.initDrawable = function(layerGroup) {
+  vm.exports.RenderedTarget.prototype.initDrawable = function (layerGroup) {
     ogInitDrawable.call(this, layerGroup);
     if (this.isOriginal) return;
- 
+
     const parentSprite = this.sprite.clones[0]; // clone[0] is always the original
     const parentDrawable = render._allDrawables[parentSprite.drawableID];
     const parentEffects = parentDrawable[drawableKey];
@@ -430,20 +464,22 @@ gl_FragColor.a = baseAlpha;`
 
   /* patch for "when costume switches" event */
   const ogSetCoreCostume = looksCore.constructor.prototype._setCostume;
-  ogSetCoreCostume.constructor.prototype._setCostume = function (target, requestedCostume, optZeroIndex) {
+  ogSetCoreCostume.constructor.prototype._setCostume = function (
+    target,
+    requestedCostume,
+    optZeroIndex
+  ) {
     ogSetCoreCostume.call(this, target, requestedCostume, optZeroIndex);
-    runtime.startHats(
-      "SPlooksExpanded_whenCostumeSwitch",
-      { COSTUME: target.getCurrentCostume()?.name || "" }
-    );
+    runtime.startHats("SPlooksExpanded_whenCostumeSwitch", {
+      COSTUME: target.getCurrentCostume()?.name || "",
+    });
   };
   const ogSetSpriteCostume = vm.exports.RenderedTarget.prototype.setCostume;
   vm.exports.RenderedTarget.prototype.setCostume = function (index) {
     ogSetSpriteCostume.call(this, index);
-    runtime.startHats(
-      "SPlooksExpanded_whenCostumeSwitch",
-      { COSTUME: this.getCurrentCostume()?.name || "" }
-    );
+    runtime.startHats("SPlooksExpanded_whenCostumeSwitch", {
+      COSTUME: this.getCurrentCostume()?.name || "",
+    });
   };
 
   class SPlooksExpanded {
@@ -462,8 +498,8 @@ gl_FragColor.a = baseAlpha;`
             extensions: ["colours_looks"],
             text: Scratch.translate("speech from [TARGET]"),
             arguments: {
-              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" }
-            }
+              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
+            },
           },
           "---",
           {
@@ -472,8 +508,8 @@ gl_FragColor.a = baseAlpha;`
             extensions: ["colours_looks"],
             text: Scratch.translate("# of costumes in [TARGET]"),
             arguments: {
-              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" }
-            }
+              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
+            },
           },
           {
             opcode: "costumeInfo",
@@ -483,8 +519,8 @@ gl_FragColor.a = baseAlpha;`
             arguments: {
               INFO: { type: Scratch.ArgumentType.STRING, menu: "COSTUME_DATA" },
               NUM: { type: Scratch.ArgumentType.NUMBER, defaultValue: 1 },
-              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" }
-            }
+              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
+            },
           },
           {
             opcode: "setTargetCostume",
@@ -494,7 +530,7 @@ gl_FragColor.a = baseAlpha;`
             arguments: {
               TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
               VALUE: { type: Scratch.ArgumentType.STRING, defaultValue: "..." },
-            }
+            },
           },
           {
             opcode: "whenCostumeSwitch",
@@ -504,7 +540,7 @@ gl_FragColor.a = baseAlpha;`
             text: Scratch.translate("when costume switches to [COSTUME]"),
             arguments: {
               COSTUME: { type: Scratch.ArgumentType.STRING, menu: "COSTUMES" },
-            }
+            },
           },
           "---",
           {
@@ -513,10 +549,13 @@ gl_FragColor.a = baseAlpha;`
             extensions: ["colours_looks"],
             text: Scratch.translate("set [EFFECT] of [TARGET] to [VALUE]"),
             arguments: {
-              EFFECT: { type: Scratch.ArgumentType.STRING, menu: "EFFECT_MENU" },
+              EFFECT: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "EFFECT_MENU",
+              },
               TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
-              VALUE: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 }
-            }
+              VALUE: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
+            },
           },
           {
             opcode: "effectValue",
@@ -524,8 +563,11 @@ gl_FragColor.a = baseAlpha;`
             extensions: ["colours_looks"],
             text: Scratch.translate("[EFFECT] effect of [TARGET]"),
             arguments: {
-              EFFECT: { type: Scratch.ArgumentType.STRING, menu: "EFFECT_MENU" },
-              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" }
+              EFFECT: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "EFFECT_MENU",
+              },
+              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
             },
           },
           {
@@ -535,21 +577,23 @@ gl_FragColor.a = baseAlpha;`
             text: Scratch.translate("set tint of [TARGET] to [COLOR]"),
             arguments: {
               TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
-              COLOR: { type: Scratch.ArgumentType.COLOR }
-            }
+              COLOR: { type: Scratch.ArgumentType.COLOR },
+            },
           },
           "---",
           {
             opcode: "replaceColor",
             blockType: Scratch.BlockType.COMMAND,
             extensions: ["colours_looks"],
-            text: Scratch.translate("replace [COLOR1] with [COLOR2] in [TARGET] softness [VALUE]"),
+            text: Scratch.translate(
+              "replace [COLOR1] with [COLOR2] in [TARGET] softness [VALUE]"
+            ),
             arguments: {
               COLOR1: { type: Scratch.ArgumentType.COLOR },
               COLOR2: { type: Scratch.ArgumentType.COLOR },
               TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
               VALUE: { type: Scratch.ArgumentType.NUMBER, defaultValue: 10 },
-            }
+            },
           },
           {
             opcode: "resetColor",
@@ -558,8 +602,8 @@ gl_FragColor.a = baseAlpha;`
             text: Scratch.translate("reset [COLOR1] replacer in [TARGET]"),
             arguments: {
               COLOR1: { type: Scratch.ArgumentType.COLOR },
-              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" }
-            }
+              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
+            },
           },
           {
             opcode: "resetReplacers",
@@ -567,8 +611,8 @@ gl_FragColor.a = baseAlpha;`
             extensions: ["colours_looks"],
             text: Scratch.translate("reset color replacers in [TARGET]"),
             arguments: {
-              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" }
-            }
+              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
+            },
           },
           {
             blockType: Scratch.BlockType.XML,
@@ -581,7 +625,9 @@ gl_FragColor.a = baseAlpha;`
           {
             opcode: "warpSprite",
             blockType: Scratch.BlockType.COMMAND,
-            text: Scratch.translate("warp [TARGET] to x1: [x1] y1: [y1] x2: [x2] y2: [y2] x3: [x3] y3: [y3] x4: [x4] y4: [y4]"),
+            text: Scratch.translate(
+              "warp [TARGET] to x1: [x1] y1: [y1] x2: [x2] y2: [y2] x3: [x3] y3: [y3] x4: [x4] y4: [y4]"
+            ),
             arguments: {
               TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
               x1: { type: Scratch.ArgumentType.NUMBER, defaultValue: -100 },
@@ -591,7 +637,7 @@ gl_FragColor.a = baseAlpha;`
               x3: { type: Scratch.ArgumentType.NUMBER, defaultValue: -100 },
               y3: { type: Scratch.ArgumentType.NUMBER, defaultValue: -100 },
               x4: { type: Scratch.ArgumentType.NUMBER, defaultValue: 100 },
-              y4: { type: Scratch.ArgumentType.NUMBER, defaultValue: -100 }
+              y4: { type: Scratch.ArgumentType.NUMBER, defaultValue: -100 },
             },
           },
           {
@@ -600,17 +646,22 @@ gl_FragColor.a = baseAlpha;`
             text: Scratch.translate("mask [TARGET] with image [IMAGE]"),
             arguments: {
               TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
-              IMAGE: { type: Scratch.ArgumentType.STRING, defaultValue: "https://extensions.turbowarp.org/dango.png" }
+              IMAGE: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: "https://extensions.turbowarp.org/dango.png",
+              },
             },
           },
           {
             opcode: "maskWithSprite",
             blockType: Scratch.BlockType.COMMAND,
-            text: Scratch.translate("mask [TARGET] with sprite [MASKER] show [MODE]"),
+            text: Scratch.translate(
+              "mask [TARGET] with sprite [MASKER] show [MODE]"
+            ),
             arguments: {
               TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
               MASKER: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
-              MODE: { type: Scratch.ArgumentType.STRING, menu: "MASK_MODES" }
+              MODE: { type: Scratch.ArgumentType.STRING, menu: "MASK_MODES" },
             },
           },
           {
@@ -619,7 +670,7 @@ gl_FragColor.a = baseAlpha;`
             text: Scratch.translate("set image mask fit of [TARGET] to [FIT]"),
             arguments: {
               TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
-              FIT: { type: Scratch.ArgumentType.STRING, menu: "MASK_FITS" }
+              FIT: { type: Scratch.ArgumentType.STRING, menu: "MASK_FITS" },
             },
           },
           {
@@ -627,7 +678,7 @@ gl_FragColor.a = baseAlpha;`
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate("remove mask from [TARGET]"),
             arguments: {
-              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" }
+              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
             },
           },
           "---",
@@ -636,7 +687,7 @@ gl_FragColor.a = baseAlpha;`
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate("show [TARGET]"),
             arguments: {
-              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" }
+              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
             },
           },
           {
@@ -644,7 +695,7 @@ gl_FragColor.a = baseAlpha;`
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate("hide [TARGET]"),
             arguments: {
-              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" }
+              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
             },
           },
           {
@@ -653,7 +704,10 @@ gl_FragColor.a = baseAlpha;`
             text: Scratch.translate("[TARGET] [TYPE] ?"),
             arguments: {
               TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
-              TYPE: { type: Scratch.ArgumentType.STRING, menu: "DISPLAY_TYPES" }
+              TYPE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "DISPLAY_TYPES",
+              },
             },
           },
           "---",
@@ -663,7 +717,7 @@ gl_FragColor.a = baseAlpha;`
             text: Scratch.translate("[PROP] of [TARGET]"),
             arguments: {
               PROP: { type: Scratch.ArgumentType.STRING, menu: "SPRITE_PROPS" },
-              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" }
+              TARGET: { type: Scratch.ArgumentType.STRING, menu: "TARGETS" },
             },
           },
         ],
@@ -675,8 +729,8 @@ gl_FragColor.a = baseAlpha;`
             acceptReporters: false,
             items: [
               { text: Scratch.translate("showing"), value: "showing" },
-              { text: Scratch.translate("visible"), value: "visible" }
-            ]
+              { text: Scratch.translate("visible"), value: "visible" },
+            ],
           },
           COSTUME_DATA: {
             acceptReporters: true,
@@ -685,19 +739,25 @@ gl_FragColor.a = baseAlpha;`
               { text: Scratch.translate("type"), value: "type" },
               { text: Scratch.translate("width"), value: "width" },
               { text: Scratch.translate("height"), value: "height" },
-              { text: Scratch.translate("rotation center x"), value: "rotation center x" },
-              { text: Scratch.translate("rotation center y"), value: "rotation center y" },
+              {
+                text: Scratch.translate("rotation center x"),
+                value: "rotation center x",
+              },
+              {
+                text: Scratch.translate("rotation center y"),
+                value: "rotation center y",
+              },
               { text: Scratch.translate("content"), value: "content" },
-              { text: Scratch.translate("data.uri"), value: "data.uri" }
-            ]
+              { text: Scratch.translate("data.uri"), value: "data.uri" },
+            ],
           },
           SPRITE_PROPS: {
             acceptReporters: true,
             items: [
               { text: Scratch.translate("width"), value: "width" },
               { text: Scratch.translate("height"), value: "height" },
-              { text: Scratch.translate("layer #"), value: "layer #" }
-            ]
+              { text: Scratch.translate("layer #"), value: "layer #" },
+            ],
           },
           MASK_FITS: {
             acceptReporters: false,
@@ -705,15 +765,15 @@ gl_FragColor.a = baseAlpha;`
               { text: Scratch.translate("original size"), value: "original" },
               { text: Scratch.translate("stretch"), value: "stretch" },
               { text: Scratch.translate("contain"), value: "contain" },
-              { text: Scratch.translate("cover"), value: "cover" }
-            ]
+              { text: Scratch.translate("cover"), value: "cover" },
+            ],
           },
           MASK_MODES: {
             acceptReporters: false,
             items: [
               { text: Scratch.translate("inside"), value: "inside" },
-              { text: Scratch.translate("outside"), value: "outside" }
-            ]
+              { text: Scratch.translate("outside"), value: "outside" },
+            ],
           },
         },
       };
@@ -723,19 +783,23 @@ gl_FragColor.a = baseAlpha;`
     getTargets() {
       const spriteNames = [
         { text: Scratch.translate("myself"), value: "_myself_" },
-        { text: Scratch.translate("Stage"), value: "_stage_" }
+        { text: Scratch.translate("Stage"), value: "_stage_" },
       ];
       const targets = runtime.targets;
       for (let i = 1; i < targets.length; i++) {
         const target = targets[i];
-        if (target.isOriginal) spriteNames.push({ text: target.getName(), value: target.getName() });
+        if (target.isOriginal)
+          spriteNames.push({ text: target.getName(), value: target.getName() });
       }
       return spriteNames.length > 0 ? spriteNames : [""];
     }
 
     getCostumes() {
       let costumeNames = [];
-      if (vm.editingTarget) costumeNames = vm.editingTarget.getCostumes().map((e) => { return e.name });
+      if (vm.editingTarget)
+        costumeNames = vm.editingTarget.getCostumes().map((e) => {
+          return e.name;
+        });
       return costumeNames.length > 0 ? costumeNames : [""];
     }
 
@@ -771,15 +835,18 @@ gl_FragColor.a = baseAlpha;`
           const height = skin.size[1] * 2;
 
           const fbo = twgl.createFramebufferInfo(
-            gl, [{ attachment: skin._texture }],
-            width, height
+            gl,
+            [{ attachment: skin._texture }],
+            width,
+            height
           );
           twgl.bindFramebufferInfo(gl, fbo);
           const pixels = new Uint8Array(width * height * 4);
           gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
 
           const canvas = document.createElement("canvas");
-          canvas.width = width; canvas.height = height;
+          canvas.width = width;
+          canvas.height = height;
           const ctx = canvas.getContext("2d");
           const imageData = ctx.createImageData(width, height);
           imageData.data.set(pixels);
@@ -800,7 +867,7 @@ gl_FragColor.a = baseAlpha;`
         parseInt(hex.slice(0, 2), 16) / 255,
         parseInt(hex.slice(2, 4), 16) / 255,
         parseInt(hex.slice(4, 6), 16) / 255,
-        a / 255
+        a / 255,
       ];
     }
 
@@ -831,22 +898,32 @@ gl_FragColor.a = baseAlpha;`
       if (!costume) return "";
 
       switch (args.INFO) {
-        case "name": return costume.name;
-        case "width": return costume.size[0];
-        case "height": return costume.size[1];
-        case "type": return costume.dataFormat;
-        case "rotation center x": return costume.rotationCenterX;
-        case "rotation center y": return costume.rotationCenterY;
-        case "content": return this.exportCostume(costume, false);
-        case "data.uri": return this.exportCostume(costume, true);
-        default: return "";
+        case "name":
+          return costume.name;
+        case "width":
+          return costume.size[0];
+        case "height":
+          return costume.size[1];
+        case "type":
+          return costume.dataFormat;
+        case "rotation center x":
+          return costume.rotationCenterX;
+        case "rotation center y":
+          return costume.rotationCenterY;
+        case "content":
+          return this.exportCostume(costume, false);
+        case "data.uri":
+          return this.exportCostume(costume, true);
+        default:
+          return "";
       }
     }
 
     setTargetCostume(args, util) {
       const target = this.getTarget(args.TARGET, util);
       if (target) {
-        if (target.isStage) runtime.ext_scratch3_looks._setBackdrop(target, args.VALUE);
+        if (target.isStage)
+          runtime.ext_scratch3_looks._setBackdrop(target, args.VALUE);
         else runtime.ext_scratch3_looks._setCostume(target, args.VALUE);
       }
     }
@@ -856,16 +933,19 @@ gl_FragColor.a = baseAlpha;`
       if (target) {
         const name = Cast.toString(args.EFFECT);
         let value = Cast.toNumber(args.VALUE);
-        if (name !== "posterize" && !(isPM && name === "saturation")) value /= 100;
+        if (name !== "posterize" && !(isPM && name === "saturation"))
+          value /= 100;
         if (
-          name === "contrast" || name === "posterize" ||
-          name === "sepia" || name === "bloom" ||
+          name === "contrast" ||
+          name === "posterize" ||
+          name === "sepia" ||
+          name === "bloom" ||
           (!isPM && (name === "saturation" || name === "opaque"))
         ) {
           const drawable = render._allDrawables[target.drawableID];
           initDrawable(drawable);
           const oldValue = drawable[drawableKey].newEffects[name];
-          drawable[drawableKey].newEffects[name] = value
+          drawable[drawableKey].newEffects[name] = value;
           if (oldValue !== value) render.dirty = true;
         } else {
           target.setEffect(name, value);
@@ -880,8 +960,10 @@ gl_FragColor.a = baseAlpha;`
       const effects = target.effects;
       const name = Cast.toString(args.EFFECT);
       if (
-        name === "contrast" || name === "posterize" ||
-        name === "sepia" || name === "bloom" ||
+        name === "contrast" ||
+        name === "posterize" ||
+        name === "sepia" ||
+        name === "bloom" ||
         (!isPM && (name === "saturation" || name === "opaque"))
       ) {
         const drawable = render._allDrawables[target.drawableID];
@@ -889,7 +971,8 @@ gl_FragColor.a = baseAlpha;`
         const value = drawable[drawableKey].newEffects[name];
         return name === "posterize" ? value : value * 100;
       }
-      if (Object.prototype.hasOwnProperty.call(effects, name)) return effects[name];
+      if (Object.prototype.hasOwnProperty.call(effects, name))
+        return effects[name];
       return 0;
     }
 
@@ -901,7 +984,8 @@ gl_FragColor.a = baseAlpha;`
       initDrawable(drawable);
       const oldTint = drawable[drawableKey].tint;
       drawable[drawableKey].tint = this.hex2Vec4(args.COLOR);
-      if (!this.arrayMatches(oldTint, drawable[drawableKey].tint)) render.dirty = true;
+      if (!this.arrayMatches(oldTint, drawable[drawableKey].tint))
+        render.dirty = true;
     }
 
     replaceColor(args, util) {
@@ -915,7 +999,7 @@ gl_FragColor.a = baseAlpha;`
         targetHex: args.COLOR1,
         targetVert: this.hex2Vec4(args.COLOR1),
         replaceVert: this.hex2Vec4(args.COLOR2),
-        soft: Math.max(Cast.toNumber(args.VALUE), 1) / 100
+        soft: Math.max(Cast.toNumber(args.VALUE), 1) / 100,
       });
       render.dirty = true;
     }
@@ -926,7 +1010,9 @@ gl_FragColor.a = baseAlpha;`
 
       const drawable = render._allDrawables[target.drawableID];
       initDrawable(drawable);
-      const index = drawable[drawableKey].replacers.findIndex((i) => { return i.targetHex === args.COLOR1 });
+      const index = drawable[drawableKey].replacers.findIndex((i) => {
+        return i.targetHex === args.COLOR1;
+      });
       if (index > -1) drawable[drawableKey].replacers.splice(index, 1);
       render.dirty = true;
     }
@@ -951,12 +1037,17 @@ gl_FragColor.a = baseAlpha;`
       initDrawable(drawable);
       const oldWarp = drawable[drawableKey].warp;
       drawable[drawableKey].warp = [
-        Cast.toNumber(args.x1) / -200, Cast.toNumber(args.y1) / -200,
-        Cast.toNumber(args.x2) / -200, Cast.toNumber(args.y2) / -200,
-        Cast.toNumber(args.x4) / -200, Cast.toNumber(args.y4) / -200,
-        Cast.toNumber(args.x3) / -200, Cast.toNumber(args.y3) / -200
+        Cast.toNumber(args.x1) / -200,
+        Cast.toNumber(args.y1) / -200,
+        Cast.toNumber(args.x2) / -200,
+        Cast.toNumber(args.y2) / -200,
+        Cast.toNumber(args.x4) / -200,
+        Cast.toNumber(args.y4) / -200,
+        Cast.toNumber(args.x3) / -200,
+        Cast.toNumber(args.y3) / -200,
       ];
-      if (!this.arrayMatches(oldWarp, drawable[drawableKey].warp)) render.dirty = true;
+      if (!this.arrayMatches(oldWarp, drawable[drawableKey].warp))
+        render.dirty = true;
     }
 
     async maskSprite(args, util) {
@@ -968,7 +1059,10 @@ gl_FragColor.a = baseAlpha;`
 
       const url = Cast.toString(args.IMAGE);
       if (drawable[drawableKey].oldMask === url) return;
-      if (!url || !(url.startsWith("data:image/") || url.startsWith("https://"))) {
+      if (
+        !url ||
+        !(url.startsWith("data:image/") || url.startsWith("https://"))
+      ) {
         drawable[drawableKey].maskTexture = "";
         drawable[drawableKey].oldMask = "";
         drawable[drawableKey].shouldMask = 0;
@@ -994,10 +1088,21 @@ gl_FragColor.a = baseAlpha;`
         image.crossOrigin = "Anonymous";
         image.onload = () => {
           gl.bindTexture(gl.TEXTURE_2D, drawable[drawableKey]._maskTexture);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+          gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            gl.RGBA,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            image
+          );
 
-          drawable[drawableKey].maskTexture = drawable[drawableKey]._maskTexture;
-          drawable[drawableKey].maskSize = [image.naturalWidth, image.naturalHeight];
+          drawable[drawableKey].maskTexture =
+            drawable[drawableKey]._maskTexture;
+          drawable[drawableKey].maskSize = [
+            image.naturalWidth,
+            image.naturalHeight,
+          ];
           drawable[drawableKey].shouldMask = 1;
           drawable[drawableKey].oldMask = url;
           render.dirty = true;
@@ -1034,7 +1139,10 @@ gl_FragColor.a = baseAlpha;`
       const data = drawable[drawableKey];
       const invert = args.MODE === "outside" ? 1 : 0;
 
-      if (data.spriteMask !== masker.drawableID || data.spriteMaskInvert !== invert) {
+      if (
+        data.spriteMask !== masker.drawableID ||
+        data.spriteMaskInvert !== invert
+      ) {
         data.spriteMask = masker.drawableID;
         data.spriteMaskInvert = invert;
         render.dirty = true;
@@ -1079,13 +1187,23 @@ gl_FragColor.a = baseAlpha;`
 
         // check if sprite is on-screen
         const bounds = target.getBounds();
-        if (bounds.left > runtime.stageWidth / 2 || bounds.right < runtime.stageWidth / -2) return false;
-        if (bounds.bottom > runtime.stageHeight / 2 || bounds.top < runtime.stageHeight / -2) return false;
+        if (
+          bounds.left > runtime.stageWidth / 2 ||
+          bounds.right < runtime.stageWidth / -2
+        )
+          return false;
+        if (
+          bounds.bottom > runtime.stageHeight / 2 ||
+          bounds.top < runtime.stageHeight / -2
+        )
+          return false;
 
         // check if sprite is being covered
         const layerInd = target.getLayerOrder() + 1;
         const rangeIds = new Array(render._allDrawables.length - layerInd);
-        for (let i = 0; i < rangeIds.length; i++) { rangeIds[i] = layerInd + i }
+        for (let i = 0; i < rangeIds.length; i++) {
+          rangeIds[i] = layerInd + i;
+        }
         return !render.isTouchingDrawables(target.drawableID, rangeIds);
       }
     }
@@ -1093,10 +1211,14 @@ gl_FragColor.a = baseAlpha;`
     spriteProperty(args, util) {
       const target = this.getTarget(args.TARGET, util);
       switch (args.PROP) {
-        case "width": return target.getBounds().width;
-        case "height": return target.getBounds().height;
-        case "layer #": return target.getLayerOrder();
-        default: return "";
+        case "width":
+          return target.getBounds().width;
+        case "height":
+          return target.getBounds().height;
+        case "layer #":
+          return target.getLayerOrder();
+        default:
+          return "";
       }
     }
   }
