@@ -700,7 +700,7 @@
           {
             func: "toggleVis",
             blockType: Scratch.BlockType.BUTTON,
-            text: text: hideStyleBlocks
+            text: hideStyleBlocks
               ? Scratch.translate("Show Modal Customization")
               : Scratch.translate("Hide Modal Customization")
           },
