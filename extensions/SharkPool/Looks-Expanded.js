@@ -268,7 +268,6 @@ gl_FragColor.a = baseAlpha;`
 
   const ogGetUniforms = render.exports.Drawable.prototype.getUniforms;
   render.exports.Drawable.prototype.getUniforms = function () {
-    const gl = render.gl;
     const uniforms = ogGetUniforms.call(this);
 
     initDrawable(this);
