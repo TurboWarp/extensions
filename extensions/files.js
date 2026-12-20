@@ -22,7 +22,6 @@
   const Cast = Scratch.Cast;
   const vm = Scratch.vm;
   const runtime = vm.runtime;
-  const isPM = Scratch.extensions.isPenguinMod;
 
   const BUILT_IN_FONTS = [...new Set(
     Array.from(document.fonts).map(f => f.family)
@@ -570,7 +569,7 @@
               },
             },
           },
-          { blockType: Scratch.BlockType.LABEL, text: "File Writing & Folders" },
+          { blockType: Scratch.BlockType.LABEL, text: Scratch.translate("File Writing & Folders") },
           {
             opcode: "checkFileAPI",
             blockType: Scratch.BlockType.BOOLEAN,
