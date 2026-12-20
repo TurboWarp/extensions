@@ -1129,80 +1129,472 @@
     }
   }
   class ObjModelImporter {
-    constructor(dataRaw) {
-      const dataStr = dataRaw.map(str => str.replaceAll("\t", " ").trim()).filter(str => str.length && str[0] !== "#");
-      const dataArr = dataStr.map(str => str.split(" ").filter(e => e));
-      const materials = {" ": [1,1,1,1]};
-      let materialLast = " ";
-      let materialUsed = " ";
-      const vertPos = this.vertPos = [null];
-      const vertUV = this.vertUV = [null];
-      this.output = {
-        xyz: [],
-        rgba: [],
-        uv: []
+    constructor(str) {
+      const materials = new Map();
+      let materialCount = 0;
+      const materialWriteNoop = {id:0, r:1, g:1, b:1, a:1};
+      const materialDefault = {id:0, r:1, g:1, b:1, a:1};
+      let materialLast = materialWriteNoop;
+      let materialUsed = materialDefault;
+      let materialUsedId = 0;
+      let inRGBEnabled = false;
+      let inUVEnabled = false;
+      let inNorEnabled = false;
+      let outRGBAEnabled = false;
+      let outUVEnabled = false;
+      let outNorEnabled = false;
+      const inXYZ = [];
+      const inRGB = [];
+      const inUV = [];
+      const inNor = [];
+      const inToOutMetadata = []; // index into outMetadata from corresponding v
+      const outMetadata = []; // [material index, vt index, vn index, output index if yes, next outMetadata of the same v if no] * outVertCount
+      let outVertCount = 0;
+      const outIndices = [];
+      const outXYZ = [];
+      const outRGBA = [];
+      const outUV = [];
+      const outNor = [];
+      const faceIndices = [0,0,0, 0,0,0, 0,0,0]; // v1/vt1/vn1 v2/vt2/vn2 v3/vt3/vn3
+      let faceI = 0;
+      let error = false;
+      let i = 0;
+      const len = str.length;
+      const skipOptionalWhitespace = () => {
+        let c = str.charCodeAt(i);
+        while (i < len && c <= 32 && c !== 10 && c !== 13) { // 10='\\n' 13='\\r' but also 35='#' is implied from <=32
+          i++;
+          c = str.charCodeAt(i);
+        }
+      };
+      const skipMandatoryWhitespace = () => {
+        const iOld = i;
+        let c = str.charCodeAt(i);
+        while (i < len && c <= 32 && c !== 10 && c !== 13) { // 10='\\n' 13='\\r' but also 35='#' is implied from <=32
+          i++;
+          c = str.charCodeAt(i);
+        }
+        if (i === iOld) error = true;
+      };
+      const skipUntilWhitespace = () => {
+        let c = str.charCodeAt(i);
+        while (i < len && c > 32 && c !== 35) { // 35='#' but also 10='\\n' 13='\\r' are implied from >32
+          i++;
+          c = str.charCodeAt(i);
+        }
+      };
+      const skipToNextLine = () => {
+        let c = str.charCodeAt(i);
+        while (i < len && c !== 10 && c !== 13) { // 10='\\n' 13='\\r'
+          i++;
+          c = str.charCodeAt(i);
+        }
+        while (i < len && (c === 10 || c === 13)) { // 10='\\n' 13='\\r'
+          i++;
+          c = str.charCodeAt(i);
+        }
+      };
+      const hasMore = () => {
+        skipMandatoryWhitespace();
+        let c = str.charCodeAt(i);
+        return i < len && c !== 10 && c !== 13 && c !== 35 && !error; // 10='\\n' 13='\\r' 35='#'
+      };
+      const readFloat = () => {
+        // sign
+        let sign = 1;
+        if (i < len) {
+          const code = str.charCodeAt(i);
+          if (code === 45) { // '-'
+            sign = -1;
+            i++;
+          } else if (code === 43) { // '+'
+            i++;
+          }
+        }
+
+        // integer part
+        let result = 0;
+        let hasDigits = false;
+        while (i < len) {
+          const code = str.charCodeAt(i);
+          if (code >= 48 && code <= 57) { // '0' - '9'
+            result = result * 10 + (code - 48);
+            hasDigits = true;
+            i++;
+          } else {
+            break;
+          }
+        }
+
+        // fractional part
+        if (i < len && str.charCodeAt(i) === 46) { // '.'
+          i++;
+          let fraction = 0;
+          let divisor = 1;
+          while (i < len) {
+            const code = str.charCodeAt(i);
+            if (code >= 48 && code <= 57) {
+              fraction = fraction * 10 + (code - 48);
+              divisor *= 10;
+              hasDigits = true;
+              i++;
+            } else {
+              break;
+            }
+          }
+          result += fraction / divisor;
+        }
+
+        // cases when no digits were found (e.g. '', '-', '.')
+        if (!hasDigits) {
+          error = true;
+          return NaN;
+        }
+
+        // scientific notation (e.g. 1.5e-3, 2E4)
+        if (i < len) {
+          const eCode = str.charCodeAt(i);
+          if (eCode === 101 || eCode === 69) { // 101='e' 69='E'
+            const expStart = i; // save position in case 'e' isn't followed by digits
+            i++;
+
+            let expSign = 1;
+            if (i < len) {
+              const signCode = str.charCodeAt(i);
+              if (signCode === 45) {
+                expSign = -1;
+                i++;
+              } else if (signCode === 43) {
+                i++;
+              }
+            }
+
+            let exp = 0;
+            let hasExpDigits = false;
+            while (i < len) {
+              const code = str.charCodeAt(i);
+              if (code >= 48 && code <= 57) {
+                exp = exp * 10 + (code - 48);
+                hasExpDigits = true;
+                i++;
+              } else {
+                break;
+              }
+            }
+
+            if (hasExpDigits) {
+              result *= Math.pow(10, expSign * exp);
+            } else {
+              i = expStart; // rewind if 'e' isn't followed by digits
+            }
+          }
+        }
+
+        return sign * result;
+      };
+      const readInt = (supressErrors) => {
+        if (error === true) return 0;
+
+        // sign
+        let sign = 1;
+        if (i < len) {
+          const code = str.charCodeAt(i);
+          if (code === 45) { // '-'
+            sign = -1;
+            i++;
+          } else if (code === 43) { // '+'
+            i++;
+          }
+        }
+
+        // integer part
+        let result = 0;
+        let hasDigits = supressErrors;
+        while (i < len) {
+          const code = str.charCodeAt(i);
+          if (code >= 48 && code <= 57) { // '0' - '9'
+            result = result * 10 + (code - 48);
+            hasDigits = true;
+            i++;
+          } else {
+            break;
+          }
+        }
+
+        if (hasDigits === false) error = true;
+        return sign * result;
+      };
+      const readChar = (targetC) => {
+        if (error === true) return false;
+        let c = str.charCodeAt(i);
+        if (c === targetC) {
+          i++;
+          return true;
+        } else {
+          return false;
+        }
+      };
+      const readFaceVertex = () => {
+        if (faceI === 9) {
+          faceIndices[3] = faceIndices[6];
+          faceIndices[4] = faceIndices[7];
+          faceIndices[5] = faceIndices[8];
+          faceI -= 3;
+        }
+        let v=0, vt=0, vn=0;
+        v = readInt(false);
+        if (readChar(47)) {
+          vt = readInt(true);
+          if (readChar(47)) {
+            vn = readInt(true);
+          }
+        }
+        if (error === true) return;
+        faceIndices[faceI] = v;
+        faceIndices[faceI+1] = vt;
+        faceIndices[faceI+2] = vn;
+        faceI += 3;
+        if (faceI === 9) {
+          outer: for(let faceJ=0; faceJ<9; faceJ+=3) {
+            let v  = faceIndices[faceJ+0];
+            let vt = faceIndices[faceJ+1];
+            let vn = faceIndices[faceJ+2];
+            v  = v  >= 0 ? v -1 : inXYZ.length/3+v;
+            vt = vt >= 0 ? vt-1 : inUV .length/2+vt;
+            vn = vn >= 0 ? vn-1 : inNor.length/3+vn;
+
+            let metaI = inToOutMetadata[v];
+            while (metaI > -1) {
+              if (outMetadata[metaI+0] === materialUsedId && outMetadata[metaI+1] === vt && outMetadata[metaI+2] === vn) {
+                outIndices.push(outMetadata[metaI+3]);
+                continue outer;
+              } else {
+                metaI = outMetadata[metaI+4];
+              }
+            }
+            outMetadata.push(materialUsedId, vt, vn, outVertCount, inToOutMetadata[v]);
+            inToOutMetadata[v] = outMetadata.length-5;
+            outVertCount++;
+
+            const v3 = v * 3;
+            outIndices.push(outVertCount - 1);
+            outXYZ.push(inXYZ[v3+0], inXYZ[v3+1], inXYZ[v3+2]);
+            if (outRGBAEnabled) if (inRGBEnabled && inRGB[v3+0] === inRGB[v3+0]) {
+              outRGBA.push(inRGB[v3+0], inRGB[v3+1], inRGB[v3+2], materialUsed.a);
+            } else {
+              outRGBA.push(materialUsed.r, materialUsed.g, materialUsed.b, materialUsed.a);
+            }
+            if (vt > -1) {
+              if (!outUVEnabled) {
+                enableOutUV();
+                outUV.length -= 2;
+              }
+              const vt2 = vt * 2;
+              outUV.push(inUV[vt2+0], inUV[vt2+1]);
+            } else if (outUVEnabled) {
+              outUV.push(0, 0);
+            }
+            if (vn > -1) {
+              if (!outNorEnabled) {
+                enableOutNor();
+                outNor.length -= 3;
+              }
+              const vn3 = vn * 3;
+              outNor.push(inNor[vn3+0], inNor[vn3+1], inNor[vn3+2]);
+            } else if (outNorEnabled) {
+              outNor.push(0, 0, 0);
+            }
+          }
+        }
+      };
+      const enableInRGB = () => {
+        inRGBEnabled = true;
+        inRGB.length = inXYZ.length;
+        inRGB.fill(NaN);
+        if (!outRGBAEnabled) enableOutRGBA();
+      };
+      const enableOutRGBA = () => {
+        outRGBAEnabled = true;
+        outRGBA.length = outVertCount * 4;
+        outRGBA.fill(1);
+      };
+      const enableInUV = () => {
+        inUVEnabled = true;
+      };
+      const enableOutUV = () => {
+        outUVEnabled = true;
+        outUV.length = outVertCount * 2;
+        outUV.fill(0);
+      };
+      const enableInNor = () => {
+        inNorEnabled = true;
+      };
+      const enableOutNor = () => {
+        outNorEnabled = true;
+        outNor.length = outVertCount * 3;
+        outNor.fill(0);
+      };
+
+      while(i < len) {
+        skipOptionalWhitespace();
+        const opStart = i;
+        skipUntilWhitespace();
+        decode: {
+          error = false;
+          const opLen = i - opStart;
+          if (opLen === 1) {
+            const c0 = str.charCodeAt(opStart+0);
+
+            if (c0 === 118) { // v
+              // vertex positions
+              skipMandatoryWhitespace();
+              const x = readFloat();
+              skipMandatoryWhitespace();
+              const y = readFloat();
+              skipMandatoryWhitespace();
+              const z = readFloat();
+              inXYZ.push(x, y, z);
+              inToOutMetadata.push(-1);
+
+              // optional vertex colors
+              if (!hasMore()) {
+                if (inRGBEnabled) inRGB.push(NaN, NaN, NaN);
+                break decode;
+              }
+              const r = readFloat();
+              skipMandatoryWhitespace();
+              const g = readFloat();
+              skipMandatoryWhitespace();
+              const b = readFloat();
+              if (error) {
+                if (inRGBEnabled) inRGB.push(NaN, NaN, NaN);
+                break decode;
+              }
+              if (!inRGBEnabled) {
+                enableInRGB();
+                inRGB.length -= 3;
+              }
+              inRGB.push(r, g, b);
+
+            } else if (c0 === 102) { // f
+              faceI = 0;
+              while(hasMore()) {
+                readFaceVertex();
+              }
+
+            } else if (c0 == 100) { // d
+              // opacity
+              skipMandatoryWhitespace();
+              const opacity = readFloat();
+              if (error) break decode;
+              materialLast.a = opacity;
+              if (!outRGBAEnabled && opacity < 1) {
+                enableOutRGBA();
+              }
+
+            }
+          } else if (opLen === 2) {
+            const c01 = str.charCodeAt(opStart+0) | (str.charCodeAt(opStart+1) << 16);
+            if (c01 === 7602294) { // vt
+              // vertex texture coordinates
+              skipMandatoryWhitespace();
+              const u = readFloat();
+              skipMandatoryWhitespace();
+              const v = readFloat();
+              if (!inUVEnabled) {
+                enableInUV();
+              }
+              inUV.push(u, 1-v);
+
+            } else if (c01 === 7209078) { // vn
+              // vertex normals
+              skipMandatoryWhitespace();
+              const x = readFloat();
+              skipMandatoryWhitespace();
+              const y = readFloat();
+              skipMandatoryWhitespace();
+              const z = readFloat();
+              if (!inNorEnabled) {
+                enableInNor();
+              }
+              inNor.push(x, y, z);
+
+            } else if (c01 === 6553675) { // Kd
+              // diffuse color
+              skipMandatoryWhitespace();
+              const r = readFloat();
+              skipMandatoryWhitespace();
+              const g = readFloat();
+              skipMandatoryWhitespace();
+              const b = readFloat();
+              if (error) break decode;
+              materialLast.r = r;
+              materialLast.g = g;
+              materialLast.b = b;
+              if (!outRGBAEnabled && (r < 1 || g < 1 || b < 1)) {
+                enableOutRGBA();
+              }
+
+            } else if (c01 === 7471188) { // Tr
+              // transparency
+              skipMandatoryWhitespace();
+              const tr = readFloat();
+              if (error) break decode;
+              materialLast.a = 1 - tr;
+              if (!outRGBAEnabled && tr > 0) {
+                enableOutRGBA();
+              }
+
+            }
+          }  else if (opLen === 6) {
+            const c01 = str.charCodeAt(opStart+0) | (str.charCodeAt(opStart+1) << 16);
+            const c23 = str.charCodeAt(opStart+2) | (str.charCodeAt(opStart+3) << 16);
+            const c45 = str.charCodeAt(opStart+4) | (str.charCodeAt(opStart+5) << 16);
+            if (c01 === 6619246 && c23 === 7143543 && c45 === 7078004) { // newmtl
+              if (!hasMore()) {
+                materialLast = materialWriteNoop;
+                break decode;
+              }
+              const nameStart = i;
+              skipUntilWhitespace();
+              const name = str.slice(nameStart, i);
+              materialCount++;
+              materialLast = {id:materialCount, r:1, g:1, b:1, a:1};
+              materials.set(name, materialLast);
+
+            } else if (c01 === 7536757 && c23 === 7143525 && c45 === 7078004) { // usemtl
+              if (!hasMore()) {
+                materialUsed = materialDefault;
+                materialUsedId = materialUsed.id;
+                break decode;
+              }
+              const nameStart = i;
+              skipUntilWhitespace();
+              const name = str.slice(nameStart, i);
+              materialUsed = materials.get(name) ?? materialDefault;
+              materialUsedId = materialUsed.id;
+
+            }
+          }
+        }
+        skipToNextLine();
       }
-      for(let i=0; i<dataArr.length; i++) {
-        const arr = dataArr[i];
-        if (arr[0] == "v") {
-          vertPos.push(arr.slice(1).map(Number));
-        }
-        if (arr[0] == "vt") {
-          vertUV.push([+arr[1], +arr[2]]);
-        }
-        if (arr[0] == "f") {
-          this.addPoly(arr.slice(1).map(e => e.split("/").map(Number)), materials[materialUsed]);
-        }
-        if (arr[0] == "usemtl") {
-          materialUsed = materials[arr[1]] ? arr[1] : " ";
-        }
-        if (arr[0] == "newmtl") {
-          materialLast = arr[1];
-          materials[materialLast] = [1,1,1,1];
-        }
-        if (arr[0] == "Kd") {
-          const color = materials[materialLast];
-          color[0] = +arr[1];
-          color[1] = +arr[2];
-          color[2] = +arr[3];
-        }
-        if (arr[0] == "d") {
-          const color = materials[materialLast];
-          color[3] = +arr[1];
-        }
-        if (arr[0] == "Tr") {
-          const color = materials[materialLast];
-          color[3] = 1 - arr[1];
-        }
-      }
-      if (this.output.uv.length/2 !== this.output.rgba.length/4) {
-        this.output.uv = null;
-      }
-    }
-    addPoly(vs, fallback) {
-      for(let i=2; i<vs.length; i++) {
-        this.addVertex(vs[  0][0], vs[  0][1], fallback);
-        this.addVertex(vs[i-1][0], vs[i-1][1], fallback);
-        this.addVertex(vs[  i][0], vs[  i][1], fallback);
-      }
-    }
-    addVertex(idx, idxUV, fallback) {
-      const v = this.vertPos[idx>0 ? idx : this.vertPos.length+idx];
-      this.output.xyz.push(v[0], v[1], v[2]);
-      this.output.rgba.push(v[3] ?? fallback[0] ?? 1, v[4] ?? fallback[1] ?? 1, v[5] ?? fallback[2] ?? 1, v[6] ?? fallback[3] ?? 1);
-      if (idxUV !== undefined) {
-        const u = this.vertUV[idxUV>0 ? idxUV : this.vertUV.length+idxUV];
-        this.output.uv.push(u[0], 1-u[1]);
-      }
+
+      this.output = {};
+      this.output.indices = outIndices;
+      this.output.xyz = outXYZ;
+      if (outRGBAEnabled) this.output.rgba = outRGBA;
+      if (outUVEnabled) this.output.uv = outUV;
+      if (outNorEnabled) this.output.normal = outNor;
     }
   }
   onmessage = (evt) => {
-    const {type, array, importMatrix} = evt.data;
+    const {type, string, importMatrix} = evt.data;
     let output = null;
     try {
       let model = null;
-      if (type == "obj mtl") model = new ObjModelImporter(array);
-      if (type == "off") model = new OffModelImporter(array);
+      if (type == "obj mtl") model = new ObjModelImporter(string);
+      if (type == "off") model = new OffModelImporter(string.split("\\n"));
       if (!model) return;
       output = model.output;
       if (output.xyz) {
@@ -1231,6 +1623,12 @@
           rgba[i] *= 255;
         }
       }
+
+      if (output.indices) output.indices = new Uint32Array(output.indices);
+      if (output.xyz) output.xyz = new Float32Array(output.xyz);
+      if (output.rgba) output.rgba = new Uint8Array(output.rgba);
+      if (output.normal) output.normal = new Float32Array(output.normal);
+      if (output.uv) output.uv = new Float32Array(output.uv);
     } catch(e) {
       output = null;
       console.error(e);
@@ -1247,9 +1645,9 @@
       this.timeLimit = 90000;
       this.boundHandle = this.handle.bind(this);
     }
-    decode(type, array, importMatrix) {
+    decode(type, string, importMatrix) {
       return new Promise((resolve) => {
-        this.queue.push({ data: { type, array, importMatrix }, resolve });
+        this.queue.push({ data: { type, string, importMatrix }, resolve });
         this.tryMoveQueue();
       });
     }
@@ -3309,21 +3707,21 @@ void main() {
           if (!mesh || !list) return;
           let output = await modelDecoder.decode(
             FILETYPE,
-            list.value.slice(),
+            list.value.join("\n"),
             transforms.import
           );
           if (!output || mesh.destroyed) return;
+          if (output.indices) {
+            uploadBuffer(mesh, "indices", output.indices, 1, -1, gl.ELEMENT_ARRAY_BUFFER);
+          }
           if (output.xyz) {
-            const value = new Float32Array(output.xyz);
-            uploadBuffer(mesh, "position", value, 3, 0);
+            uploadBuffer(mesh, "position", output.xyz, 3, 0);
           }
           if (output.rgba) {
-            const value = new Uint8Array(output.rgba);
-            uploadBuffer(mesh, "colors", value, 4, 0);
+            uploadBuffer(mesh, "colors", output.rgba, 4, 0);
           }
           if (output.uv) {
-            const value = new Float32Array(output.uv);
-            uploadBuffer(mesh, "texCoords", value, 2, 0);
+            uploadBuffer(mesh, "texCoords", output.uv, 2, 0);
           }
         })();
       },
