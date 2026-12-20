@@ -1064,7 +1064,7 @@
 
     toggleVis() {
       hideStyleBlocks = !hideStyleBlocks;
-      vm.extensionManager.refreshBlocks("filesExpanded");
+      vm.extensionManager.refreshBlocks("files");
     }
 
     _populateStoredFile(name, data, metaData) {
@@ -1448,5 +1448,5 @@
     }
   }
 
-  Scratch.extensions.register((runtime.ext_filesExpanded = new Files()));
+  Scratch.extensions.register((runtime.ext_files = new Files()));
 })(Scratch);
