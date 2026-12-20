@@ -16,6 +16,7 @@
         color1: "#00a889",
         color2: "#1e8c76",
         color3: "#1e8c76",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "true",
@@ -31,6 +32,7 @@
             arguments: {},
             disableMonitor: true,
           },
+          /* eslint-disable extension/should-translate */
           {
             opcode: "boolean",
             blockType: Scratch.BlockType.BOOLEAN,
@@ -432,6 +434,7 @@
               },
             },
           },
+          /* eslint-enable extension/should-translate */
         ],
       };
     }

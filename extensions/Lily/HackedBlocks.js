@@ -4,6 +4,7 @@
 // By: LilyMakesThings <https://scratch.mit.edu/users/LilyMakesThings/>
 // By: pumpkinhasapatch
 // License: MIT AND LGPL-3.0
+// Scratch-compatible: true
 
 (function (Scratch) {
   "use strict";
@@ -14,6 +15,7 @@
         id: "lmsHackedBlocks",
         name: Scratch.translate("Hidden Blocks"),
         docsURI: "https://en.scratch-wiki.info/wiki/Hidden_Blocks#Events",
+        externalCommunication: false,
         blocks: [
           // Use the sensing_touchingobjectmenu instead of event_ to also list sprites, since the block supports it
           {

@@ -28,11 +28,14 @@
         color1: "#773c00",
         color2: "#5f3000",
         id: "RixxyX",
+        // eslint-disable-next-line extension/should-translate
         name: "RixxyX",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "notEquals",
             blockType: Scratch.BlockType.BOOLEAN,
+            // eslint-disable-next-line extension/should-translate
             text: "[TEXT_1] != [TEXT_2]",
             arguments: {
               TEXT_1: {
@@ -246,6 +249,7 @@
             },
           },
           {
+            hideFromPalette: true,
             opcode: "returnNum",
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate("[NUM] as number"),
@@ -308,7 +312,7 @@
           {
             opcode: "jsonParse",
             blockType: Scratch.BlockType.REPORTER,
-            text: "JSON.parse([TEXT])",
+            text: Scratch.translate("parse JSON [TEXT]"),
             arguments: {
               TEXT: {
                 type: Scratch.ArgumentType.STRING,
@@ -319,7 +323,8 @@
           {
             opcode: "returnENum",
             blockType: Scratch.BlockType.REPORTER,
-            text: "e", // e
+            // eslint-disable-next-line extension/should-translate
+            text: "e",
             arguments: {},
           },
           {
@@ -414,6 +419,9 @@
     }
     setCount(args) {
       if (
+        // Logically, checking for count being negative makes no sense, but it was there for
+        // a while and we don't want remove it for compatibility. No one should be using this
+        // in new projects.
         count.toString().indexOf("-") == -1 &&
         args.NUM.toString().indexOf("-") == -1
       ) {
@@ -457,7 +465,11 @@
         .join(" ");
     }
     repeatTxtTimes(args) {
-      return Scratch.Cast.toString(args.TEXT).repeat(Math.floor(args.NUM));
+      const times = Math.floor(Scratch.Cast.toNumber(args.NUM));
+      if (times < 0 || !Number.isFinite(times)) {
+        return "";
+      }
+      return Scratch.Cast.toString(args.TEXT).repeat(times);
     }
     jsonParse(args) {
       try {

@@ -3,10 +3,13 @@
 // Description: Make GPU accelerated 3D projects easily.
 // By: Vadik1 <https://scratch.mit.edu/users/Vadik1/>
 // License: MPL-2.0 AND BSD-3-Clause
-// Version: 1.2.1
+// Version: 1.3.1
 
 (function (Scratch) {
   "use strict";
+
+  // If you make any changes to the TurboWarp/extensions version of this extension,
+  // regardless of how small, please increment the version number.
 
   /*
    * A modified version of m4 library based on one of the earlier lessons on webglfundamentals.org
@@ -306,6 +309,8 @@
    * @returns {boolean}
    */
   const hasOwn = (obj, name) => Object.prototype.hasOwnProperty.call(obj, name);
+  const clamp = (value, min, max) =>
+    value > max ? max : value < min ? min : value;
 
   class Buffer {
     constructor(type) {
@@ -411,6 +416,11 @@
     reset() {
       this.depthTest = "closer";
       this.depthWrite = true;
+      this.viewport = null;
+      this.scissors = null;
+      this.readarea = null;
+      this.updateScissorsEnabled();
+      this.updateViewport();
     }
   }
   class Texture {
@@ -428,6 +438,7 @@
       this.mipEnabled = false;
       this.anisotropy = 1;
       this.hasDepthBuffer = false;
+      this.destroyed = false;
       this.update();
     }
     bindTexture() {
@@ -517,6 +528,7 @@
     destroy() {
       gl.deleteTexture(this.texture);
       for (const side of this.sides) side.destroy();
+      this.destroyed = true;
     }
   }
   class Texture2D extends Texture {
@@ -687,6 +699,7 @@
       this.uploadUsage = gl.STATIC_DRAW;
       this.dependants = new Set();
       this.dependencies = new Set();
+      this.destroyed = false;
     }
     update() {
       const buffers = {};
@@ -759,6 +772,7 @@
       for (const otherMesh of this.dependants) {
         otherMesh.update();
       }
+      this.destroyed = true;
       //TODO: continue
     }
   }
@@ -795,6 +809,7 @@
       mesh.data.texture?.hasFailedToLoad?.(),
 
     "primitive type": (mesh) => mesh.data.primitivesName ?? "triangles",
+    "primitive size": (mesh) => mesh.data.primitivesSize ?? 1,
     "blending type": (mesh) => mesh.data.blending ?? "default",
     "culling type": (mesh) => mesh.data.culling ?? "nothing",
     "alpha threshold": (mesh) => mesh.data.alphaTest ?? 0,
@@ -1056,17 +1071,10 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       this._texture = texture;
-      this._nativeSize = renderer.getNativeSize();
-      this._boundOnNativeSizeChanged = this.onNativeSizeChanged.bind(this);
-      this._rotationCenter = [this._nativeSize[0] / 2, this._nativeSize[1] / 2];
-      renderer.on("NativeSizeChanged", this._boundOnNativeSizeChanged);
+      this.updateNativeSize();
       this.resizeCanvas();
     }
     dispose() {
-      renderer.removeListener(
-        "NativeSizeChanged",
-        this._boundOnNativeSizeChanged
-      );
       if (this._texture) {
         this._renderer.gl.deleteTexture(this._texture);
         this._texture = null;
@@ -1092,25 +1100,29 @@
         canvas
       );
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      this._silhouette.update(canvas);
       this.emitWasAltered();
     }
     resizeCanvas() {
-      if (renderer.useHighQualityRender) {
-        canvas.width = renderer.canvas.width;
-        canvas.height = renderer.canvas.height;
-      } else {
-        canvas.width = this._nativeSize[0];
-        canvas.height = this._nativeSize[1];
-      }
+      const nextSize =
+        canvasResolution ||
+        (renderer.useHighQualityRender
+          ? [renderer.canvas.width, renderer.canvas.height]
+          : this._nativeSize);
+      if (canvas.width === nextSize[0] && canvas.height === nextSize[1]) return;
+      canvas.width = nextSize[0];
+      canvas.height = nextSize[1];
       if (currentRenderTarget == canvasRenderTarget)
         currentRenderTarget.updateViewport();
       runtime.startHats(`${extensionId}_whenCanvasResized`);
       this.updateContent();
     }
-    onNativeSizeChanged(event) {
-      this._nativeSize = event.newSize;
+    updateNativeSize() {
+      this._nativeSize = canvasNativeSize || renderer.getNativeSize();
       this._rotationCenter = [this._nativeSize[0] / 2, this._nativeSize[1] / 2];
-      this.resizeCanvas();
+    }
+    useNearest() {
+      return canvasUseNearest;
     }
   }
   function addSimple3DLayer(publicApi) {
@@ -1135,10 +1147,19 @@
     const drawable = renderer._allDrawables[drawableId];
     renderer.updateDrawableSkinId(drawableId, skinId);
 
+    // Prevent pick() from trying to read all the pixels from the 3D skin as this drawable does not
+    // correspond to a target, so it can't be dragged or anything like that. Fixes pick() doing an
+    // unnecessary GPU -> CPU transfer (very slow) for a collision test whose result doesn't matter.
+    if (renderer.markDrawableAsNoninteractive) {
+      renderer.markDrawableAsNoninteractive(drawableId);
+    }
+
     // Detect resizing
     drawable.setHighQuality = function (...args) {
       Object.getPrototypeOf(this).setHighQuality(...args);
-      this.skin.resizeCanvas();
+      runtime.startHats(`${extensionId}_whenStageResized`);
+      if (!canvasNativeSize) this.skin.updateNativeSize();
+      if (!canvasResolution) this.skin.resizeCanvas();
     };
 
     // Support for SharkPool's Layer Control extension
@@ -1251,6 +1272,9 @@ uniform mat4 u_model;
 #ifdef BONE_COUNT
 uniform mat4 u_bones[BONE_COUNT];
 #endif
+#ifdef POINT_SIZE
+uniform float u_point_size;
+#endif
 uniform vec2 u_uvOffset;
 uniform vec3 u_fog_position;
 
@@ -1348,6 +1372,9 @@ void main() {
 #ifdef FOG_POS
   v_viewpos -= u_fog_position;
 #endif
+#ifdef POINT_SIZE
+  gl_PointSize = u_point_size;
+#endif
 }
 `;
   let fshSrc = `
@@ -1435,6 +1462,19 @@ void main() {
       console.log(gl.getShaderInfoLog(vsh));
       console.log(gl.getShaderInfoLog(fsh));
       console.log(gl.getProgramInfoLog(program));
+      console.log(flags);
+      console.log(
+        (defines + vshSrc)
+          .split("\n")
+          .map((m, i) => (i + 1 + "").padStart(3) + ": " + m)
+          .join("\n")
+      );
+      console.log(
+        (defines + fshSrc)
+          .split("\n")
+          .map((m, i) => (i + 1 + "").padStart(3) + ": " + m)
+          .join("\n")
+      );
     }
     gl.deleteShader(vsh);
     gl.deleteShader(fsh);
@@ -1485,7 +1525,7 @@ void main() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    // eslint-disable-next-line no-restricted-syntax
+    // eslint-disable-next-line extension/check-can-fetch
     const image = new Image();
     image.src =
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAABg2lDQ1BJQ0MgcHJvZmlsZQAAKJF9kT1Iw1AUhU9TpUUqDnYQcchQneyiIo61FYpQIdQKrTqYvPQPmjQkKS6OgmvBwZ/FqoOLs64OroIg+APi7OCk6CIl3pcUWsT44PI+znvncN99gNCqMc3qSwCabpvZdFLMF1bF0CsEhAGqmMwsY16SMvBdX/cI8P0uzrP87/25BtWixYCASJxghmkTbxDPbtoG533iKKvIKvE58aRJDRI/cl3x+I1z2WWBZ0bNXDZFHCUWyz2s9DCrmBrxDHFM1XTKF/Ieq5y3OGu1Buv0yV8YKeory1ynGkMai1iCBBEKGqiiBhtx2nVSLGTpPOnjH3X9ErkUclXByLGAOjTIrh/8D37P1ipNT3lJkSTQ/+I4H+NAaBdoNx3n+9hx2idA8Bm40rv+eguY+yS92dViR8DQNnBx3dWUPeByBxh5MmRTdqUglVAqAe9n9E0FYPgWGFjz5tY5x+kDkKNZZW6Ag0NgokzZ6z7vDvfO7d87nfn9ACRZcoedT/mXAAAAGFBMVEVtbW11dXVtbf+EhIT/bW2goKBt/21t//8Qh6V7AAAACXBIWXMAABhMAAAYdAGfqEAgAAAAB3RJTUUH6AIIAA4YBFj9GAAAABl0RVh0Q29tbWVudABDcmVhdGVkIHdpdGggR0lNUFeBDhcAAABjSURBVAjXPctBDkAwFIThqdey91ygnIAoa9EzcIBGLyDS69MW/26+ZIAvZYwhZkbpNy/saKGOyUjmFeQ2J5Z+SUJNFi+TfK+/uKJCtENbhT2gYO7UNT+ie03nfoLqV4os4X/dFf0TKILDS0AAAAAASUVORK5CYII=";
@@ -1689,6 +1729,110 @@ void main() {
     }
     return chunkedArray;
   }
+  function initGlContext(options = {}) {
+    lastContextOptions = options;
+    canvas = document.createElement("canvas");
+    canvas.id = "simple3d-canvas";
+    gl = canvas.getContext("webgl2", options);
+    if (!gl)
+      alert(
+        "Simple 3D extension failed to get WebGL2 context. If it worked before, try restarting your browser or rebooting your device. If not, your GPU might not support WebGL2"
+      );
+    ext_af =
+      gl.getExtension("EXT_texture_filter_anisotropic") ||
+      gl.getExtension("MOZ_EXT_texture_filter_anisotropic") ||
+      gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
+    ext_smi = gl.getExtension("OES_shader_multisample_interpolation");
+    ext_md = gl.getExtension("WEBGL_multi_draw") || new MultiDrawPolyfill(gl);
+    gl.enable(gl.DEPTH_TEST);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    texture = getDefaultTexture();
+  }
+  function disposeGlContext() {
+    gl.deleteTexture(texture);
+    canvas = null;
+    gl = null;
+  }
+
+  class MultiDrawPolyfill {
+    constructor(gl) {
+      this.gl = gl;
+    }
+    multiDrawArraysWEBGL(
+      mode,
+      firstsList,
+      firstsOffset,
+      countsList,
+      countsOffset,
+      drawcount
+    ) {
+      for (let i = 0; i < drawcount; i++) {
+        this.gl.drawArrays(
+          mode,
+          firstsList[i + firstsOffset],
+          countsList[i + countsOffset]
+        );
+      }
+    }
+    multiDrawElementsWEBGL(
+      mode,
+      countsList,
+      countsOffset,
+      type,
+      offsetsList,
+      offsetsOffset,
+      drawcount
+    ) {
+      for (let i = 0; i < drawcount; i++) {
+        this.gl.drawElements(
+          mode,
+          countsList[i + countsOffset],
+          type,
+          offsetsList[i + offsetsOffset]
+        );
+      }
+    }
+    multiDrawArraysInstancedWEBGL(
+      mode,
+      firstsList,
+      firstsOffset,
+      countsList,
+      countsOffset,
+      instanceCountsList,
+      instanceCountsOffset,
+      drawcount
+    ) {
+      for (let i = 0; i < drawcount; i++) {
+        this.gl.drawArraysInstanced(
+          mode,
+          firstsList[i + firstsOffset],
+          countsList[i + countsOffset],
+          instanceCountsList[i + instanceCountsOffset]
+        );
+      }
+    }
+    multiDrawElementsInstancedWEBGL(
+      mode,
+      countsList,
+      countsOffset,
+      type,
+      offsetsList,
+      offsetsOffset,
+      instanceCountsList,
+      instanceCountsOffset,
+      drawcount
+    ) {
+      for (let i = 0; i < drawcount; i++) {
+        this.gl.drawElementsInstanced(
+          mode,
+          countsList[i + countsOffset],
+          type,
+          offsetsList[i + offsetsOffset],
+          instanceCountsList[i + instanceCountsOffset]
+        );
+      }
+    }
+  }
 
   if (!Scratch.extensions.unsandboxed)
     throw new Error("Simple 3D extension must be run unsandboxed");
@@ -1701,20 +1845,15 @@ void main() {
   const runtime = vm.runtime;
 
   const extensionId = "xeltallivSimple3D";
+  let lastContextOptions = {};
   let canvasDirty = true;
-  let canvas = document.createElement("canvas");
-  let gl = canvas.getContext("webgl2");
-  if (!gl)
-    alert(
-      "Simple 3D extension failed to get WebGL2 context. If it worked before, try restarting your browser or rebooting your device. If not, your GPU might not support WebGL2"
-    );
-  const ext_af =
-    gl.getExtension("EXT_texture_filter_anisotropic") ||
-    gl.getExtension("MOZ_EXT_texture_filter_anisotropic") ||
-    gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
-  const ext_smi = gl.getExtension("OES_shader_multisample_interpolation");
-  gl.enable(gl.DEPTH_TEST);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  let canvas;
+  let gl;
+  let ext_af;
+  let ext_smi;
+  let ext_md;
+  let texture;
+  initGlContext();
   // prettier-ignore
   const Blendings = {
     "overwrite color (fastest for opaque)": [false],
@@ -1761,7 +1900,6 @@ void main() {
     "depth": gl.DEPTH_BUFFER_BIT,
     "color and depth": gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT,
   };
-  const texture = getDefaultTexture();
   const meshes = new Map();
   const programs = new ProgramManager();
   const modelDecoder = new ModelDecoder();
@@ -1792,8 +1930,37 @@ void main() {
   let currentCulling;
   let currentCullingProps;
   let lastTextMeasurement;
+  let canvasNativeSize;
+  let canvasResolution;
+  let canvasUseNearest;
 
-  function resetEverything() {
+  // Simple3D is designed with the assumption that the modified transforms
+  // are never modified in-place and are always created as new arrays
+
+  function resetEverything(options = {}) {
+    for (const mesh of meshes.values()) {
+      mesh.destroy();
+    }
+    meshes.clear();
+    programs.clear();
+    modelDecoder.clear();
+    if (JSON.stringify(lastContextOptions) !== JSON.stringify(options)) {
+      console.log(
+        "Simple3D: Recreating canvas with different options.\nOld:",
+        lastContextOptions,
+        "New:",
+        options
+      );
+      disposeGlContext();
+      initGlContext(options);
+    }
+    canvasNativeSize = null;
+    canvasResolution = null;
+    canvasUseNearest = true;
+    if (skinId !== null) {
+      renderer._allSkins[skinId].updateNativeSize();
+      renderer._allSkins[skinId].resizeCanvas();
+    }
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     canvasRenderTarget.reset();
@@ -1821,12 +1988,6 @@ void main() {
     currentCulling = 0;
     currentCullingProps = [null, null];
     lastTextMeasurement = null;
-    for (const mesh of meshes.values()) {
-      mesh.destroy();
-    }
-    meshes.clear();
-    programs.clear();
-    modelDecoder.clear();
     canvasDirty = true;
     renderer.dirty = true;
     runtime.requestRedraw();
@@ -1843,7 +2004,7 @@ void main() {
       def: function () {
         // Exempted from Scratch.openWindow as initiated by user gesture.
         // docsURI won't ask for permission so it doesn't make sense for this to either.
-        // eslint-disable-next-line no-restricted-syntax
+        // eslint-disable-next-line extension/use-scratch-open-window
         window.open("https://xeltalliv.github.io/simple3d-extension/");
       },
     },
@@ -1859,7 +2020,7 @@ void main() {
         );
         // Exempted from Scratch.openWindow as it is in response to a user gesture and it does not
         // bring in third-party websites at all.
-        // eslint-disable-next-line no-restricted-syntax
+        // eslint-disable-next-line extension/use-scratch-open-window
         window.open(url.href);
       },
     },
@@ -2100,10 +2261,6 @@ void main() {
           type: ArgumentType.STRING,
           menu: "lists",
         },
-        Z: {
-          type: ArgumentType.STRING,
-          menu: "lists",
-        },
       },
       def: function ({ NAME, X, Y }, { target }) {
         const mesh = meshes.get(Cast.toString(NAME));
@@ -2261,7 +2418,7 @@ void main() {
         textureObj.main.failedToLoad = false;
         mesh.update();
         const onData = function (data) {
-          if (data == null || mesh.destroyed) {
+          if (data == null || mesh.destroyed || textureObj.destroyed) {
             textureObj.main.loading = false;
             textureObj.main.failedToLoad = true;
             return;
@@ -2276,8 +2433,10 @@ void main() {
         };
         if (imageSourceSync) {
           onData(imageSourceSync);
-        } else {
+        } else if (imageSource) {
           imageSource.then(onData);
+        } else {
+          onData(null);
         }
       },
     },
@@ -2359,7 +2518,7 @@ void main() {
         textureObj[lookup[SIDE]].failedToLoad = false;
         mesh.update();
         const onData = function (data) {
-          if (data == null || mesh.destroyed) {
+          if (data == null || mesh.destroyed || textureObj.destroyed) {
             textureObj[lookup[SIDE]].loading = false;
             textureObj[lookup[SIDE]].failedToLoad = true;
             return;
@@ -2374,8 +2533,10 @@ void main() {
         };
         if (imageSourceSync) {
           onData(imageSourceSync);
-        } else {
+        } else if (imageSource) {
           imageSource.then(onData);
+        } else {
+          onData(null);
         }
       },
     },
@@ -2471,6 +2632,10 @@ void main() {
         uploadBuffer(mesh, "boneIndices", valueI, COUNT, 0);
         if (COUNT > 1) {
           uploadBuffer(mesh, "boneWeights", valueW, COUNT, 0);
+        } else if (mesh.myBuffers.boneWeights) {
+          mesh.myBuffers.boneWeights.destroy();
+          delete mesh.myBuffers.boneWeights;
+          mesh.update();
         }
       },
     },
@@ -2494,13 +2659,14 @@ void main() {
       },
       def: function ({ NAME, TRANSFORMS, MATRIXES }, { target }) {
         const mesh = meshes.get(Cast.toString(NAME));
-        const myData = mesh.myData;
         const list = target.lookupVariableByNameAndType(
           Cast.toString(MATRIXES),
           "list"
         );
         if (!mesh || !list) return;
+        if (list.value.length % 16 !== 0) return;
         const value = list.value.map(Cast.toNumber);
+        const myData = mesh.myData;
 
         if (TRANSFORMS == "original") {
           myData.bonesOrig = chunkArray(value, 16).map(m4.inverse);
@@ -2733,7 +2899,7 @@ void main() {
             list.value.slice(),
             transforms.import
           );
-          if (!output) return;
+          if (!output || mesh.destroyed) return;
           if (output.xyz) {
             const value = new Float32Array(output.xyz);
             uploadBuffer(mesh, "position", value, 3, 0);
@@ -2770,6 +2936,28 @@ void main() {
         if (!hasOwn(Primitives, primitivesName)) return;
         mesh.myData.primitives = Primitives[primitivesName];
         mesh.myData.primitivesName = primitivesName;
+        mesh.myData.primitivesSize = mesh.myData.primitivesSize || 1;
+        mesh.update();
+      },
+    },
+    {
+      opcode: "setMeshPrimitiveSize",
+      blockType: BlockType.COMMAND,
+      text: "set [NAME] primitive size [SIZE]",
+      arguments: {
+        NAME: {
+          type: ArgumentType.STRING,
+          defaultValue: "my mesh",
+        },
+        SIZE: {
+          type: ArgumentType.STRING,
+          defaultValue: 1,
+        },
+      },
+      def: function ({ NAME, SIZE }, { target }) {
+        const mesh = meshes.get(Cast.toString(NAME));
+        if (!mesh) return;
+        mesh.myData.primitivesSize = Math.max(1, Cast.toNumber(SIZE));
         mesh.update();
       },
     },
@@ -2947,6 +3135,40 @@ void main() {
       },
     },
     {
+      opcode: "setMeshDrawRanges",
+      blockType: BlockType.COMMAND,
+      text: "set [NAME] vertex draw ranges from [STARTS] to [ENDS]",
+      arguments: {
+        NAME: {
+          type: ArgumentType.STRING,
+          defaultValue: "my mesh",
+        },
+        STARTS: {
+          type: ArgumentType.STRING,
+          menu: "lists",
+        },
+        ENDS: {
+          type: ArgumentType.STRING,
+          menu: "lists",
+        },
+      },
+      def: function ({ NAME, STARTS, ENDS }, { target }) {
+        const mesh = meshes.get(Cast.toString(NAME));
+        const startsList = target.lookupVariableByNameAndType(STARTS, "list");
+        const endsList = target.lookupVariableByNameAndType(ENDS, "list");
+        if (!startsList || !endsList || !mesh) return;
+        const starts = startsList.value.map(
+          (x) => Math.max(1, Math.floor(Cast.toNumber(x))) - 1
+        );
+        const ends = endsList.value.map((x) =>
+          Math.max(0, Math.floor(Cast.toNumber(x)))
+        );
+        const lengths = ends.map((x, i) => Math.max(0, ends[i] - starts[i]));
+        mesh.myData.drawRanges = [starts, lengths];
+        mesh.update();
+      },
+    },
+    {
       opcode: "setMeshInstanceLimit",
       blockType: BlockType.COMMAND,
       text: "set [NAME] instance draw limit [END]",
@@ -3046,6 +3268,7 @@ void main() {
         if (mesh.data.makeOpaque) flags.push("MAKE_OPAQUE");
         if (mesh.data.billboarding) flags.push("BILLBOARD");
         if (mesh.data.uvOffset) flags.push("UV_OFFSET");
+        if (mesh.data.primitives === gl.POINTS) flags.push("POINT_SIZE");
         if (mesh.buffers.instanceTransforms) {
           flags.push("INSTANCING");
           if (mesh.buffers.instanceTransforms.size <= 3)
@@ -3106,7 +3329,7 @@ void main() {
             0
           );
         }
-        if (mesh.buffers.boneIndices) {
+        if (mesh.buffers.boneIndices && program.aloc.a_index !== undefined) {
           gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.boneIndices.buffer);
           gl.enableVertexAttribArray(program.aloc.a_index);
           gl.vertexAttribPointer(
@@ -3118,7 +3341,7 @@ void main() {
             0
           );
         }
-        if (mesh.buffers.boneWeights) {
+        if (mesh.buffers.boneWeights && program.aloc.a_weight !== undefined) {
           gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.boneWeights.buffer);
           gl.enableVertexAttribArray(program.aloc.a_weight);
           gl.vertexAttribPointer(
@@ -3270,6 +3493,16 @@ void main() {
         if (mesh.data.alphaTest > 0) {
           gl.uniform1f(program.uloc.u_alpha_threshold, mesh.data.alphaTest);
         }
+        if (
+          mesh.data.primitives === gl.LINES ||
+          mesh.data.primitives === gl.LINE_STRIP ||
+          mesh.data.primitives === gl.LINE_LOOP
+        ) {
+          gl.lineWidth(mesh.data.primitivesSize);
+        }
+        if (mesh.data.primitives === gl.POINTS) {
+          gl.uniform1f(program.uloc.u_point_size, mesh.data.primitivesSize);
+        }
 
         if (mesh.data.bonesDiff) {
           gl.uniformMatrix4fv(program.uloc.u_bones, false, mesh.data.bonesDiff);
@@ -3290,71 +3523,168 @@ void main() {
           transforms.modelToWorld
         );
 
-        let start = 0;
-        let amount = mesh.buffers.indices
-          ? mesh.buffers.indices.length
-          : length;
-        if (mesh.data.drawRange) {
-          const size = mesh.buffers.indices
-            ? mesh.buffers.indices.bytesPerEl
-            : 1;
-          start = mesh.data.drawRange[0] * size;
-          const end = Math.min(
-            mesh.data.drawRange[0] + mesh.data.drawRange[1],
-            amount
-          );
-          amount = end - mesh.data.drawRange[0];
-        }
-        if (mesh.buffers.instanceTransforms) {
-          let instanceCount = mesh.buffers.instanceTransforms.length;
-          if (
-            mesh.data.maxInstances &&
-            mesh.data.maxInstances < instanceCount
-          ) {
-            instanceCount = mesh.data.maxInstances;
+        if (
+          mesh.data.drawRanges &&
+          mesh.data.drawRanges[0].length == mesh.data.drawRanges[1].length
+        ) {
+          const multiDrawCount = mesh.data.drawRanges[0].length;
+          let starts = [];
+          let amounts = [];
+          for (let i = 0; i < multiDrawCount; i++) {
+            const drStart = mesh.data.drawRanges[0][i];
+            const drAmount = mesh.data.drawRanges[1][i];
+            const amountMax = mesh.buffers.indices
+              ? mesh.buffers.indices.length
+              : length;
+            const size = mesh.buffers.indices
+              ? mesh.buffers.indices.bytesPerEl
+              : 1;
+            const start = drStart * size;
+            const end = Math.min(drStart + drAmount, amountMax);
+            const amount = end - drStart;
+            starts.push(start);
+            amounts.push(amount);
           }
-          if (mesh.buffers.indices) {
-            const indexTypes = [
-              null,
-              gl.UNSIGNED_BYTE,
-              gl.UNSIGNED_SHORT,
-              null,
-              gl.UNSIGNED_INT,
-            ];
-            gl.drawElementsInstanced(
-              mesh.data.primitives ?? gl.TRIANGLES,
-              amount,
-              indexTypes[mesh.buffers.indices.bytesPerEl],
-              start,
-              instanceCount
-            );
+          if (mesh.buffers.instanceTransforms) {
+            let instanceCount = mesh.buffers.instanceTransforms.length;
+            if (
+              mesh.data.maxInstances &&
+              instanceCount > mesh.data.maxInstances
+            ) {
+              instanceCount = mesh.data.maxInstances;
+            }
+            if (mesh.buffers.indices) {
+              const indexTypes = [
+                null,
+                gl.UNSIGNED_BYTE,
+                gl.UNSIGNED_SHORT,
+                null,
+                gl.UNSIGNED_INT,
+              ];
+              ext_md.multiDrawElementsInstancedWEBGL(
+                mesh.data.primitives ?? gl.TRIANGLES,
+                amounts,
+                0,
+                indexTypes[mesh.buffers.indices.bytesPerEl],
+                starts,
+                0,
+                new Float32Array(multiDrawCount).fill(instanceCount),
+                0,
+                multiDrawCount
+              );
+            } else {
+              ext_md.multiDrawArraysInstancedWEBGL(
+                mesh.data.primitives ?? gl.TRIANGLES,
+                starts,
+                0,
+                amounts,
+                0,
+                new Float32Array(multiDrawCount).fill(instanceCount),
+                0,
+                multiDrawCount
+              );
+            }
           } else {
-            gl.drawArraysInstanced(
-              mesh.data.primitives ?? gl.TRIANGLES,
-              start,
-              amount,
-              instanceCount
-            );
+            if (mesh.buffers.indices) {
+              const indexTypes = [
+                null,
+                gl.UNSIGNED_BYTE,
+                gl.UNSIGNED_SHORT,
+                null,
+                gl.UNSIGNED_INT,
+              ];
+              ext_md.multiDrawElementsWEBGL(
+                mesh.data.primitives ?? gl.TRIANGLES,
+                amounts,
+                0,
+                indexTypes[mesh.buffers.indices.bytesPerEl],
+                starts,
+                0,
+                multiDrawCount
+              );
+            } else {
+              ext_md.multiDrawArraysWEBGL(
+                mesh.data.primitives ?? gl.TRIANGLES,
+                starts,
+                0,
+                amounts,
+                0,
+                multiDrawCount
+              );
+            }
           }
         } else {
-          if (mesh.buffers.indices) {
-            const indexTypes = [
-              null,
-              gl.UNSIGNED_BYTE,
-              gl.UNSIGNED_SHORT,
-              null,
-              gl.UNSIGNED_INT,
-            ];
-            gl.drawElements(
-              mesh.data.primitives ?? gl.TRIANGLES,
-              amount,
-              indexTypes[mesh.buffers.indices.bytesPerEl],
-              start
+          let start = 0;
+          let amount = mesh.buffers.indices
+            ? mesh.buffers.indices.length
+            : length;
+          if (mesh.data.drawRange) {
+            const size = mesh.buffers.indices
+              ? mesh.buffers.indices.bytesPerEl
+              : 1;
+            start = mesh.data.drawRange[0] * size;
+            const end = Math.min(
+              mesh.data.drawRange[0] + mesh.data.drawRange[1],
+              amount
             );
+            amount = end - mesh.data.drawRange[0];
+          }
+          if (mesh.buffers.instanceTransforms) {
+            let instanceCount = mesh.buffers.instanceTransforms.length;
+            if (
+              mesh.data.maxInstances &&
+              instanceCount > mesh.data.maxInstances
+            ) {
+              instanceCount = mesh.data.maxInstances;
+            }
+            if (mesh.buffers.indices) {
+              const indexTypes = [
+                null,
+                gl.UNSIGNED_BYTE,
+                gl.UNSIGNED_SHORT,
+                null,
+                gl.UNSIGNED_INT,
+              ];
+              gl.drawElementsInstanced(
+                mesh.data.primitives ?? gl.TRIANGLES,
+                amount,
+                indexTypes[mesh.buffers.indices.bytesPerEl],
+                start,
+                instanceCount
+              );
+            } else {
+              gl.drawArraysInstanced(
+                mesh.data.primitives ?? gl.TRIANGLES,
+                start,
+                amount,
+                instanceCount
+              );
+            }
           } else {
-            gl.drawArrays(mesh.data.primitives ?? gl.TRIANGLES, start, amount);
+            if (mesh.buffers.indices) {
+              const indexTypes = [
+                null,
+                gl.UNSIGNED_BYTE,
+                gl.UNSIGNED_SHORT,
+                null,
+                gl.UNSIGNED_INT,
+              ];
+              gl.drawElements(
+                mesh.data.primitives ?? gl.TRIANGLES,
+                amount,
+                indexTypes[mesh.buffers.indices.bytesPerEl],
+                start
+              );
+            } else {
+              gl.drawArrays(
+                mesh.data.primitives ?? gl.TRIANGLES,
+                start,
+                amount
+              );
+            }
           }
         }
+
         if (currentRenderTarget === canvasRenderTarget) {
           canvasDirty = true; // Telling extension to update texture
           renderer.dirty = true; // Telling renderer to redraw the screen
@@ -3367,10 +3697,10 @@ void main() {
         if (mesh.buffers.texCoords) {
           gl.disableVertexAttribArray(program.aloc.a_uv);
         }
-        if (mesh.buffers.boneIndices) {
+        if (mesh.buffers.boneIndices && program.aloc.a_index !== undefined) {
           gl.disableVertexAttribArray(program.aloc.a_index);
         }
-        if (mesh.buffers.boneWeights) {
+        if (mesh.buffers.boneWeights && program.aloc.a_weight !== undefined) {
           gl.disableVertexAttribArray(program.aloc.a_weight);
         }
         if (mesh.buffers.instanceTransforms) {
@@ -3421,7 +3751,7 @@ void main() {
                 resolve(null);
                 return;
               }
-              // eslint-disable-next-line no-restricted-syntax
+              // eslint-disable-next-line extension/check-can-fetch
               const img = new Image();
               if (
                 new URL(TEXURL, window.location.href).origin !==
@@ -3466,9 +3796,12 @@ void main() {
             return;
           }
           const costumeIndex = target.getCostumeIndexByName(NAME);
-          if (costumeIndex == -1) return;
+          if (costumeIndex == -1) {
+            resolve(null);
+            return;
+          }
           const costume = target.sprite.costumes[costumeIndex];
-          // eslint-disable-next-line no-restricted-syntax
+          // eslint-disable-next-line extension/check-can-fetch
           const img = new Image();
           img.src = costume.asset.encodeDataURI();
           img.onload = function () {
@@ -3659,13 +3992,15 @@ void main() {
             resolve(null);
             return;
           }
-          const values = list.value
-            .slice(pos, pos + lengthRequired)
-            .map(Cast.toNumber);
+          const data = new Uint8Array(lengthRequired);
+          const values = list.value;
+          for (let i = 0; i < lengthRequired; i++) {
+            data[i] = values[pos + i];
+          }
           imageSourceSync = {
             width: width,
             height: height,
-            data: new Uint8Array(values),
+            data: data,
           };
           resolve(imageSourceSync);
         });
@@ -3713,6 +4048,50 @@ void main() {
       },
     },
     {
+      opcode: "textureFromLMSVideo",
+      blockType: BlockType.REPORTER,
+      text: "texture from video [NAME]",
+      arguments: {
+        NAME: {
+          type: ArgumentType.STRING,
+          defaultValue: "my video",
+        },
+      },
+      def: function ({ NAME }, { target }) {
+        let retStatus = "[texture data]";
+        imageSourceSync = null;
+        imageSource = new Promise((resolve, reject) => {
+          if (!runtime.ext_lmsVideo) {
+            retStatus = "video extension not detected";
+            resolve(null);
+            return;
+          }
+          if (!hasOwn(runtime.ext_lmsVideo.videos, NAME)) {
+            retStatus = "video not found";
+            resolve(null);
+            return;
+          }
+          const video = runtime.ext_lmsVideo.videos[NAME].videoElement;
+          const videoReady =
+            video.readyState >= video.HAVE_CURRENT_DATA &&
+            video.videoWidth > 0 &&
+            video.videoHeight > 0;
+          if (!videoReady) {
+            retStatus = "video is not ready";
+            resolve(null);
+            return;
+          }
+          imageSourceSync = {
+            width: video.videoWidth,
+            height: video.videoHeight,
+            data: video,
+          };
+          resolve(imageSourceSync);
+        });
+        return retStatus;
+      },
+    },
+    {
       blockType: BlockType.LABEL,
       text: "Text measurement",
     },
@@ -3721,10 +4100,6 @@ void main() {
       blockType: BlockType.COMMAND,
       text: "measure text [TEXT] font [FONT]",
       arguments: {
-        PROP: {
-          type: ArgumentType.STRING,
-          defaultValue: "up",
-        },
         TEXT: {
           type: ArgumentType.STRING,
           defaultValue: "Hello World!",
@@ -3734,8 +4109,7 @@ void main() {
           defaultValue: "italic bold 32px sans-serif",
         },
       },
-      def: function ({ PROP, TEXT, FONT }) {
-        PROP = Cast.toString(PROP);
+      def: function ({ TEXT, FONT }) {
         TEXT = Cast.toString(TEXT);
         FONT = Cast.toString(FONT);
         const canv = document.createElement("canvas");
@@ -3990,6 +4364,56 @@ void main() {
       },
     },
     {
+      opcode: "matSkew",
+      blockType: BlockType.COMMAND,
+      text: "skew [AXIS1] by [FACTOR] [AXIS2]",
+      arguments: {
+        AXIS1: {
+          type: ArgumentType.STRING,
+          menu: "axis",
+        },
+        AXIS2: {
+          type: ArgumentType.STRING,
+          menu: "axis",
+        },
+        FACTOR: {
+          type: ArgumentType.NUMBER,
+          defaultValue: 1,
+        },
+      },
+      def: function ({ AXIS1, AXIS2, FACTOR }) {
+        let index = 0;
+        switch (AXIS1) {
+          case "X":
+            index += 0;
+            break;
+          case "Y":
+            index += 1;
+            break;
+          case "Z":
+            index += 2;
+            break;
+          default:
+            return;
+        }
+        switch (AXIS2) {
+          case "X":
+            index += 0;
+            break;
+          case "Y":
+            index += 4;
+            break;
+          case "Z":
+            index += 8;
+            break;
+          default:
+            return;
+        }
+        transforms[selectedTransform] = transforms[selectedTransform].slice();
+        transforms[selectedTransform][index] += Cast.toNumber(FACTOR);
+      },
+    },
+    {
       opcode: "matWrapper",
       blockType: BlockType.CONDITIONAL,
       text: "wrapper",
@@ -4205,7 +4629,7 @@ void main() {
         let from = lookup[FROM];
         let to = lookup[TO];
         if (!from || !to) return;
-        const vec = [Cast.toNumber(X), Cast.toNumber(Y), Cast.toNumber(Z), 1];
+        const vec = [Cast.toNumber(X), Cast.toNumber(Y), Cast.toNumber(Z), 0];
         if (from == to) {
           transformed = vec;
           return;
@@ -4219,10 +4643,6 @@ void main() {
         for (let i = from + 1; i < to; i++) {
           totalMat = m4.multiply(lookup2[i], totalMat);
         }
-        if (from + 1 == to) {
-          totalMat = totalMat.slice();
-        }
-        totalMat[12] = totalMat[13] = totalMat[14] = 0;
         if (swapped) totalMat = m4.inverse(totalMat);
         transformed = m4.multiplyVec(totalMat, vec);
       },
@@ -4251,7 +4671,7 @@ void main() {
     {
       opcode: "renderToStage",
       blockType: BlockType.COMMAND,
-      text: "render to stage",
+      text: "render to canvas",
       def: function () {
         canvasRenderTarget.setAsRenderTarget();
       },
@@ -4413,10 +4833,10 @@ void main() {
         },
       },
       def: function ({ BOXTYPE, X1, Y1, X2, Y2 }) {
-        X1 = Cast.toNumber(X1);
-        Y1 = Cast.toNumber(Y1);
-        X2 = Cast.toNumber(X2);
-        Y2 = Cast.toNumber(Y2);
+        X1 = Math.round(Cast.toNumber(X1));
+        Y1 = Math.round(Cast.toNumber(Y1));
+        X2 = Math.round(Cast.toNumber(X2));
+        Y2 = Math.round(Cast.toNumber(Y2));
         const x = Math.min(X1, X2);
         const y = Math.min(Y1, Y2);
         const w = Math.max(X1, X2) - x;
@@ -4591,18 +5011,152 @@ void main() {
     },
     {
       blockType: BlockType.LABEL,
-      text: "Resolution changes",
+      text: "Resolution changes and presentation",
+    },
+    {
+      opcode: "whenStageResized",
+      blockType: BlockType.EVENT,
+      text: "when stage resolution changes",
+      isEdgeActivated: false,
+    },
+    {
+      opcode: "stageResolutionWidth",
+      blockType: BlockType.REPORTER,
+      text: "horizontal stage resolution",
+      def: function () {
+        return renderer.canvas.width;
+      },
+    },
+    {
+      opcode: "stageResolutionHeight",
+      blockType: BlockType.REPORTER,
+      text: "vertical stage resolution",
+      def: function () {
+        return renderer.canvas.height;
+      },
+    },
+    {
+      opcode: "stageSizeWidth",
+      blockType: BlockType.REPORTER,
+      text: "stage width",
+      def: function () {
+        return runtime.stageWidth;
+      },
+    },
+    {
+      opcode: "stageSizeHeight",
+      blockType: BlockType.REPORTER,
+      text: "stage height",
+      def: function () {
+        return runtime.stageHeight;
+      },
+    },
+    {
+      opcode: "getHqPen",
+      blockType: BlockType.BOOLEAN,
+      text: "high quality pen enabled?",
+      def: function () {
+        return renderer.useHighQualityRender;
+      },
+    },
+    {
+      opcode: "setCanvasSize",
+      blockType: BlockType.COMMAND,
+      text: "set canvas [SIZE] to X: [X] Y: [Y]",
+      arguments: {
+        SIZE: {
+          type: ArgumentType.STRING,
+          defaultValue: "resolution",
+          menu: "canvasSizeProperty",
+        },
+        X: {
+          type: ArgumentType.NUMBER,
+          defaultValue: 960,
+        },
+        Y: {
+          type: ArgumentType.NUMBER,
+          defaultValue: 720,
+        },
+      },
+      def: function ({ SIZE, X, Y }) {
+        if (SIZE === "size") {
+          canvasNativeSize = [
+            clamp(Cast.toNumber(X), 1, 4096),
+            clamp(Cast.toNumber(Y), 1, 4096),
+          ];
+          renderer._allSkins[skinId].updateNativeSize();
+          if (!canvasResolution) renderer._allSkins[skinId].resizeCanvas();
+          canvasDirty = true; // Telling extension to update texture
+          renderer.dirty = true; // Telling renderer to redraw the screen
+          runtime.requestRedraw(); // Telling sequencer to yield in loops
+        }
+        if (SIZE === "resolution") {
+          canvasResolution = [
+            clamp(Cast.toNumber(X), 1, 4096),
+            clamp(Cast.toNumber(Y), 1, 4096),
+          ];
+          renderer._allSkins[skinId].resizeCanvas();
+          canvasDirty = true; // Telling extension to update texture
+          renderer.dirty = true; // Telling renderer to redraw the screen
+          runtime.requestRedraw(); // Telling sequencer to yield in loops
+        }
+      },
+    },
+    {
+      opcode: "clearCanvasSize",
+      blockType: BlockType.COMMAND,
+      text: "clear canvas [SIZE]",
+      arguments: {
+        SIZE: {
+          type: ArgumentType.STRING,
+          defaultValue: "resolution",
+          menu: "canvasSizeProperty",
+        },
+      },
+      def: function ({ SIZE }) {
+        if (SIZE === "size") {
+          canvasNativeSize = null;
+          renderer._allSkins[skinId].updateNativeSize();
+          canvasDirty = true; // Telling extension to update texture
+          renderer.dirty = true; // Telling renderer to redraw the screen
+          runtime.requestRedraw(); // Telling sequencer to yield in loops
+        }
+        if (SIZE === "resolution") {
+          canvasResolution = null;
+          renderer._allSkins[skinId].resizeCanvas();
+          canvasDirty = true; // Telling extension to update texture
+          renderer.dirty = true; // Telling renderer to redraw the screen
+          runtime.requestRedraw(); // Telling sequencer to yield in loops
+        }
+      },
+    },
+    {
+      opcode: "canvasFilter",
+      blockType: BlockType.COMMAND,
+      text: "make scaled canvas look [FILTER]",
+      arguments: {
+        FILTER: {
+          type: ArgumentType.STRING,
+          menu: "textureFilter",
+        },
+      },
+      def: function ({ FILTER }) {
+        canvasUseNearest = FILTER !== "blurred";
+        canvasDirty = true; // Telling extension to update texture
+        renderer.dirty = true; // Telling renderer to redraw the screen
+        runtime.requestRedraw(); // Telling sequencer to yield in loops
+      },
     },
     {
       opcode: "whenCanvasResized",
       blockType: BlockType.EVENT,
-      text: "when resolution changes",
+      text: "when canvas resolution changes",
       isEdgeActivated: false,
     },
     {
       opcode: "canvasWidth",
       blockType: BlockType.REPORTER,
-      text: "stage width",
+      text: "canvas width",
       def: function () {
         return canvas.width;
       },
@@ -4610,9 +5164,65 @@ void main() {
     {
       opcode: "canvasHeight",
       blockType: BlockType.REPORTER,
-      text: "stage height",
+      text: "canvas height",
       def: function () {
         return canvas.height;
+      },
+    },
+    {
+      opcode: "displaySkin",
+      blockType: BlockType.COMMAND,
+      text: "display canvas on myself",
+      def: function (_, { target }) {
+        renderer._allDrawables[target.drawableID].skin =
+          renderer._allSkins[skinId];
+        canvasDirty = true; // Telling extension to update texture
+        renderer.dirty = true; // Telling renderer to redraw the screen
+        runtime.requestRedraw(); // Telling sequencer to yield in loops
+      },
+    },
+    {
+      opcode: "restoreSkin",
+      blockType: BlockType.COMMAND,
+      text: "restore my look",
+      def: function (_, { target }) {
+        target.updateAllDrawableProperties();
+        canvasDirty = true; // Telling extension to update texture
+        renderer.dirty = true; // Telling renderer to redraw the screen
+        runtime.requestRedraw(); // Telling sequencer to yield in loops
+      },
+    },
+    {
+      opcode: "setLayerVisibility",
+      blockType: BlockType.COMMAND,
+      text: "set Simple3D layer visibility to [STATE]",
+      arguments: {
+        STATE: {
+          type: ArgumentType.STRING,
+          defaultValue: "true",
+          menu: "visibility",
+        },
+      },
+      def: function ({ STATE }) {
+        renderer._allDrawables[drawableId].updateVisible(Cast.toBoolean(STATE));
+        canvasDirty = true; // Telling extension to update texture
+        renderer.dirty = true; // Telling renderer to redraw the screen
+        runtime.requestRedraw(); // Telling sequencer to yield in loops
+      },
+    },
+    {
+      opcode: "resetEverythingWithAntialias",
+      blockType: BlockType.COMMAND,
+      text: "reset everything with antialiasing [ANTIALIAS]",
+      arguments: {
+        ANTIALIAS: {
+          type: ArgumentType.STRING,
+          defaultValue: "true",
+          menu: "onOff",
+        },
+      },
+      def: function ({ ANTIALIAS }) {
+        resetEverything({ antialias: Cast.toBoolean(ANTIALIAS) });
       },
     },
   ];
@@ -4655,6 +5265,13 @@ void main() {
         items: [
           { text: "on", value: "true" },
           { text: "off", value: "false" },
+        ],
+      },
+      visibility: {
+        acceptReporters: true,
+        items: [
+          { text: "visible", value: "true" },
+          { text: "hidden", value: "false" },
         ],
       },
       meshProperties: {
@@ -4832,6 +5449,10 @@ void main() {
         acceptReporters: false,
         items: ["viewport box", "clipping box", "readback box"],
       },
+      canvasSizeProperty: {
+        acceptReporters: false,
+        items: ["size", "resolution"],
+      },
     },
   };
 
@@ -4840,6 +5461,9 @@ void main() {
       definitions.find(
         (b) => b.opcode == "matStartWithExternal"
       ).hideFromPalette = Object.keys(externalTransforms).length == 0;
+      definitions.find(
+        (b) => b.opcode == "textureFromLMSVideo"
+      ).hideFromPalette = !runtime.ext_lmsVideo;
       return extInfo;
     }
     dispose() {
@@ -4847,8 +5471,7 @@ void main() {
       removeSimple3DLayer();
       modelDecoder.destroy();
       runtime.removeListener("PROJECT_LOADED", resetEverything);
-      canvas = null;
-      gl = null;
+      disposeGlContext();
       const noop = () => {};
       for (let block of definitions) {
         if (block == "---") continue;
@@ -4940,10 +5563,23 @@ void main() {
   }
   gl.__proto__ = ogl; //*/
 
+  let warningShown = false;
   publicApi.i_will_not_ask_for_help_when_these_break = () => {
-    console.warn(
-      "WARNING: You are accessing Simple3D internals. Expect them to change frequently with no regard to backwards compatibility. WHEN your code breaks, do not expect help.\n\nProper stable APIs will be added later."
-    );
+    if (!warningShown) {
+      console.warn(
+        "WARNING: You are accessing Simple3D internals. Expect them to change frequently with no regard to backwards compatibility. WHEN your code breaks, do not expect help.\n\nProper stable APIs will be added later."
+      );
+      if (
+        runtime.extensionManager.isExtensionURLLoaded(
+          "https://extensions.turbowarp.org/Xeltalliv/simple3D.js"
+        )
+      ) {
+        alert(
+          "WARNING: You are accessing Simple3D internals. Expect them to change frequently with no regard to backwards compatibility. If you are making a project, please load Simple3D from a file or from text to prevent it from auto-updating. To do it, load correct version of Simple3D first, then open sb3 file."
+        );
+      }
+      warningShown = true;
+    }
     return {
       canvas,
       gl,

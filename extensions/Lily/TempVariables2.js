@@ -2,6 +2,7 @@
 // ID: lmsTempVars2
 // Description: Create disposable runtime or thread variables.
 // By: LilyMakesThings <https://scratch.mit.edu/users/LilyMakesThings/>
+// By: Mio <https://scratch.mit.edu/users/0znzw/>
 // License: MIT AND LGPL-3.0
 
 (function (Scratch) {
@@ -38,6 +39,7 @@
         name: Scratch.translate("Temporary Variables"),
         color1: "#FF791A",
         color2: "#E15D00",
+        externalCommunication: false,
         blocks: [
           label(Scratch.translate("Thread Variables"), false),
 
@@ -259,7 +261,7 @@
       if (!Object.prototype.hasOwnProperty.call(util.stackFrame, "index")) {
         util.stackFrame.index = 0;
       }
-      if (util.stackFrame.index < Number(args.NUM)) {
+      if (util.stackFrame.index < Scratch.Cast.toNumber(args.NUM)) {
         util.stackFrame.index++;
         vars[args.VAR] = util.stackFrame.index;
         return true;

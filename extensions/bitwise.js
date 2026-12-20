@@ -38,6 +38,7 @@
         docsURI: "https://extensions.turbowarp.org/bitwise",
         menuIconURI: icon,
 
+        externalCommunication: false,
         blocks: [
           {
             opcode: "isNumberBits",
@@ -80,6 +81,7 @@
             },
           },
           "---",
+          /* eslint-disable extension/should-translate */
           {
             opcode: "bitwiseRightShift",
             blockType: Scratch.BlockType.REPORTER,
@@ -155,6 +157,7 @@
               },
             },
           },
+          /* eslint-enable extension/should-translate */
           "---",
           {
             opcode: "bitwiseAnd",

@@ -14,6 +14,7 @@
         color1: "#ff976c",
         color2: "#cc7956",
         color3: "#e58861",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "line_section",
@@ -97,6 +98,7 @@
           {
             opcode: "vertical",
             blockType: Scratch.BlockType.BOOLEAN,
+            // eslint-disable-next-line extension/should-translate
             text: "[a] ⊥ [b]",
             arguments: {
               a: {

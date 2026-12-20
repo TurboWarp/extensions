@@ -1,6 +1,8 @@
 // Name: Stretch
 // ID: stretch
 // Description: Stretch sprites horizontally or vertically.
+// By: GarboMuffin
+// By: TheStarWorld
 // License: MIT AND MPL-2.0
 
 (function (Scratch) {
@@ -57,6 +59,7 @@
         color1: "#4287f5",
         color2: "#2b62ba",
         color3: "#204785",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "setStretch",
