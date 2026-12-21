@@ -160,7 +160,10 @@
       return null;
     }
 
-    if (/["\\]/.test(href) || [...href].some((c) => c.charCodeAt(0) <= 0x1f || c.charCodeAt(0) === 0x7f)) {
+    if (
+      /["\\]/.test(href) ||
+      [...href].some((c) => c.charCodeAt(0) <= 0x1f || c.charCodeAt(0) === 0x7f)
+    ) {
       return null;
     }
 
@@ -341,7 +344,10 @@
         element.setAttribute("max", max);
         element.setAttribute("min", min);
         if (defaultValue) {
-          element.value = Math.max(min, Math.min(max, Cast.toNumber(defaultValue)));
+          element.value = Math.max(
+            min,
+            Math.min(max, Cast.toNumber(defaultValue))
+          );
         } else {
           element.value = Math.max(min, Math.min(max, 0));
         }
@@ -474,11 +480,9 @@
         )
       );
       defaultElements.push(
-        createInput(
-          Scratch.translate("default-input"),
-          "text",
-          { defaultValue: Scratch.translate("...type your name") }
-        )
+        createInput(Scratch.translate("default-input"), "text", {
+          defaultValue: Scratch.translate("...type your name"),
+        })
       );
 
       const buttonRow = createButtonRow(translatedInputs.btnRow);
@@ -507,8 +511,10 @@
     };
 
     if (!optEmptyElements) {
-      elementStorage.labels[Scratch.translate("default-label")] = defaultElements[0];
-      elementStorage.inputs[Scratch.translate("default-input")] = defaultElements[1];
+      elementStorage.labels[Scratch.translate("default-label")] =
+        defaultElements[0];
+      elementStorage.inputs[Scratch.translate("default-input")] =
+        defaultElements[1];
       elementStorage.buttons[translatedInputs.button] = submitBtn;
       elementStorage.buttons[Scratch.translate("cancel-button")] = cancelBtn;
       elementStorage.buttonRows[translatedInputs.btnRow] = defaultElements[2];
@@ -604,7 +610,8 @@
       const isEscape = key === "escape";
 
       if (
-        isEscape || key == forcedKey ||
+        isEscape ||
+        key == forcedKey ||
         (forcedKey === "shiftenter" && key == "enter" && shiftPressed)
       ) {
         handleClose(undefined, isEscape);
@@ -716,9 +723,8 @@
     const boxInfo = elementStorage[type][id];
     if (!boxInfo || !boxInfo.DOMelement) return;
 
-    const element = type === "buttons"
-      ? boxInfo.DOMelement
-      : boxInfo.DOMelement.firstChild;
+    const element =
+      type === "buttons" ? boxInfo.DOMelement : boxInfo.DOMelement.firstChild;
     element.setAttribute(
       "style",
       compileStyles(id, type.slice(0, type.length - 1))
@@ -1433,14 +1439,14 @@
             acceptReporters: false,
             items: [
               { text: Scratch.translate("on"), value: "on" },
-              { text: Scratch.translate("off"), value: "off" }
+              { text: Scratch.translate("off"), value: "off" },
             ],
           },
           POSITION: {
             acceptReporters: false,
             items: [
               { text: Scratch.translate("x"), value: "x" },
-                { text: Scratch.translate("y"), value: "y" },
+              { text: Scratch.translate("y"), value: "y" },
             ],
           },
           POPUP_LOCATION: {
@@ -1489,13 +1495,19 @@
 
     genElementList(addPopup, addRow, addButton) {
       const list = [];
-      if (addPopup) list.push({ text: Scratch.translate("popup"), value: "popup" });
+      if (addPopup)
+        list.push({ text: Scratch.translate("popup"), value: "popup" });
       list.push(
         { text: Scratch.translate("label"), value: "label" },
         { text: Scratch.translate("input"), value: "input" }
       );
-      if (addRow) list.push({ text: Scratch.translate("button row"), value: "buttonRow" });
-      if (addButton) list.push({ text: Scratch.translate("button"), value: "button" });
+      if (addRow)
+        list.push({
+          text: Scratch.translate("button row"),
+          value: "buttonRow",
+        });
+      if (addButton)
+        list.push({ text: Scratch.translate("button"), value: "button" });
       return list;
     }
 
@@ -1906,7 +1918,7 @@
       if (isValidStyle === -1) return;
 
       if (!param.includes("color") && param !== "background") {
-        const UNITLESS =  /^-?(?:\d+\.?\d*|\.\d+)$/;
+        const UNITLESS = /^-?(?:\d+\.?\d*|\.\d+)$/;
         if (param === "width" || param === "height") {
           // allow users to input things like "auto" while still adding "px" to numbers
           value = UNITLESS.test(value) ? `${value}px` : value;
