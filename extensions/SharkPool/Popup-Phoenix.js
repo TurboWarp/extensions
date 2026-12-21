@@ -160,7 +160,10 @@
       return null;
     }
 
-    if (/["\\\u0000-\u001f\u007f]/.test(href)) return null;
+    if (/["\\]/.test(href) || [...href].some((c) => c.charCodeAt(0) <= 0x1f || c.charCodeAt(0) === 0x7f)) {
+      return null;
+    }
+
     const css = normalizeCSS("background", `url("${href}") ${rest}`.trim());
     return css ? { href, css } : null;
   };
