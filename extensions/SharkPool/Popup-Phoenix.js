@@ -2,20 +2,21 @@
 // ID: SPpopups
 // Description: Create custom Popups. Inspired by 'Better Input'.
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
-// Version V.1.0.12
+// Version V.1.0.2
 
 (function (Scratch) {
   "use strict";
-  if (!Scratch.extensions.unsandboxed)
+
+  if (!Scratch.extensions.unsandboxed) {
     throw new Error("Popup Phoenix must run unsandboxed!");
+  }
 
   const menuIconURI =
     "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4Ny41MzIiIGhlaWdodD0iODcuNTMyIiB2aWV3Qm94PSIwIDAgODcuNTMyIDg3LjUzMiI+PGcgc3Ryb2tlLXdpZHRoPSIwIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiPjxwYXRoIGQ9Ik0uMDAxIDQzLjc2N0MuMDAxIDE5LjU5NSAxOS41OTQuMDAxIDQzLjc2Ni4wMDFzNDMuNzY2IDE5LjU5NCA0My43NjYgNDMuNzY2LTE5LjU5NCA0My43NjYtNDMuNzY2IDQzLjc2NlMwIDY3LjkzOSAwIDQzLjc2NyIgZmlsbD0iIzgyMTliZiIvPjxwYXRoIGQ9Ik01LjE2NSA0My43NjdjMC0yMS4zMiAxNy4yODItMzguNjAyIDM4LjYwMi0zOC42MDJzMzguNjAyIDE3LjI4MiAzOC42MDIgMzguNjAyLTE3LjI4MiAzOC42MDItMzguNjAyIDM4LjYwMlM1LjE2NSA2NS4wODcgNS4xNjUgNDMuNzY3IiBmaWxsPSIjYTgxMmZmIi8+PHBhdGggZD0ibTQwLjM5NyA1OC4wODctMy44NS42MDctLjE4MSA0Ljg3LTMuMTYgMS44MjUtMS40NDQtNi4yMS00LjEzOS0yLjU1NiAxLjkwNC0zLjMzNCA0LjQ3NiAyLjAwOCA0LjQ3NS0xLjQ0MS0zLjM4NC00LjUyNi0yLjY4OSAyLjAwMS00LjkyNy0uODc0IDIuNDY1LTMuNTktOC40NjUgMi4yOTItMi41NTYtNC4wNDUgOC4wNi0xLjgyOC0xMC4wNjgtLjc2My0xLjg0Ni01LjQ1MSAxMC4yOTEgMS4yMjctMTAuMzYtMy45OC45Ny02Ljc3OCA5LjQ4MyA1LjkzNC04LjA3NS05Ljc0NSAzLjI5Ni01LjM1NiAxMi40MjYgMTQuODA4LS4zNzQgNy41OCA1LjMzOSAxLjAyMSA1LjM2NS0xMS4xOTggOC4wMDMgMS41ODQtLjI5IDQuMzk3LTIuODk5LTEuMDM1LS4yMzMgMy43MSAxLjgzNSAyLjU0MiA0Ljc1Ny0xLjEtLjE2Mi02LjY5NCA3LjAyMy03LjY2OCA1LjI5Ny03LjQwOCAzLjI3MiAzLjkzNS03LjgxMSAxMS4yNDcgOS4xNzUtNy4wNi4xODggNy40MzMtOS40MDEgNC4yNTEgMTAuMzUtMS41My0xLjYyMSA2LjAzLTEwLjEzMy4xNDkgOS4xMTUgMS41Ni0zLjkwNyA0Ljc0OC04LjktMi45MTYgMi4zNDggMy4zODctNC43MDMgMS41Mi0yLjI4LTIuMjIzLTMuNjc5IDQuOTU0IDQuMTQ3LjcwMiA1LjEwNy0yLjMgMS41NjUgMy44NC00LjMyMyAyLS45NzEgNi41MzgtMy41ODgtMS4xMzMuMDM5LTUuMDY1LTMuOTM3LS42MzMuNDMgMi43MDMgNC4zIDYuNTI4LTIuODMyIDMuMzQtMi45NzMtMy4wMjMuNzUgNS4zNy0zLjE5NyAyLjg5NC0yLjk0LTIuOTYuNTI2LTUuMjk3LTIuNzggMy4xNTUtMi41NjQtMy42NCA0LjM2OS02LjU2NHoiIGZpbGw9IiNmZmYiLz48L2c+PC9zdmc+";
 
   const getBlockIcon = (name) => {
-    // lower file size moment
     const start =
       "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI";
     return (
@@ -38,7 +39,13 @@
 
   const BUILT_IN_FONTS = [
     ...new Set(Array.from(document.fonts).map((f) => f.family)),
-  ].map((f) => ({ text: Scratch.translate(f), value: f }));
+  ].map((f) => ({ text: f, value: f }));
+
+  const FETCHING_FN =
+    /\b(?:url|src|image|image-set|cross-fade|element|paint|attr)\s*\(/i;
+  const BG_LAYOUT_TOKEN =
+    /^(?:no-repeat|repeat(?:-x|-y)?|space|round|center|top|bottom|left|right|cover|contain|fixed|scroll|local|[-+]?\d*\.?\d+(?:px|%|em|rem|vw|vh)?|\/)$/i;
+  const BG_URL = /^url\(\s*(?:"([^"\\]*)"|'([^'\\]*)'|([^\s"'()\\]*))\s*\)/i;
 
   const translatedInputs = {
     popup: Scratch.translate("default-popup"),
@@ -49,42 +56,42 @@
   };
 
   const validInputs = [
-    createMenuItem("text", "text"),
-    createMenuItem("multi-line text", "textarea"),
-    createMenuItem("password", "password"),
-    createMenuItem("number", "number"),
-    createMenuItem("color", "color"),
-    createMenuItem("date", "date"),
-    createMenuItem("dropdown", "select"),
-    createMenuItem("multi-select dropdown", "multiSelect"),
-    createMenuItem("horizontal slider", "rangeHorz"),
-    createMenuItem("vertical slider", "rangeVert"),
+    { text: Scratch.translate("text"), value: "text" },
+    { text: Scratch.translate("multi-line text"), value: "textarea" },
+    { text: Scratch.translate("password"), value: "password" },
+    { text: Scratch.translate("number"), value: "number" },
+    { text: Scratch.translate("color"), value: "color" },
+    { text: Scratch.translate("date"), value: "date" },
+    { text: Scratch.translate("dropdown"), value: "select" },
+    { text: Scratch.translate("multi-select dropdown"), value: "multiSelect" },
+    { text: Scratch.translate("horizontal slider"), value: "rangeHorz" },
+    { text: Scratch.translate("vertical slider"), value: "rangeVert" },
   ];
   const validBorders = [
-    createMenuItem("none", "none"),
-    createMenuItem("solid", "solid"),
-    createMenuItem("dotted", "dotted"),
-    createMenuItem("dashed", "dashed"),
-    createMenuItem("double", "double"),
-    createMenuItem("groove", "groove"),
-    createMenuItem("ridge", "ridge"),
-    createMenuItem("inset", "inset"),
-    createMenuItem("outset", "outset"),
+    { text: Scratch.translate("none"), value: "none" },
+    { text: Scratch.translate("solid"), value: "solid" },
+    { text: Scratch.translate("dotted"), value: "dotted" },
+    { text: Scratch.translate("dashed"), value: "dashed" },
+    { text: Scratch.translate("double"), value: "double" },
+    { text: Scratch.translate("groove"), value: "groove" },
+    { text: Scratch.translate("ridge"), value: "ridge" },
+    { text: Scratch.translate("inset"), value: "inset" },
+    { text: Scratch.translate("outset"), value: "outset" },
   ];
   const validEffects = [
-    createMenuItem("blur", "blur"),
-    createMenuItem("brightness", "brightness"),
-    createMenuItem("opacity", "opacity"),
-    createMenuItem("saturation", "saturate"),
-    createMenuItem("hue", "hue-rotate"),
-    createMenuItem("invert", "invert"),
-    createMenuItem("sepia", "sepia"),
-    createMenuItem("contrast", "contrast"),
-    createMenuItem("direction", "rotate"),
-    createMenuItem("scale x", "scaleX"),
-    createMenuItem("scale y", "scaleY"),
-    createMenuItem("skew x", "skewX"),
-    createMenuItem("skew y", "skewY"),
+    { text: Scratch.translate("blur"), value: "blur" },
+    { text: Scratch.translate("brightness"), value: "brightness" },
+    { text: Scratch.translate("opacity"), value: "opacity" },
+    { text: Scratch.translate("saturation"), value: "saturate" },
+    { text: Scratch.translate("hue"), value: "hue-rotate" },
+    { text: Scratch.translate("invert"), value: "invert" },
+    { text: Scratch.translate("sepia"), value: "sepia" },
+    { text: Scratch.translate("contrast"), value: "contrast" },
+    { text: Scratch.translate("direction"), value: "rotate" },
+    { text: Scratch.translate("scale x"), value: "scaleX" },
+    { text: Scratch.translate("scale y"), value: "scaleY" },
+    { text: Scratch.translate("skew x"), value: "skewX" },
+    { text: Scratch.translate("skew y"), value: "skewY" },
   ];
 
   // internals
@@ -100,6 +107,15 @@
     inputs: Object.create(null),
     buttonRows: Object.create(null),
     buttons: Object.create(null),
+  };
+
+  // Normalized "url(...)" strings that passed Scratch.canFetch
+  const approvedUrls = new Set();
+
+  const liveNodes = {
+    labels: new Map(),
+    buttons: new Map(),
+    rows: new Map(),
   };
 
   const xmlEscape = function (unsafe) {
@@ -119,31 +135,96 @@
     });
   };
 
-  const createLabel = (id, text) => {
+  const normalizeCSS = (prop, value) => {
+    const probe = new Option().style;
+    probe.setProperty(prop, value);
+    return probe.getPropertyValue(prop);
+  };
+
+  const parseBackgroundURL = (value) => {
+    const trimmed = value.trim();
+    const m = trimmed.match(BG_URL);
+    if (!m) return null;
+
+    const rest = trimmed.slice(m[0].length).trim();
+    if (rest && !rest.split(/\s+/).every((t) => BG_LAYOUT_TOKEN.test(t))) {
+      return null;
+    }
+
+    let href;
+    try {
+      const parsed = new URL(m[1] ?? m[2] ?? m[3] ?? "");
+      if (!["http:", "https:", "data:"].includes(parsed.protocol)) return null;
+      href = parsed.href;
+    } catch {
+      return null;
+    }
+
+    if (/["\\\u0000-\u001f\u007f]/.test(href)) return null;
+    const css = normalizeCSS("background", `url("${href}") ${rest}`.trim());
+    return css ? { href, css } : null;
+  };
+
+  const createLabel = (id, text) => ({ type: "label", data: { id, text } });
+  const createButton = (id, text) => ({ type: "button", data: { id, text } });
+  const createButtonRow = (id) => ({
+    type: "buttonRow",
+    data: { id, buttons: [] },
+  });
+
+  const renderLabel = (data, track) => {
     const element = document.createElement("div");
     element.style.width = "max-content";
     const label = document.createElement("pre");
-    label.id = xmlEscape(id);
-    label.innerHTML = xmlEscape(text).replace(/\n/g, "<br>");
-    label.setAttribute("style", compileStyles(id, "label"));
-
+    label.id = "Popup-Pheonix-SP-" + data.id;
+    label.innerHTML = xmlEscape(data.text).replace(/\n/g, "<br>");
+    label.setAttribute("style", compileStyles(data.id, "label"));
     element.appendChild(label);
-    return {
-      type: "label",
-      data: { id, text },
-      DOMelement: element,
-    };
+    track("labels", data.id, label);
+    return element;
+  };
+
+  const renderButton = (data) => {
+    const element = document.createElement("button");
+    element.id = "Popup-Pheonix-SP-" + data.id;
+    element.innerHTML = xmlEscape(data.text).replace(/\n/g, "<br>");
+    element.setAttribute("returnValue", data.id);
+    element.setAttribute("style", compileStyles(data.id, "button"));
+    return element;
+  };
+
+  const renderButtonRow = (data, track) => {
+    const row = document.createElement("div");
+    row.id = "Popup-Pheonix-SP-" + data.id;
+    row.setAttribute(
+      "style",
+      `width: 100%; display: flex; flex-wrap: wrap; justify-content: inherit;`
+    );
+
+    for (const btn of data.buttons) {
+      const node = renderButton(btn);
+      row.appendChild(node);
+      track("buttons", btn.id, node);
+    }
+
+    row._spTrack = track;
+    track("rows", data.id, row);
+    return row;
   };
 
   const createInput = (id, type, options) => {
     const inputHolder = document.createElement("div");
-    inputHolder.id = xmlEscape(id);
+    inputHolder.id = "Popup-Pheonix-SP-" + id;
     inputHolder.style.width = "max-content";
     let element;
 
     const setElementValue = (value) => {
       inputHolder.setAttribute("returnValue", JSON.stringify(value));
     };
+
+    const min = options.minV ?? 0;
+    const max = options.maxV ?? 100;
+    const defaultValue = options.defaultValue;
 
     if (type === "select") {
       const selectors = options.selectors ?? ["no options created"];
@@ -214,38 +295,53 @@
       }
     } else if (type === "textarea") {
       element = document.createElement("textarea");
-      element.value = options.defaultValue ?? "";
+      element.value = defaultValue ?? "";
     } else if (type.startsWith("range")) {
+      const value = Math.max(min, Math.min(max, Cast.toNumber(defaultValue)));
       element = document.createElement("div");
 
       const counter = document.createElement("div");
       counter.setAttribute("style", "text-align: center");
-      counter.innerText = options.defaultValue ?? 0;
+      if (defaultValue && Cast.toNumber(defaultValue) == defaultValue) {
+        counter.innerText = value; // display the clamped number
+      } else {
+        // User may have wanted to make the label display text.
+        counter.innerText = defaultValue ?? Math.max(min, Math.min(max, 0));
+      }
 
       const range = document.createElement("input");
       range.setAttribute("style", "display: block; margin: auto;");
       range.type = "range";
       if (type.endsWith("Vert")) range.style.writingMode = "sideways-lr";
 
-      range.setAttribute("max", options.maxV ?? 100);
-      range.setAttribute("min", options.minV ?? 0);
-      range.value = options.defaultValue ?? 0;
+      range.setAttribute("max", max);
+      range.setAttribute("min", min);
+      range.value = defaultValue ? value : Math.max(min, Math.min(max, 0));
+
       range.addEventListener("input", (e) => {
         const value = e.target.value;
-        setElementValue([value]);
+        setElementValue(value);
         counter.innerText = value;
       });
 
       element.append(range, counter);
-      setElementValue([counter.innerText]);
+      setElementValue(range.value);
     } else {
       element = document.createElement("input");
       element.type = type;
-      element.value = options.defaultValue ?? "";
+      element.value = defaultValue ?? "";
 
       if (type === "password") {
         element.setAttribute("autocomplete", "off");
         element.setAttribute("name", `SPpopupPheonixPass-${Math.random()}`);
+      } else if (type === "number") {
+        element.setAttribute("max", max);
+        element.setAttribute("min", min);
+        if (defaultValue) {
+          element.value = Math.max(min, Math.min(max, Cast.toNumber(defaultValue)));
+        } else {
+          element.value = Math.max(min, Math.min(max, 0));
+        }
       } else if (type === "color") {
         inputHolder.setAttribute(
           "style",
@@ -281,35 +377,6 @@
       type: "input",
       data: { id, type, options },
       DOMelement: inputHolder,
-    };
-  };
-
-  const createButtonRow = (id) => {
-    const buttonRow = document.createElement("div");
-    buttonRow.id = xmlEscape(id);
-    buttonRow.setAttribute(
-      "style",
-      `width: 100%; display: flex; flex-wrap: wrap; justify-content: inherit;`
-    );
-
-    return {
-      type: "buttonRow",
-      data: { id, buttons: [] },
-      DOMelement: buttonRow,
-    };
-  };
-
-  const createButton = (id, text) => {
-    const element = document.createElement("button");
-    element.id = xmlEscape(id);
-    element.innerHTML = xmlEscape(text).replace(/\n/g, "<br>");
-    element.setAttribute("returnValue", id);
-    element.setAttribute("style", compileStyles(id, "button"));
-
-    return {
-      type: "button",
-      data: { id, text },
-      DOMelement: element,
     };
   };
 
@@ -387,28 +454,40 @@
         filter: "",
       };
     }
+
     return styleStorage[type + "s"][id];
   };
 
   const genDefaultBox = (id, optEmptyElements) => {
     genDefaultStyles(id, "popup");
+
     const defaultElements = [];
     let submitBtn, cancelBtn;
     if (!optEmptyElements) {
       defaultElements.push(
-        createLabel("default-label", Scratch.translate("Whats Your Name?"))
+        createLabel(
+          Scratch.translate("default-label"),
+          Scratch.translate("Whats Your Name?")
+        )
       );
       defaultElements.push(
-        createInput("default-input", "text", {
-          defaultValue: Scratch.translate("...type your name"),
-        })
+        createInput(
+          Scratch.translate("default-input"),
+          "text",
+          { defaultValue: Scratch.translate("...type your name") }
+        )
       );
 
-      const buttonRow = createButtonRow("default-button-row");
-      submitBtn = createButton("submit-button", Scratch.translate("Submit"));
-      cancelBtn = createButton("cancel-button", Scratch.translate("Cancel"));
+      const buttonRow = createButtonRow(translatedInputs.btnRow);
+      submitBtn = createButton(
+        translatedInputs.button,
+        Scratch.translate("Submit")
+      );
+      cancelBtn = createButton(
+        Scratch.translate("cancel-button"),
+        Scratch.translate("Cancel")
+      );
       buttonRow.data.buttons.push(submitBtn.data, cancelBtn.data);
-      buttonRow.DOMelement.append(submitBtn.DOMelement, cancelBtn.DOMelement);
       defaultElements.push(buttonRow);
     }
 
@@ -423,13 +502,15 @@
       DOMelement: undefined,
       elements: defaultElements,
     };
+
     if (!optEmptyElements) {
-      elementStorage.labels["default-label"] = defaultElements[0];
-      elementStorage.inputs["default-input"] = defaultElements[1];
-      elementStorage.buttons["submit-button"] = submitBtn;
-      elementStorage.buttons["cancel-button"] = cancelBtn;
-      elementStorage.buttonRows["default-button-row"] = defaultElements[2];
+      elementStorage.labels[Scratch.translate("default-label")] = defaultElements[0];
+      elementStorage.inputs[Scratch.translate("default-input")] = defaultElements[1];
+      elementStorage.buttons[translatedInputs.button] = submitBtn;
+      elementStorage.buttons[Scratch.translate("cancel-button")] = cancelBtn;
+      elementStorage.buttonRows[translatedInputs.btnRow] = defaultElements[2];
     }
+
     elementStorage.popups[id] = defaultBox;
     return defaultBox;
   };
@@ -444,18 +525,38 @@
       if (styleObj["height"] === "auto") styleObj["height"] = "30px";
     }
 
-    let styleString = "";
-    Object.entries(styleObj).forEach((style) => {
-      styleString += `${style[0]}: ${style[1]};`;
-    });
+    const probe = new Option().style;
+    for (const [prop, raw] of Object.entries(styleObj)) {
+      if (prop === "SPstorage" || raw === "") continue;
 
-    return styleString;
+      probe.setProperty(prop, Cast.toString(raw));
+      const normalized = probe.getPropertyValue(prop);
+      if (normalized === "") continue;
+
+      if (FETCHING_FN.test(normalized) && !approvedUrls.has(normalized)) {
+        probe.removeProperty(prop);
+      }
+    }
+
+    return probe.cssText;
   };
 
   const compileBox = (id) => {
     const boxInfo = elementStorage.popups[id];
     boxInfo.waiting = true;
+    boxInfo._live = [];
     let boxInputs = [];
+
+    const track = (type, id, node) => {
+      let nodes = liveNodes[type].get(id);
+      if (!nodes) {
+        nodes = new Set();
+        liveNodes[type].set(id, nodes);
+      }
+
+      nodes.add(node);
+      boxInfo._live.push(() => nodes.delete(node));
+    };
 
     const popupContainer = document.createElement("div");
     popupContainer.setAttribute(
@@ -475,26 +576,37 @@
 
     const popupPanel = document.createElement("div");
     popupPanel.classList.add("SP-Popup-Box");
-    popupPanel.id = xmlEscape(id);
+    popupPanel.id = "Popup-Pheonix-SP-" + id;
     popupPanel.setAttribute("style", compileStyles(id, "popup"));
 
     // various element utils
-    const handleClose = (event) => {
-      // if theres no input, set the value to the button name
-      if (event)
+    const handleClose = (event, force) => {
+      if (event) {
         boxInfo.lastBtnPressed = event.target.getAttribute("returnValue");
-      if (boxInputs.length === 0) boxInfo.value = boxInfo.lastBtnPressed ?? "";
-      else compileInputValues();
-      runtime.off("KEY_PRESSED", forceKeyHandler);
-      closeBox(id);
-    };
-    const forceKeyHandler = (key) => {
-      if (boxInfo.forceKey === "shiftEnter") {
-        if (key === "enter" && runtime.ioDevices.keyboard.getKeyIsDown("shift"))
-          handleClose();
-        return;
       }
-      if (key.toLowerCase() == boxInfo.forceKey.toLowerCase()) handleClose();
+
+      // If there are no inputs, set the value to the button name
+      if (!boxInputs.length) boxInfo.value = boxInfo.lastBtnPressed ?? "";
+      else compileInputValues();
+      closeBox(id, force);
+    };
+
+    const forceKeyHandler = (key, opt_event) => {
+      const forcedKey = boxInfo.forceKey?.toLowerCase();
+      const shiftPressed = keyUtil.getKeyIsDown("shift") || opt_event?.shiftKey;
+      key = key.toLowerCase();
+
+      // ESC key will be an active key to close a popup.
+      // This prevents bricked screens with popups with no interaction.
+      const isEscape = key === "escape";
+
+      if (
+        isEscape || key == forcedKey ||
+        (forcedKey === "shiftenter" && key == "enter" && shiftPressed)
+      ) {
+        handleClose(undefined, isEscape);
+        if (opt_event) opt_event.preventDefault();
+      }
     };
 
     const compileInputValues = () => {
@@ -522,24 +634,27 @@
     };
 
     // append elements to panel
-    for (let i = 0; i < boxInfo.elements.length; i++) {
-      const item = boxInfo.elements[i];
-      let element = item.DOMelement;
+    for (const item of boxInfo.elements) {
+      let element;
       if (item.type === "label") {
         const refreshedLabel = elementStorage.labels[item.data.id];
-        element = refreshedLabel.DOMelement;
-      } else if (item.type === "input") {
-        boxInputs.push(item);
+        if (!refreshedLabel) continue;
 
+        element = renderLabel(refreshedLabel.data, track);
+      } else if (item.type === "input") {
         const refreshedInput = elementStorage.inputs[item.data.id];
         if (!refreshedInput) continue;
+
         const recentData = refreshedInput.data;
+        boxInputs.push(item);
         element = createInput(
           recentData.id,
           recentData.type,
           recentData.options
         ).DOMelement;
         item.DOMelement = element;
+      } else if (item.type === "buttonRow") {
+        element = renderButtonRow(item.data, track);
       }
 
       popupPanel.appendChild(element);
@@ -547,14 +662,9 @@
       // add event listeners
       if (item.type === "input") {
         element.addEventListener("change", compileInputValues);
-        if (boxInfo.forceKey !== undefined) {
-          element.addEventListener("keydown", (e) => {
-            if (boxInfo.forceKey === keyUtil._keyStringToScratchKey(e.key)) {
-              handleClose();
-              e.preventDefault();
-            }
-          });
-        }
+        element.addEventListener("keydown", (e) => {
+          boxInfo._keyHandlerCtx(e.key, e);
+        });
       } else if (item.type === "buttonRow") {
         element.addEventListener("click", (e) => {
           if (e.target.tagName === "BUTTON") handleClose(e);
@@ -564,15 +674,15 @@
     }
 
     popupContainer.appendChild(popupPanel);
+    boxInfo.shownWindowed = boxInfo.isWindowed;
     if (boxInfo.isWindowed) document.body.appendChild(popupContainer);
     else render.addOverlay(popupContainer, "scale-centered");
     compileInputValues();
     boxInfo.DOMelement = popupContainer;
 
     // extra event listeners
-    if (boxInfo.forceKey !== undefined) {
-      runtime.on("KEY_PRESSED", forceKeyHandler);
-    }
+    boxInfo._keyHandlerCtx = forceKeyHandler;
+    runtime.on("KEY_PRESSED", boxInfo._keyHandlerCtx);
   };
 
   const closeBox = (id, optForce) => {
@@ -580,44 +690,57 @@
     boxInfo.waiting = false;
 
     if (optForce || boxInfo.autoControl) {
-      if (boxInfo.isWindowed) boxInfo.DOMelement?.remove();
+      if (boxInfo.shownWindowed) boxInfo.DOMelement?.remove();
       else render.removeOverlay(boxInfo.DOMelement);
+
+      boxInfo._live?.forEach((untrack) => untrack());
+      boxInfo._live = [];
+      runtime.off("KEY_PRESSED", boxInfo._keyHandlerCtx);
       boxInfo.DOMelement = undefined;
     }
   };
 
   const updateBoxVisuals = (id, type) => {
+    if (type === "labels" || type === "buttons") {
+      const nodes = liveNodes[type].get(id);
+      if (!nodes) return;
+
+      const css = compileStyles(id, type.slice(0, type.length - 1));
+      nodes.forEach((node) => node.setAttribute("style", css));
+      return;
+    }
+
     const boxInfo = elementStorage[type][id];
     if (!boxInfo || !boxInfo.DOMelement) return;
-    const element =
-      type === "buttons" ? boxInfo.DOMelement : boxInfo.DOMelement.firstChild;
+
+    const element = type === "buttons"
+      ? boxInfo.DOMelement
+      : boxInfo.DOMelement.firstChild;
     element.setAttribute(
       "style",
       compileStyles(id, type.slice(0, type.length - 1))
     );
   };
 
-  // extension utilities
-  function createBlockLabel(text) {
-    return {
-      blockType: Scratch.BlockType.LABEL,
-      text: Scratch.translate(text),
-    };
-  }
-
-  function createMenuItem(text, value) {
-    return {
-      text: Scratch.translate(text),
-      value,
-    };
-  }
-
-  genDefaultBox("default-popup", false);
+  genDefaultBox(translatedInputs.popup, false);
 
   class SPpopups {
     constructor() {
       runtime.on("PROJECT_START", () => this.removeAllPopups());
       runtime.on("PROJECT_STOP_ALL", () => this.removeAllPopups());
+      runtime.on("RUNTIME_DISPOSED", () => {
+        this.removeAllPopups();
+
+        for (const key in styleStorage) {
+          styleStorage[key] = Object.create(null);
+        }
+        for (const key in elementStorage) {
+          elementStorage[key] = Object.create(null);
+        }
+
+        approvedUrls.clear();
+        genDefaultBox(translatedInputs.popup, false);
+      });
     }
     getInfo() {
       return {
@@ -680,7 +803,10 @@
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate("remove all popups"),
           },
-          createBlockLabel("Popups"),
+          {
+            blockType: Scratch.BlockType.LABEL,
+            text: Scratch.translate("Popups"),
+          },
           {
             opcode: "createPopup",
             blockType: Scratch.BlockType.COMMAND,
@@ -777,7 +903,10 @@
               },
             },
           },
-          createBlockLabel("Labels"),
+          {
+            blockType: Scratch.BlockType.LABEL,
+            text: Scratch.translate("Labels"),
+          },
           {
             opcode: "createPopLabel",
             blockType: Scratch.BlockType.COMMAND,
@@ -806,7 +935,10 @@
               },
             },
           },
-          createBlockLabel("Inputs"),
+          {
+            blockType: Scratch.BlockType.LABEL,
+            text: Scratch.translate("Inputs"),
+          },
           {
             opcode: "createPopInput",
             blockType: Scratch.BlockType.COMMAND,
@@ -898,7 +1030,10 @@
               },
             },
           },
-          createBlockLabel("Buttons"),
+          {
+            blockType: Scratch.BlockType.LABEL,
+            text: Scratch.translate("Buttons"),
+          },
           {
             opcode: "createBtnRow",
             blockType: Scratch.BlockType.COMMAND,
@@ -991,7 +1126,10 @@
               },
             },
           },
-          createBlockLabel("Operators"),
+          {
+            blockType: Scratch.BlockType.LABEL,
+            text: Scratch.translate("Operators"),
+          },
           {
             opcode: "allElements",
             blockType: Scratch.BlockType.REPORTER,
@@ -1078,7 +1216,10 @@
               KEY: { type: Scratch.ArgumentType.STRING, menu: "FORCE_KEY" },
             },
           },
-          createBlockLabel("Customization"),
+          {
+            blockType: Scratch.BlockType.LABEL,
+            text: Scratch.translate("Customization"),
+          },
           {
             opcode: "setPopupAlign",
             blockType: Scratch.BlockType.COMMAND,
@@ -1281,46 +1422,52 @@
           AWAITS: {
             acceptReporters: false,
             items: [
-              createMenuItem("wait", "wait"),
-              createMenuItem("continue", "continue"),
+              { text: Scratch.translate("wait"), value: "wait" },
+              { text: Scratch.translate("continue"), value: "continue" },
             ],
           },
           TOGGLER: {
             acceptReporters: false,
-            items: [createMenuItem("on", "on"), createMenuItem("off", "off")],
+            items: [
+              { text: Scratch.translate("on"), value: "on" },
+              { text: Scratch.translate("off"), value: "off" }
+            ],
           },
           POSITION: {
             acceptReporters: false,
-            items: [createMenuItem("x", "x"), createMenuItem("y", "y")],
+            items: [
+              { text: Scratch.translate("x"), value: "x" },
+                { text: Scratch.translate("y"), value: "y" },
+            ],
           },
           POPUP_LOCATION: {
             acceptReporters: false,
             items: [
-              createMenuItem("window", "window"),
-              createMenuItem("canvas", "canvas"),
+              { text: Scratch.translate("window"), value: "window" },
+              { text: Scratch.translate("canvas"), value: "canvas" },
             ],
           },
           ALIGNMENT: {
             acceptReporters: false,
             items: [
-              createMenuItem("left", "left"),
-              createMenuItem("right", "flex-end"),
-              createMenuItem("center", "center"),
+              { text: Scratch.translate("left"), value: "left" },
+              { text: Scratch.translate("right"), value: "flex-end" },
+              { text: Scratch.translate("center"), value: "center" },
             ],
           },
           FORCE_KEY: {
             acceptReporters: true,
             items: [
-              createMenuItem("none", "none"),
-              createMenuItem("enter", "enter"),
-              createMenuItem("shift & enter", "shiftEnter"),
+              { text: Scratch.translate("none"), value: "none" },
+              { text: Scratch.translate("enter"), value: "enter" },
+              { text: Scratch.translate("shift & enter"), value: "shiftEnter" },
             ],
           },
           EXTRA_OPTS: {
             acceptReporters: true,
             items: [
-              createMenuItem("focus mode", "focus"),
-              createMenuItem("auto close", "autoClose"),
+              { text: Scratch.translate("focus mode"), value: "focus" },
+              { text: Scratch.translate("auto close"), value: "autoClose" },
             ],
           },
         },
@@ -1339,26 +1486,27 @@
 
     genElementList(addPopup, addRow, addButton) {
       const list = [];
-      if (addPopup) list.push(createMenuItem("popup", "popup"));
+      if (addPopup) list.push({ text: Scratch.translate("popup"), value: "popup" });
       list.push(
-        createMenuItem("label", "label"),
-        createMenuItem("input", "input")
+        { text: Scratch.translate("label"), value: "label" },
+        { text: Scratch.translate("input"), value: "input" }
       );
-      if (addRow) list.push(createMenuItem("button row", "buttonRow"));
-      if (addButton) list.push(createMenuItem("button", "button"));
+      if (addRow) list.push({ text: Scratch.translate("button row"), value: "buttonRow" });
+      if (addButton) list.push({ text: Scratch.translate("button"), value: "button" });
       return list;
     }
 
     genStyleList() {
       return [
-        createMenuItem("background color", "background"),
-        createMenuItem("text color", "color"),
-        createMenuItem("accent color", "accent-color"),
-        createMenuItem("margins", "margin"),
-        createMenuItem("padding", "padding"),
-        createMenuItem("width", "width"),
-        createMenuItem("height", "height"),
-        createMenuItem("border radius", "border-radius"),
+        { text: Scratch.translate("background color"), value: "background" },
+        { text: Scratch.translate("text color"), value: "color" },
+        { text: Scratch.translate("accent color"), value: "accent-color" },
+        { text: Scratch.translate("margins"), value: "margin" },
+        { text: Scratch.translate("padding"), value: "padding" },
+        { text: Scratch.translate("width"), value: "width" },
+        { text: Scratch.translate("height"), value: "height" },
+        { text: Scratch.translate("border radius"), value: "border-radius" },
+        { text: Scratch.translate("input highlight"), value: "outline" },
       ];
     }
 
@@ -1371,19 +1519,24 @@
     openPopupHandler(args, util, reportResponse) {
       const id = Cast.toString(args.ID);
       let popup = elementStorage.popups[id];
+      if (!popup) return "";
+
       if (!util.stackFrame.awaitingInput) {
-        if (popup === undefined) popup = genDefaultBox(id, false);
+        if (!popup) popup = genDefaultBox(id, false);
         if (popup.DOMelement) closeBox(id, true);
         compileBox(id);
         util.stackFrame.awaitingInput = true;
       }
 
-      if ((reportResponse ? true : args.TYPE === "wait") && popup?.waiting)
+      if ((reportResponse ? true : args.TYPE === "wait") && popup?.waiting) {
         util.yield();
-      if (reportResponse)
+      }
+
+      if (reportResponse) {
         return typeof popup.value === "object"
           ? JSON.stringify(popup.value)
           : popup.value || "";
+      }
     }
 
     // Block Funcs
@@ -1399,7 +1552,8 @@
     userInput(args) {
       const id = Cast.toString(args.ID);
       const popup = elementStorage.popups[id];
-      if (popup === undefined) return "";
+      if (!popup) return "";
+
       return typeof popup.value === "object"
         ? JSON.stringify(popup.value)
         : popup.value || "";
@@ -1438,19 +1592,23 @@
       const path = this.getElementPath(Cast.toString(args.TYPE));
       const elementID = Cast.toString(args.ELEMENT_ID);
       const element = elementStorage[path + "s"][elementID];
-      if (popup === undefined || element === undefined) return;
+      if (!popup || !element) return;
 
       const elementIndex = popup.elements.findIndex((i) => {
         return i.type === path && i.data.id === elementID;
       });
-      if (elementIndex === -1) popup.elements.push(element);
+      if (elementIndex > -1) {
+        popup.elements[elementIndex] = element;
+      } else {
+        popup.elements.push(element);
+      }
     }
 
     removeFromPopup(args) {
       const popup = elementStorage.popups[Cast.toString(args.POP_ID)];
       const path = this.getElementPath(Cast.toString(args.TYPE));
       const elementID = Cast.toString(args.ELEMENT_ID);
-      if (popup === undefined) return;
+      if (!popup) return;
 
       const elementIndex = popup.elements.findIndex((i) => {
         return i.type === path && i.data.id === elementID;
@@ -1461,7 +1619,7 @@
     removePopupContent(args) {
       const id = Cast.toString(args.ID);
       const popup = elementStorage.popups[id];
-      if (popup !== undefined) popup.elements = [];
+      if (popup) popup.elements = [];
     }
 
     setPopupPos(args) {
@@ -1550,7 +1708,7 @@
     isDropOpen(args) {
       const popup = elementStorage.popups[Cast.toString(args.POP_ID)];
       const dropID = Cast.toString(args.DROP_ID);
-      if (popup === undefined || !popup.waiting) return false;
+      if (!popup || !popup.waiting) return false;
 
       const dropdown = popup.elements.find(
         (e) => e.type === "input" && e.data.id === dropID
@@ -1586,32 +1744,46 @@
     append2Row(args) {
       const btn = elementStorage.buttons[Cast.toString(args.BTN_ID)];
       const row = elementStorage.buttonRows[Cast.toString(args.ROW_ID)];
-      if (row === undefined || btn === undefined) return;
+      if (!row || !btn) return;
 
       const btnList = row.data.buttons;
       const btnIndex = btnList.findIndex((i) => i.id === btn.data.id);
       if (btnIndex > -1) return;
+
       btnList.push(btn.data);
-      row.DOMelement.appendChild(btn.DOMelement);
+      liveNodes.rows.get(row.data.id)?.forEach((rowNode) => {
+        const node = renderButton(btn.data);
+        rowNode.appendChild(node);
+        rowNode._spTrack("buttons", btn.data.id, node);
+      });
     }
 
     removeFromRow(args) {
-      const btn = elementStorage.buttons[Cast.toString(args.BTN_ID)];
+      const btnID = Cast.toString(args.BTN_ID);
       const row = elementStorage.buttonRows[Cast.toString(args.ROW_ID)];
-      if (row === undefined || btn === undefined) return;
+      if (!row) return;
 
       const btnList = row.data.buttons;
-      const btnIndex = btnList.findIndex((i) => i.id === btn.data.id);
+      const btnIndex = btnList.findIndex((i) => i.id === btnID);
       if (btnIndex === -1) return;
+
       btnList.splice(btnIndex, 1);
-      row.DOMelement.children[btnIndex].remove();
+      liveNodes.rows.get(row.data.id)?.forEach((rowNode) => {
+        for (const child of Array.from(rowNode.children)) {
+          if (child.getAttribute("returnValue") === btnID) {
+            child.remove();
+          }
+        }
+      });
     }
 
     removeRowContent(args) {
       const row = elementStorage.buttonRows[Cast.toString(args.ID)];
-      if (row === undefined) return;
+      if (!row) return;
 
-      Array.from(row.DOMelement.children).forEach((button) => button.remove());
+      liveNodes.rows.get(row.data.id)?.forEach((rowNode) => {
+        rowNode.replaceChildren();
+      });
       row.data.buttons = [];
     }
 
@@ -1626,14 +1798,14 @@
     popupWaiting(args) {
       const id = Cast.toString(args.ID);
       let popup = elementStorage.popups[id];
-      if (popup === undefined) return false;
+      if (!popup) return false;
       return popup.waiting;
     }
 
     lastButtonPress(args) {
       const id = Cast.toString(args.ID);
       let popup = elementStorage.popups[id];
-      if (popup === undefined) return "";
+      if (!popup) return "";
       return popup.lastBtnPressed ?? "";
     }
 
@@ -1647,14 +1819,14 @@
     setPopupTarget(args) {
       const id = Cast.toString(args.ID);
       let popup = elementStorage.popups[id];
-      if (popup === undefined) return;
+      if (!popup) return;
       popup.isWindowed = args.TYPE === "window";
     }
 
     toggleOption(args) {
       const id = Cast.toString(args.ID);
       let popup = elementStorage.popups[id];
-      if (popup === undefined) return;
+      if (!popup) return;
 
       const option = Cast.toString(args.OPTION);
       popup[option === "focus" ? "focused" : "autoControl"] =
@@ -1664,7 +1836,7 @@
     setForceClose(args) {
       const id = Cast.toString(args.ID);
       let popup = elementStorage.popups[id];
-      if (popup === undefined) return;
+      if (!popup) return;
 
       const key = Cast.toString(args.KEY);
       popup.forceKey = key === "none" ? undefined : key;
@@ -1728,23 +1900,46 @@
       const isValidStyle = this.genStyleList().findIndex(
         (i) => i.value === param
       );
+      if (isValidStyle === -1) return;
 
       if (!param.includes("color") && param !== "background") {
+        const UNITLESS =  /^-?(?:\d+\.?\d*|\.\d+)$/;
         if (param === "width" || param === "height") {
           // allow users to input things like "auto" while still adding "px" to numbers
-          value = /^\d+$/.test(value) ? `${value}px` : value;
+          value = UNITLESS.test(value) ? `${value}px` : value;
         } else {
           // handle cases where users to input specific attributes like "margin-left"
-          if (value.includes(" "))
-            value = /^\d+$/.test(value.replaceAll(" ", ""))
+          if (value.includes(" ")) {
+            value = UNITLESS.test(value.replaceAll(" ", ""))
               ? value.replaceAll(" ", "px ")
               : value;
-          else value = `${value}px`;
+          } else {
+            value = UNITLESS.test(value) ? `${value}px` : value;
+          }
         }
       }
 
-      if (isValidStyle > -1) styles[param] = value;
-      updateBoxVisuals(id, path);
+      const commitStyle = (finalValue) => {
+        styles[param] = finalValue;
+        updateBoxVisuals(id, path);
+      };
+
+      if (param === "background" && /^\s*url\(/i.test(value)) {
+        const parsed = parseBackgroundURL(value);
+        if (!parsed) return;
+        return Scratch.canFetch(parsed.href).then((allowed) => {
+          if (!allowed) return;
+
+          approvedUrls.add(parsed.css);
+          commitStyle(parsed.css);
+        });
+      }
+
+      if (/\\|\/\*/.test(value) || FETCHING_FN.test(value)) return;
+      const normalized = normalizeCSS(param, value);
+      if (normalized && !FETCHING_FN.test(normalized)) {
+        commitStyle(normalized);
+      }
     }
 
     setElementBorder(args) {
@@ -1793,6 +1988,7 @@
       const effect = Cast.toString(args.EFFECT);
       const effectIndex = validEffects.findIndex((i) => i.value === effect);
       if (effectIndex === -1) return;
+
       const id = Cast.toString(args.ID);
       const path =
         this.getElementPath(Cast.toString(args.ELEMENT), true, true) + "s";
