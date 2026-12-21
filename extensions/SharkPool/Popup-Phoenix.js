@@ -81,7 +81,7 @@
   const validEffects = [
     { text: Scratch.translate("blur"), value: "blur" },
     { text: Scratch.translate("brightness"), value: "brightness" },
-    { text: Scratch.translate("opacity"), value: "opacity" },
+    { text: Scratch.translate("ghost"), value: "opacity" },
     { text: Scratch.translate("saturation"), value: "saturate" },
     { text: Scratch.translate("hue"), value: "hue-rotate" },
     { text: Scratch.translate("invert"), value: "invert" },
@@ -2021,6 +2021,7 @@
         case "brightness":
           value = `${100 - value * -1}%`;
           break;
+        case "ghost":
         case "opacity":
           value = 1 - value / 100;
           break;
