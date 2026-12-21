@@ -39,6 +39,7 @@
         name: Scratch.translate("Temporary Variables"),
         color1: "#FF791A",
         color2: "#E15D00",
+        externalCommunication: false,
         blocks: [
           label(Scratch.translate("Thread Variables"), false),
 

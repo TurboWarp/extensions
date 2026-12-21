@@ -19,6 +19,7 @@
         color1: "#e4db8c",
         color2: "#c6be79",
         color3: "#a8a167",
+        externalCommunication: false,
         blocks: [
           /* eslint-disable extension/should-translate */
           {

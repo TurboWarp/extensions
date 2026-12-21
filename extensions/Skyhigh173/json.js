@@ -39,6 +39,7 @@
         // eslint-disable-next-line extension/should-translate
         name: "JSON",
         color1: "#3271D0",
+        externalCommunication: false,
         blocks: [
           makeLabel(Scratch.translate("General Utils")),
           {
