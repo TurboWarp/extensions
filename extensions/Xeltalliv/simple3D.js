@@ -692,13 +692,14 @@
       super.destroy();
     }
   }
-  const Update_nothing         = 0;
+  const Update_nothing = 0;
   const Update_bufferStructure = 1;
-  const Update_bufferLength    = 2;
-  const Update_flags           = 4;
-  const Update_drawFn          = 8;
-  const Update_flagsAndDrawFn  = Update_flags | Update_drawFn;
-  const Update_all             = Update_bufferStructure | Update_bufferLength | Update_flags | Update_drawFn;
+  const Update_bufferLength = 2;
+  const Update_flags = 4;
+  const Update_drawFn = 8;
+  const Update_flagsAndDrawFn = Update_flags | Update_drawFn;
+  const Update_all =
+    Update_bufferStructure | Update_bufferLength | Update_flags | Update_drawFn;
   class Mesh {
     constructor(name) {
       this.name = name;
@@ -723,7 +724,7 @@
       this.dependencies = new Set();
       this.destroyed = false;
     }
-    update(options=0) {
+    update(options = 0) {
       const buffers = {};
       const data = {};
       for (const otherMesh of this.dependencies) {
@@ -802,16 +803,16 @@
       delete this.myBuffers[name];
       this.update(Update_bufferStructure);
     }
-    _attribute(loc, buffer, type=gl.FLOAT, norm=false) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer.buffer);
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, buffer.size, type, norm, 0, 0);
+    _attribute(loc, buffer, type = gl.FLOAT, norm = false) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer.buffer);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, buffer.size, type, norm, 0, 0);
     }
-    _instanceAttribute(loc, buffer, type=gl.FLOAT, norm=false) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer.buffer);
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, buffer.size, type, norm, 0, 0);
-        gl.vertexAttribDivisor(loc, 1);
+    _instanceAttribute(loc, buffer, type = gl.FLOAT, norm = false) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer.buffer);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, buffer.size, type, norm, 0, 0);
+      gl.vertexAttribDivisor(loc, 1);
     }
     createVao() {
       if (this.vao) {
@@ -842,7 +843,12 @@
         this._attribute(aloc.a_index, buffers.boneIndices, gl.BYTE);
       }
       if (buffers.boneWeights) {
-        this._attribute(aloc.a_weight, buffers.boneWeights, gl.UNSIGNED_SHORT, true);
+        this._attribute(
+          aloc.a_weight,
+          buffers.boneWeights,
+          gl.UNSIGNED_SHORT,
+          true
+        );
       }
       if (buffers.instanceTransforms) {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers.instanceTransforms.buffer);
@@ -851,23 +857,63 @@
           gl.enableVertexAttribArray(aloc.a_instanceTransform + 1);
           gl.enableVertexAttribArray(aloc.a_instanceTransform + 2);
           gl.enableVertexAttribArray(aloc.a_instanceTransform + 3);
-          gl.vertexAttribPointer(aloc.a_instanceTransform + 0, 4, gl.FLOAT, false, 64, 0);
-          gl.vertexAttribPointer(aloc.a_instanceTransform + 1, 4, gl.FLOAT, false, 64, 16);
-          gl.vertexAttribPointer(aloc.a_instanceTransform + 2, 4, gl.FLOAT, false, 64, 32);
-          gl.vertexAttribPointer(aloc.a_instanceTransform + 3, 4, gl.FLOAT, false, 64, 48);
+          gl.vertexAttribPointer(
+            aloc.a_instanceTransform + 0,
+            4,
+            gl.FLOAT,
+            false,
+            64,
+            0
+          );
+          gl.vertexAttribPointer(
+            aloc.a_instanceTransform + 1,
+            4,
+            gl.FLOAT,
+            false,
+            64,
+            16
+          );
+          gl.vertexAttribPointer(
+            aloc.a_instanceTransform + 2,
+            4,
+            gl.FLOAT,
+            false,
+            64,
+            32
+          );
+          gl.vertexAttribPointer(
+            aloc.a_instanceTransform + 3,
+            4,
+            gl.FLOAT,
+            false,
+            64,
+            48
+          );
           gl.vertexAttribDivisor(aloc.a_instanceTransform + 0, 1);
           gl.vertexAttribDivisor(aloc.a_instanceTransform + 1, 1);
           gl.vertexAttribDivisor(aloc.a_instanceTransform + 2, 1);
           gl.vertexAttribDivisor(aloc.a_instanceTransform + 3, 1);
         } else {
-          this._instanceAttribute(aloc.a_instanceTransform, buffers.instanceTransforms, gl.FLOAT);
+          this._instanceAttribute(
+            aloc.a_instanceTransform,
+            buffers.instanceTransforms,
+            gl.FLOAT
+          );
         }
       }
       if (buffers.instanceColors) {
-        this._instanceAttribute(aloc.a_instanceColor, buffers.instanceColors, gl.FLOAT);
+        this._instanceAttribute(
+          aloc.a_instanceColor,
+          buffers.instanceColors,
+          gl.FLOAT
+        );
       }
       if (buffers.instanceUVOffsets) {
-        this._instanceAttribute(aloc.a_instanceUV, buffers.instanceUVOffsets, gl.FLOAT);
+        this._instanceAttribute(
+          aloc.a_instanceUV,
+          buffers.instanceUVOffsets,
+          gl.FLOAT
+        );
       }
       this.vaoDirty = false;
     }
@@ -887,7 +933,8 @@
     checkLengths() {
       let length = -1;
       let lengthIns = -1;
-      let mismatch = !this.buffers.position || this.buffers.position.length == 0;
+      let mismatch =
+        !this.buffers.position || this.buffers.position.length == 0;
       for (const name in this.buffers) {
         const buffer = this.buffers[name];
         if (buffer.type == 0) {
@@ -917,11 +964,16 @@
       if (buffers.instanceTransforms) {
         flags.push("INSTANCING");
         if (buffers.instanceTransforms.size <= 3) flags.push("INSTANCE_POS");
-        if (buffers.instanceTransforms.size == 4) flags.push("INSTANCE_POS_SCALE");
-        if (buffers.instanceTransforms.size == 16) flags.push("INSTANCE_MATRIX");
+        if (buffers.instanceTransforms.size == 4)
+          flags.push("INSTANCE_POS_SCALE");
+        if (buffers.instanceTransforms.size == 16)
+          flags.push("INSTANCE_MATRIX");
       }
       if (buffers.instanceColors) flags.push("INSTANCE_COLOR");
-      if (buffers.instanceUVOffsets) flags.push(buffers.instanceUVOffsets.size == 4 ? "INSTANCE_UVS" : "INSTANCE_UV");
+      if (buffers.instanceUVOffsets)
+        flags.push(
+          buffers.instanceUVOffsets.size == 4 ? "INSTANCE_UVS" : "INSTANCE_UV"
+        );
 
       // Data related flags
       if (data.interpolation) flags.push(data.interpolation);
@@ -940,9 +992,14 @@
       const buffers = this.buffers;
       const length = buffers.position ? buffers.position.length : 0;
       const primitives = data.primitives ?? gl.TRIANGLES;
-      const indicesType = buffers.indices ? BytesPerElToGlType[buffers.indices.bytesPerEl] : 0;
+      const indicesType = buffers.indices
+        ? BytesPerElToGlType[buffers.indices.bytesPerEl]
+        : 0;
 
-      if (data.drawRanges && data.drawRanges[0].length == data.drawRanges[1].length) {
+      if (
+        data.drawRanges &&
+        data.drawRanges[0].length == data.drawRanges[1].length
+      ) {
         const multiDrawCount = data.drawRanges[0].length;
         let starts = [];
         let amounts = [];
@@ -963,17 +1020,57 @@
             instanceCount = data.maxInstances;
           }
           // No one will seriosly use instancing + multi-draw, so performance here doesn't matter
-          const instanceCounts = new Float32Array(multiDrawCount).fill(instanceCount);
+          const instanceCounts = new Float32Array(multiDrawCount).fill(
+            instanceCount
+          );
           if (buffers.indices) {
-            this.drawFn = ext_md.multiDrawElementsInstancedWEBGL.bind(ext_md, primitives, amounts, 0, indicesType, starts, 0, instanceCounts, 0, multiDrawCount);
+            this.drawFn = ext_md.multiDrawElementsInstancedWEBGL.bind(
+              ext_md,
+              primitives,
+              amounts,
+              0,
+              indicesType,
+              starts,
+              0,
+              instanceCounts,
+              0,
+              multiDrawCount
+            );
           } else {
-            this.drawFn = ext_md.multiDrawArraysInstancedWEBGL.bind(ext_md, primitives, starts, 0, amounts, 0, instanceCounts, 0, multiDrawCount);
+            this.drawFn = ext_md.multiDrawArraysInstancedWEBGL.bind(
+              ext_md,
+              primitives,
+              starts,
+              0,
+              amounts,
+              0,
+              instanceCounts,
+              0,
+              multiDrawCount
+            );
           }
         } else {
           if (buffers.indices) {
-            this.drawFn = ext_md.multiDrawElementsWEBGL.bind(ext_md, primitives, amounts, 0, indicesType, starts, 0, multiDrawCount);
+            this.drawFn = ext_md.multiDrawElementsWEBGL.bind(
+              ext_md,
+              primitives,
+              amounts,
+              0,
+              indicesType,
+              starts,
+              0,
+              multiDrawCount
+            );
           } else {
-            this.drawFn = ext_md.multiDrawArraysWEBGL.bind(ext_md, primitives, starts, 0, amounts, 0, multiDrawCount);
+            this.drawFn = ext_md.multiDrawArraysWEBGL.bind(
+              ext_md,
+              primitives,
+              starts,
+              0,
+              amounts,
+              0,
+              multiDrawCount
+            );
           }
         }
       } else {
@@ -991,13 +1088,32 @@
             instanceCount = data.maxInstances;
           }
           if (buffers.indices) {
-            this.drawFn = gl.drawElementsInstanced.bind(gl, primitives, amount, indicesType, start, instanceCount);
+            this.drawFn = gl.drawElementsInstanced.bind(
+              gl,
+              primitives,
+              amount,
+              indicesType,
+              start,
+              instanceCount
+            );
           } else {
-            this.drawFn = gl.drawArraysInstanced.bind(gl, primitives, start, amount, instanceCount);
+            this.drawFn = gl.drawArraysInstanced.bind(
+              gl,
+              primitives,
+              start,
+              amount,
+              instanceCount
+            );
           }
         } else {
           if (buffers.indices) {
-            this.drawFn = gl.drawElements.bind(gl, primitives, amount, indicesType, start);
+            this.drawFn = gl.drawElements.bind(
+              gl,
+              primitives,
+              amount,
+              indicesType,
+              start
+            );
           } else {
             this.drawFn = gl.drawArrays.bind(gl, primitives, start, amount);
           }
@@ -1664,18 +1780,22 @@
       return new Promise((resolve) => {
         this.queue.push({
           send: { id, type, string, importMatrix },
-          keep: { id, resolve, size: string.length }
+          keep: { id, resolve, size: string.length },
         });
         this.tryAdvanceQueue();
       });
     }
     tryAdvanceQueue() {
-      while(true) {
+      while (true) {
         if (this.queue.length == 0) return;
         const item = this.queue[0];
         if (this.filesInFlight + 1 > this.fileLimit) return;
-        if (this.bytesInFlight + item.keep.size > this.byteLimit && this.filesInFlight > 0) return;
-        this.queue.shift()
+        if (
+          this.bytesInFlight + item.keep.size > this.byteLimit &&
+          this.filesInFlight > 0
+        )
+          return;
+        this.queue.shift();
         this.sent.set(item.keep.id, item.keep);
         this.recomputeInFlight();
         this.send(item.send);
@@ -1699,26 +1819,37 @@
       // so avoid doing it too much
       const now = performance.now();
       const needsTimerRunning = this.sent.size > 0;
-      const createdLongAgo = (now - this.timeoutCreated) > 1000;
-      if (this.timeout > -1) { // timer is running
-        if (needsTimerRunning) { // restart
-          if (createdLongAgo) { // existing timer will trigger too early
+      const createdLongAgo = now - this.timeoutCreated > 1000;
+      if (this.timeout > -1) {
+        // timer is running
+        if (needsTimerRunning) {
+          // restart
+          if (createdLongAgo) {
+            // existing timer will trigger too early
             clearTimeout(this.timeout);
-            this.timeout = setTimeout(this.boundOnWorkerTimeout, this.timeLimit);
+            this.timeout = setTimeout(
+              this.boundOnWorkerTimeout,
+              this.timeLimit
+            );
             this.timeoutCreated = now;
-          } else { // existing timer is good enough
+          } else {
+            // existing timer is good enough
             // nothing to do
           }
-        } else { // stop
+        } else {
+          // stop
           clearTimeout(this.timeout);
-          this.timeout = -1
+          this.timeout = -1;
           this.timeoutCreated = 0;
         }
-      } else { // timer isn't running
-        if (needsTimerRunning) { // start
+      } else {
+        // timer isn't running
+        if (needsTimerRunning) {
+          // start
           this.timeout = setTimeout(this.boundOnWorkerTimeout, this.timeLimit);
           this.timeoutCreated = now;
-        } else {  // no timer running, no timer needed
+        } else {
+          // no timer running, no timer needed
           // nothing to do
         }
       }
@@ -1726,7 +1857,7 @@
     recomputeInFlight() {
       let filesInFlight = 0;
       let bytesInFlight = 0;
-      for(const [_id, item] of this.sent) {
+      for (const [_id, item] of this.sent) {
         filesInFlight += 1;
         bytesInFlight += item.size;
       }
@@ -1749,7 +1880,7 @@
       this.queue = [];
     }
     clearSent() {
-      for(const [_id, item] of this.sent) {
+      for (const [_id, item] of this.sent) {
         item.resolve(null);
       }
       this.sent.clear();
@@ -1936,8 +2067,8 @@
     a_weight: 4,
     a_instanceTransform: 5,
     a_instanceColor: 9,
-    a_instanceUV: 10
-  }
+    a_instanceUV: 10,
+  };
   let vshSrc = `
 #ifdef MSAA_CENTROID
 #define INTERPOLATION centroid
@@ -2324,7 +2455,7 @@ void main() {
   function updateGlobal(array, start) {
     globalArray.set(array, start);
     globalMin = Math.min(globalMin, start);
-    globalMax = Math.max(globalMax, start+array.length);
+    globalMax = Math.max(globalMax, start + array.length);
   }
   function updateTintUBO() {
     globalArray.set(colorMultiplier, 48); // 16 * 3 = 48
@@ -2381,7 +2512,8 @@ void main() {
         //console.log("expanded to ", byteLength);
       }
     }
-    if (byteLength > tmpArrayBufferMaxLength) tmpArrayBufferMaxLength = byteLength;
+    if (byteLength > tmpArrayBufferMaxLength)
+      tmpArrayBufferMaxLength = byteLength;
     if (scale !== 1) {
       if (listCount == 1) {
         const list0 = lists[0].value;
@@ -2520,8 +2652,12 @@ void main() {
     if (mesh.uploadOffset < 0) {
       const buffer =
         mesh.myBuffers[name] ?? (mesh.myBuffers[name] = new Buffer(type));
-      const bufferStructure = (buffer.size !== size || buffer.bytesPerEl !== value.BYTES_PER_ELEMENT) ? Update_bufferStructure : 0;
-      const bufferLength = (buffer.length !== value.length / size) ? Update_bufferLength : 0;
+      const bufferStructure =
+        buffer.size !== size || buffer.bytesPerEl !== value.BYTES_PER_ELEMENT
+          ? Update_bufferStructure
+          : 0;
+      const bufferLength =
+        buffer.length !== value.length / size ? Update_bufferLength : 0;
       gl.bindBuffer(target, buffer.buffer);
       gl.bufferData(target, value, mesh.uploadUsage);
       buffer.size = size;
@@ -2670,7 +2806,7 @@ void main() {
     globalFlagsString = flags.join("|");
   }
   async function releaseImageSource() {
-    const imgSrc = imageSourceSync ?? await imageSource;
+    const imgSrc = imageSourceSync ?? (await imageSource);
     if (imgSrc && imgSrc.data instanceof ImageBitmap) {
       imgSrc.data.close();
     }
@@ -2708,23 +2844,95 @@ void main() {
   initGlContext();
 
   const Blendings = {};
-  function blending(name, enabled, srcRGB, dstRGB, srcAlpha, dstAlpha, equation) {
-    Blendings[name] = {name, enabled, srcRGB, dstRGB, srcAlpha, dstAlpha, equation};
+  function blending(
+    name,
+    enabled,
+    srcRGB,
+    dstRGB,
+    srcAlpha,
+    dstAlpha,
+    equation
+  ) {
+    Blendings[name] = {
+      name,
+      enabled,
+      srcRGB,
+      dstRGB,
+      srcAlpha,
+      dstAlpha,
+      equation,
+    };
   }
   blending("overwrite color (fastest for opaque)", false, 0, 0, 0, 0, 0);
-  blending("default", true, gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.FUNC_ADD);
-  blending("default behind", true, gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.FUNC_ADD);
+  blending(
+    "default",
+    true,
+    gl.ONE,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.ONE,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.FUNC_ADD
+  );
+  blending(
+    "default behind",
+    true,
+    gl.ONE_MINUS_DST_ALPHA,
+    gl.ONE,
+    gl.ONE_MINUS_DST_ALPHA,
+    gl.ONE,
+    gl.FUNC_ADD
+  );
   blending("additive", true, gl.ONE, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_ADD);
-  blending("subtractive", true, gl.ONE, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_REVERSE_SUBTRACT);
-  blending("multiply", true, gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.FUNC_ADD);
-  blending("invert", true, gl.ONE_MINUS_DST_COLOR, gl.ONE_MINUS_SRC_COLOR, gl.ZERO, gl.ONE, gl.FUNC_ADD);
+  blending(
+    "subtractive",
+    true,
+    gl.ONE,
+    gl.ONE,
+    gl.ZERO,
+    gl.ONE,
+    gl.FUNC_REVERSE_SUBTRACT
+  );
+  blending(
+    "multiply",
+    true,
+    gl.DST_COLOR,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.DST_COLOR,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.FUNC_ADD
+  );
+  blending(
+    "invert",
+    true,
+    gl.ONE_MINUS_DST_COLOR,
+    gl.ONE_MINUS_SRC_COLOR,
+    gl.ZERO,
+    gl.ONE,
+    gl.FUNC_ADD
+  );
   blending("invisible", true, gl.ZERO, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_ADD);
-  blending("mask", true, gl.ZERO, gl.SRC_ALPHA, gl.ZERO, gl.SRC_ALPHA, gl.FUNC_ADD);
-  blending("erase", true, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA, gl.FUNC_ADD);
+  blending(
+    "mask",
+    true,
+    gl.ZERO,
+    gl.SRC_ALPHA,
+    gl.ZERO,
+    gl.SRC_ALPHA,
+    gl.FUNC_ADD
+  );
+  blending(
+    "erase",
+    true,
+    gl.ZERO,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.ZERO,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.FUNC_ADD
+  );
 
   const Cullings = {};
   function culling(name, enabled, face) {
-    Cullings[name] = {name, enabled, face};
+    Cullings[name] = { name, enabled, face };
   }
   culling("nothing", false, 0);
   culling("back faces", true, gl.BACK);
@@ -2843,7 +3051,7 @@ void main() {
       modelToWorld: null,
       worldToView: null,
       viewToProjected: null,
-    }
+    };
     transformed = [0, 0, 0, 0];
     selectedTransform = "viewToProjected";
     colorMultiplier = [1, 1, 1, 1];
@@ -2867,10 +3075,15 @@ void main() {
     usedProgram = null;
     boundTexture = null;
     boundVao = null;
-    gl.bindVertexArray(null)
+    gl.bindVertexArray(null);
     lastTextMeasurement = null;
     gl.enable(gl.BLEND);
-    gl.blendFuncSeparate(currentBlending.srcRGB, currentBlending.dstRGB, currentBlending.srcAlpha, currentBlending.dstAlpha);
+    gl.blendFuncSeparate(
+      currentBlending.srcRGB,
+      currentBlending.dstRGB,
+      currentBlending.srcAlpha,
+      currentBlending.dstAlpha
+    );
     gl.blendEquation(currentBlending.equation);
     gl.disable(gl.CULL_FACE);
     gl.lineWidth(1);
@@ -3302,7 +3515,7 @@ void main() {
           textureObj = new Texture2D(mesh);
           mesh.myData.texture = textureObj;
           mesh.update(Update_flags);
-        };
+        }
         if (!(textureObj instanceof Texture2D)) return;
         textureObj.main.loading = true;
         textureObj.main.failedToLoad = false;
@@ -3791,7 +4004,14 @@ void main() {
           );
           if (!output || mesh.destroyed) return;
           if (output.indices) {
-            uploadBuffer(mesh, "indices", output.indices, 1, -1, gl.ELEMENT_ARRAY_BUFFER);
+            uploadBuffer(
+              mesh,
+              "indices",
+              output.indices,
+              1,
+              -1,
+              gl.ELEMENT_ARRAY_BUFFER
+            );
           }
           if (output.xyz) {
             uploadBuffer(mesh, "position", output.xyz, 3, 0);
@@ -4125,10 +4345,15 @@ void main() {
         if (mesh.vaoDirty) mesh.createVao();
         if (mesh.lengthsMismatch) return;
 
-        const buffers = mesh.buffers, data = mesh.data;
+        const buffers = mesh.buffers,
+          data = mesh.data;
 
-        let program = programs.get(globalFlagsString+"|"+mesh.flagsString);
-        if (!program) program = programs.create(globalFlagsString+"|"+mesh.flagsString, [...globalFlagsArray, ...mesh.flagsArray]);
+        let program = programs.get(globalFlagsString + "|" + mesh.flagsString);
+        if (!program)
+          program = programs.create(
+            globalFlagsString + "|" + mesh.flagsString,
+            [...globalFlagsArray, ...mesh.flagsArray]
+          );
         if (!program.program) return;
 
         if (boundVao !== mesh.vao) {
@@ -4145,8 +4370,14 @@ void main() {
         if (blending !== currentBlending) {
           if (blending.enabled) {
             if (!currentBlending.enabled) gl.enable(gl.BLEND);
-            gl.blendFuncSeparate(blending.srcRGB, blending.dstRGB, blending.srcAlpha, blending.dstAlpha);
-            if (blending.equation !== currentBlending.equation) gl.blendEquation(blending.equation);
+            gl.blendFuncSeparate(
+              blending.srcRGB,
+              blending.dstRGB,
+              blending.srcAlpha,
+              blending.dstAlpha
+            );
+            if (blending.equation !== currentBlending.equation)
+              gl.blendEquation(blending.equation);
           } else if (currentBlending.enabled) {
             gl.disable(gl.BLEND);
           }
@@ -4157,7 +4388,7 @@ void main() {
           if (culling.enabled) {
             if (!currentCulling.enabled) gl.enable(gl.CULL_FACE);
             gl.cullFace(culling.face);
-          } else if(currentCulling.enabled) {
+          } else if (currentCulling.enabled) {
             gl.disable(gl.CULL_FACE);
           }
           currentCulling = culling;
@@ -4175,19 +4406,26 @@ void main() {
           //gl.uniform1i(program.uloc.u_texture, 0);
         }
 
-        if (data.alphaTest > 0 && program.uval.u_alpha_threshold !== data.alphaTest) {
+        if (
+          data.alphaTest > 0 &&
+          program.uval.u_alpha_threshold !== data.alphaTest
+        ) {
           program.uval.u_alpha_threshold = data.alphaTest;
           gl.uniform1f(program.uloc.u_alpha_threshold, data.alphaTest);
         }
-        if ((
-          data.primitives === gl.LINES ||
-          data.primitives === gl.LINE_STRIP ||
-          data.primitives === gl.LINE_LOOP
-        ) && currentLineWidth !== data.primitivesSize) {
+        if (
+          (data.primitives === gl.LINES ||
+            data.primitives === gl.LINE_STRIP ||
+            data.primitives === gl.LINE_LOOP) &&
+          currentLineWidth !== data.primitivesSize
+        ) {
           gl.lineWidth(data.primitivesSize);
           currentLineWidth = data.primitivesSize;
         }
-        if (data.primitives === gl.POINTS && program.uval.u_point_size !== data.primitivesSize) {
+        if (
+          data.primitives === gl.POINTS &&
+          program.uval.u_point_size !== data.primitivesSize
+        ) {
           gl.uniform1f(program.uloc.u_point_size, data.primitivesSize);
           program.uval.u_point_size = data.primitivesSize;
         }
@@ -4214,7 +4452,13 @@ void main() {
         }
 
         if (globalMin < globalMax) {
-          gl.bufferSubData(gl.UNIFORM_BUFFER, globalMin*4, globalArray, globalMin, globalMax-globalMin);
+          gl.bufferSubData(
+            gl.UNIFORM_BUFFER,
+            globalMin * 4,
+            globalArray,
+            globalMin,
+            globalMax - globalMin
+          );
           globalMin = globalArray.length;
           globalMax = 0;
         }
@@ -4304,22 +4548,31 @@ void main() {
           }
           const costume = target.sprite.costumes[costumeIndex];
           // was roughly 4x faster in benchmarks
-          if (costume.asset.assetType.contentType === "image/png" && window.createImageBitmap) { 
-            const blob = new Blob([costume.asset.data], { type: costume.asset.assetType.contentType });
+          if (
+            costume.asset.assetType.contentType === "image/png" &&
+            window.createImageBitmap
+          ) {
+            const blob = new Blob([costume.asset.data], {
+              type: costume.asset.assetType.contentType,
+            });
             createImageBitmap(blob, {
               imageOrientation: "none",
               premultiplyAlpha: "premultiply",
-            }).then((imageBitmap) => {
-              resolve({
-                width: imageBitmap.width,
-                height: imageBitmap.height,
-                data: imageBitmap,
+            })
+              .then((imageBitmap) => {
+                resolve({
+                  width: imageBitmap.width,
+                  height: imageBitmap.height,
+                  data: imageBitmap,
+                });
+              })
+              .catch(() => {
+                resolve(null);
               });
-            }).catch(() => {
-              resolve(null);
-            });
           } else {
-            const blob = new Blob([costume.asset.data], { type: costume.asset.assetType.contentType });
+            const blob = new Blob([costume.asset.data], {
+              type: costume.asset.assetType.contentType,
+            });
             const url = URL.createObjectURL(blob);
             // eslint-disable-next-line extension/check-can-fetch
             const img = new Image();
@@ -5537,7 +5790,8 @@ void main() {
       def: function ({ SPACE, X, Y, Z }) {
         fogSpace = Cast.toString(SPACE);
         fogPosition = [Cast.toNumber(X), Cast.toNumber(Y), Cast.toNumber(Z)];
-        fogPositionEnabled = fogPosition[0] !== 0 || fogPosition[1] !== 0 || fogPosition[2] !== 0;
+        fogPositionEnabled =
+          fogPosition[0] !== 0 || fogPosition[1] !== 0 || fogPosition[2] !== 0;
         updateGlobalFlags();
         updateFogUBO();
       },
