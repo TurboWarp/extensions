@@ -14,6 +14,7 @@
         color1: "#FF791A",
         color2: "#E15D00",
         menuIconURI: menuIconURI,
+        externalCommunication: false,
         blocks: [
           {
             opcode: "setVariableTo",

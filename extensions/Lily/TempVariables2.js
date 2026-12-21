@@ -39,6 +39,7 @@
         name: Scratch.translate("Temporary Variables"),
         color1: "#FF791A",
         color2: "#E15D00",
+        externalCommunication: false,
         blocks: [
           label(Scratch.translate("Thread Variables"), false),
 
@@ -260,7 +261,7 @@
       if (!Object.prototype.hasOwnProperty.call(util.stackFrame, "index")) {
         util.stackFrame.index = 0;
       }
-      if (util.stackFrame.index < Number(args.NUM)) {
+      if (util.stackFrame.index < Scratch.Cast.toNumber(args.NUM)) {
         util.stackFrame.index++;
         vars[args.VAR] = util.stackFrame.index;
         return true;
