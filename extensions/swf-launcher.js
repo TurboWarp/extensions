@@ -1,7 +1,7 @@
 // Name: SWF Launcher
 // ID: swflauncher
 // Description: Open Flash (.swf) links in a new browser tab or Ruffle web player.
-// By: ВашеИмяНаGitHub <https://mit.edu>
+// By: SchrOffice <https://github.com>
 // License: MPL-2.0
 
 (function (Scratch) {
