@@ -4,7 +4,6 @@ import * as pathUtil from "node:path";
 import * as urlUtil from "node:url";
 import AdmZip from "adm-zip";
 import chokidar from "chokidar";
-import spdxParser from "spdx-expression-parse";
 import { imageSize } from "image-size";
 import ExtendedJSON from "@turbowarp/json";
 import compatibilityAliases from "./compatibility-aliases.js";
@@ -275,6 +274,7 @@ class ExtensionFile extends BuildFile {
       );
     }
 
+    const { default: spdxParser } = await import("spdx-expression-parse");
     try {
       // Don't care about the result for now -- just see if it parses.
       spdxParser(metadata.license);

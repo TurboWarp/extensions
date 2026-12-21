@@ -449,7 +449,7 @@ set [my mesh] bone indices [listIndices v] weights [listWeights v] count per ver
 ```
 Used for setting bone indices and weights.
 Count per vertex must be in range between 1 and 4.
-Indices start from 1.
+Indices start from 0.
 Weights are not used when count per vertex is 1.
 Length of supplied indices and weights lists have to match and be divisible by "count per vertex".
 
@@ -964,12 +964,13 @@ Configures custom rectangular areas for different purposes for the currently act
 Viewport box specifies the area to which the rendered image will be stretched to cover from it's normal -1 to 1 range.
 Clipping box specifies the area in which pixels are allowed to be modified.
 Readback box specifies the area from which reading to list and reading to data URI blocks will read the pixels.
+Fractional values are rounded to the nearest integers.
 
 > [!NOTE]  
 > Coordinates are specified in **real pixels** starting from the bottom left corner, **not scratch units**. You can get the size of the Simple3D layer in pixels from either:
 ```scratch
-(stage width :: sensing)
-(stage height :: sensing)
+(canvas width :: sensing)
+(canvas height :: sensing)
 
 (render target [width v] :: sensing)
 (render target [height v] :: sensing)
