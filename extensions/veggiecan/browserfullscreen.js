@@ -52,6 +52,7 @@
         color3: "#9D5D0E",
         blockIconURI: icon,
         name: Scratch.translate("Browser Fullscreen"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "fullscreen",
@@ -89,11 +90,17 @@
             acceptReporters: true,
             items: [
               {
-                text: Scratch.translate("enter"),
+                text: Scratch.translate({
+                  default: "enter",
+                  description: "As in 'enter fullscreen'",
+                }),
                 value: "enter",
               },
               {
-                text: Scratch.translate("exit"),
+                text: Scratch.translate({
+                  default: "exit",
+                  description: "As in 'exit fullscreen'",
+                }),
                 value: "exit",
               },
             ],

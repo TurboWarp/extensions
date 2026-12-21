@@ -60,6 +60,7 @@
       return {
         id: "cs2627883NumericalEncoding",
         name: Scratch.translate("Numerical Encoding V1"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "NumericalEncode",

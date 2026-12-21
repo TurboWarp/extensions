@@ -26,6 +26,7 @@
         color1: "#aaaaaa",
         color2: "#888888",
         color3: "#888888",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "true",

@@ -19,6 +19,7 @@
         color2: "#C94FC9",
         color3: "#BD42BD",
         name: Scratch.translate("Sound Expanded"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "startLooping",

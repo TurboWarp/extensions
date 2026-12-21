@@ -20,6 +20,7 @@
         name: "McUtils",
         color1: "#ec2020",
         color3: "#ffe427",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "managerReporter",

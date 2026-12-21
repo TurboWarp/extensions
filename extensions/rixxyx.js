@@ -30,6 +30,7 @@
         id: "RixxyX",
         // eslint-disable-next-line extension/should-translate
         name: "RixxyX",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "notEquals",

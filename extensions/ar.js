@@ -519,6 +519,7 @@
         color2: "#bd0000",
         color3: "#af0100",
         docsURI: "https://extensions.turbowarp.org/ar",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "enterAR",
