@@ -41,7 +41,9 @@
 
   const _btoa = (string) => {
     const bytes = new TextEncoder().encode(string);
-    const binString = Array.from(bytes, (byte) => String.fromCodePoint(byte)).join("");
+    const binString = Array.from(bytes, (byte) =>
+      String.fromCodePoint(byte)
+    ).join("");
 
     return btoa(binString);
   };
@@ -272,7 +274,7 @@
 
       const { canvas, context } = ImageHelper.getHelper();
       const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-      
+
       if (cacheKey !== null) {
         ImageCache.set(cacheKey, {
           data: ImageHelper._cloneImageData(imageData),
@@ -1751,7 +1753,7 @@
       ImageHelper.canvasPadding = Math.max(0, Cast.toNumber(args.VALUE));
       ImageCache.clear(); // some images might be cached with bigger padding.
     }
-  
+
     async maskImage(args) {
       const image = await ImageHelper.newImage(args.IMG);
       const maskImage = await ImageHelper.newImage(args.MASK);
@@ -2035,7 +2037,9 @@
       const rgba = ImageHelper.hexToRgba(args.COLOR);
       const start = (Math.round(Cast.toNumber(args.NUM)) - 1) * 4;
       const end =
-        args.NUM2 === undefined ? start + 4 : Math.round(Cast.toNumber(args.NUM2)) * 4;
+        args.NUM2 === undefined
+          ? start + 4
+          : Math.round(Cast.toNumber(args.NUM2)) * 4;
 
       ImageHelper.prepCanvas(image);
       const result = ImageHelper.forEachPixel((pixel) => rgba, { start, end });
