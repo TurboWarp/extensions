@@ -2,14 +2,16 @@
 // ID: imgEffectsSP
 // Description: Apply a variety of visual effects to images.
 // By: SharkPool
-// Licence: MIT
+// License: MIT
 
-// Version V.3.0.02
+// Version V.3.0.1
 
 (function (Scratch) {
   "use strict";
-  if (!Scratch.extensions.unsandboxed)
+
+  if (!Scratch.extensions.unsandboxed) {
     throw new Error("Image Effects must run unsandboxed");
+  }
 
   const menuIconURI =
     "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNDUuOTU1IiBoZWlnaHQ9IjE0NS45NTUiIHZpZXdCb3g9IjAgMCAxNDUuOTU1IDE0NS45NTUiPjxwYXRoIGQ9Ik0wIDcyLjk3N0MwIDMyLjY3MiAzMi42NzIgMCA3Mi45NzcgMHM3Mi45NzcgMzIuNjcyIDcyLjk3NyA3Mi45NzctMzIuNjcyIDcyLjk3Ny03Mi45NzcgNzIuOTc3UzAgMTEzLjI4MiAwIDcyLjk3NyIgZmlsbD0iIzc3NGRjYiIvPjxwYXRoIGQ9Ik04Ljg2MyA3Mi45NzdjMC0zNS40MSAyOC43MDUtNjQuMTE1IDY0LjExNS02NC4xMTVzNjQuMTE0IDI4LjcwNSA2NC4xMTQgNjQuMTE1LTI4LjcwNSA2NC4xMTYtNjQuMTE1IDY0LjExNlM4Ljg2MiAxMDguMzg3IDguODYyIDcyLjk3N3oiIGZpbGw9IiM5NmYiLz48cGF0aCBkPSJNMTA1LjI3OCA3NC44MDljLTIuMDQgMS4xODQtMTAuMTg2LjE4Ny0xMS42NTUgMS44NzQtNS43MjMgNi41NzItNS41NTkgMjIuNzgyLTYuMTkgMjQtLjc5MyAxLjUzLTIuNzkyIDIuMDQ1LTMuODUzIDAtLjg3LTEuNjgyLjE0Mi0xNy45ODgtNS44NzQtMjMuOTg2LTEuMzA1LTEuMzAyLTkuMzM1LS45NC0xMC45Ny0xLjg4OHMtMi4wNC0zLjE0NiAwLTQuMzNjMi4wMzktMS4xODMgOS42LS4xOSAxMS42NzktMy40MyA0LjIxNS01LjI5NSA0LjUzNy0yMS4yMzIgNS4xNjUtMjIuNDQ0Ljc5My0xLjUzIDIuNzkyLTIuMDQ2IDMuODUzIDAgLjgzOSAxLjYxOCAxLjMxOSAxNi43NDQgNi44NyAyMy4yNzggMS40NjkgMS43MyA5LjUxMyAxLjc0OCAxMC45NzUgMi41OTZzMi4wNCAzLjE0NyAwIDQuMzN6IiBmaWxsPSIjZmZmIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNCIvPjxwYXRoIGQ9Ik02NS44MDMgNTIuNzY3Yy0xLjA2Ni42MTgtNS43MzMuNjMtNi44MDUgMS44OTMtNC4wNDggNC43NjUtMi41OTggNy43OTYtMy4yMSA4Ljk3NS0uNzczIDEuNDkzLTIuMjMgMS4xMTYtMi44MSAwLS40NTctLjg4NC40NTEtNC4wMi0zLjQ3NC04Ljg1NC0xLjAzLTEuMjY5LTQuMjIyLTEuMzUyLTUuNzA5LTIuMjE1cy0xLjE5Mi0yLjQ2NiAwLTMuMTU4IDQuODQ4LS4yMjcgNS44LTEuMTc2YzQuMzg3LTQuMzc0IDIuNzQ5LTcuMjY2IDMuMzg0LTguNDkyLjc3NC0xLjQ5MiAyLjIzMi0xLjExNSAyLjgxIDAgLjQ2Ljg4OC0xLjQ2IDMuNzA5IDIuNzE0IDguNTAyIDEuMDcxIDEuMjMgNS44MTIuNTAzIDcuMyAxLjM2NnMxLjA2NiAyLjU0IDAgMy4xNTl6TTQzLjU4NSA5NS4yNzZjMS4wNjYtLjYxOSA1LjczMi0uNjMyIDYuODA0LTEuODkzIDQuMDQ4LTQuNzY2IDIuNTk4LTcuNzk2IDMuMjEtOC45NzYuNzczLTEuNDkyIDIuMjMxLTEuMTE2IDIuODEgMCAuNDU4Ljg4NC0uNDUgNC4wMiAzLjQ3NCA4Ljg1NCAxLjAzIDEuMjcgNC4yMjIgMS4zNTIgNS43MSAyLjIxNSAxLjQ4Ni44NjMgMS4xOTEgMi40NjYgMCAzLjE1OC0xLjE5My42OTItNC44NDkuMjI3LTUuOCAxLjE3Ni00LjM4OCA0LjM3NC0yLjc1IDcuMjY2LTMuMzg1IDguNDkyLS43NzMgMS40OTItMi4yMzEgMS4xMTYtMi44MSAwLS40Ni0uODg3IDEuNDYtMy43MDktMi43MTMtOC41MDItMS4wNzItMS4yMy01LjgxMy0uNTAzLTcuMy0xLjM2NnMtMS4wNjctMi41NCAwLTMuMTU4eiIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuNSIvPjwvc3ZnPg==";
@@ -17,39 +19,32 @@
   const Cast = Scratch.Cast;
   const runtime = Scratch.vm.runtime;
 
-  /**
-   * Generates an item for a block dropdown menu.
-   *
-   * @param text {String} Text value of menu item
-   * @param value {String|undefined} Value of menu item, uses 'text' param if undefined
-   * @returns Menu item object
-   */
-  const genMenuItem = (text, value) => {
-    return {
-      text: Scratch.translate(text),
-      value: value ?? text,
-    };
-  };
-
   const INVALID_IMG = "Invalid image. Must be a valid URL, Data.URI, or SVG";
   const DEFAULT_IMG_VALUE = "...";
   const EFFECTS_MENU = [
-    genMenuItem("saturation"),
-    genMenuItem("contrast"),
-    genMenuItem("opaque"),
-    genMenuItem("glitch"),
-    genMenuItem("chunk glitch"),
-    genMenuItem("clip glitch"),
-    genMenuItem("vignette"),
-    genMenuItem("ripple"),
-    genMenuItem("displacement"),
-    genMenuItem("posterize"),
-    genMenuItem("blur"),
-    genMenuItem("sepia"),
-    genMenuItem("scanlines"),
-    genMenuItem("grain"),
-    genMenuItem("cubism"),
+    { text: Scratch.translate("saturation"), value: "saturation" },
+    { text: Scratch.translate("contrast"), value: "contrast" },
+    { text: Scratch.translate("opaque"), value: "opaque" },
+    { text: Scratch.translate("glitch"), value: "glitch" },
+    { text: Scratch.translate("chunk glitch"), value: "chunk glitch" },
+    { text: Scratch.translate("clip glitch"), value: "clip glitch" },
+    { text: Scratch.translate("vignette"), value: "vignette" },
+    { text: Scratch.translate("ripple"), value: "ripple" },
+    { text: Scratch.translate("displacement"), value: "displacement" },
+    { text: Scratch.translate("posterize"), value: "posterize" },
+    { text: Scratch.translate("blur"), value: "blur" },
+    { text: Scratch.translate("sepia"), value: "sepia" },
+    { text: Scratch.translate("scanlines"), value: "scanlines" },
+    { text: Scratch.translate("grain"), value: "grain" },
+    { text: Scratch.translate("cubism"), value: "cubism" },
   ];
+
+  const _btoa = (string) => {
+    const bytes = new TextEncoder().encode(string);
+    const binString = Array.from(bytes, (byte) => String.fromCodePoint(byte)).join("");
+
+    return btoa(binString);
+  };
 
   class ImageCache {
     /**
@@ -57,6 +52,8 @@
      * @property {HTMLImageElement} img Image element
      * @property {ImageData} data Image data
      */
+
+    static MAX_ITEMS = 100;
 
     /** @type {Map<String, ImageItem>} */
     static cache = new Map();
@@ -68,11 +65,9 @@
     static getHash(source) {
       // Create an ID from the image source that can be used for caching.
       // Hash the source to minimize it for cache.
-      const rawData = source.split(",").pop();
-
       let hash = 0x811c9dc5;
-      for (let i = 0; i < rawData.length; i++) {
-        hash ^= rawData.charCodeAt(i);
+      for (let i = 0; i < source.length; i++) {
+        hash ^= source.charCodeAt(i);
         hash = Math.imul(hash, 0x01000193);
       }
 
@@ -86,6 +81,12 @@
         img: image.src ?? oldCache.img,
         data: image.data ?? oldCache.data,
       });
+
+      if (ImageCache.cache.size > ImageCache.MAX_ITEMS) {
+        // Remove the oldest cached item to keep the cache at 100 items.
+        const firstKey = ImageCache.cache.keys().next().value;
+        ImageCache.cache.delete(firstKey);
+      }
     }
 
     static get(hash) {
@@ -112,10 +113,7 @@
       if (!input) return null;
 
       if (input.startsWith("<svg")) {
-        /* global Base64 */
-        const data =
-          typeof Base64 !== "undefined" ? Base64.toBase64(input) : btoa(input);
-        return `data:image/svg+xml;base64,${data}`;
+        return `data:image/svg+xml;base64,${_btoa(input)}`;
       }
 
       const isURL = input.startsWith("http");
@@ -200,11 +198,20 @@
       const dstWidth = opt_width ?? srcWidth;
       const dstHeight = opt_height ?? srcHeight;
 
+      const flipX = dstWidth < 0;
+      const flipY = dstHeight < 0;
+      const width = Math.abs(dstWidth);
+      const height = Math.abs(dstHeight);
+
       ImageHelper.currentImageHash = image._spHash;
-      ImageHelper._clearStage(dstWidth, dstHeight, padding);
+      ImageHelper._clearStage(width, height, padding);
       context.save();
-      context.scale(dstWidth < 0 ? -1 : 1, dstHeight < 0 ? -1 : 1);
-      ImageHelper.drawImage(image, dstWidth, dstHeight);
+      context.translate(
+        flipX ? context.canvas.width : 0,
+        flipY ? context.canvas.height : 0
+      );
+      context.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+      ImageHelper.drawImage(image, width, height);
       context.restore();
     }
 
@@ -217,8 +224,11 @@
       if (cached.img) return cached.img;
 
       return new Promise((resolve) => {
-        Scratch.canFetch(source).then((canFetch) => {
-          if (!canFetch) resolve(null);
+        Scratch.canFetch(source).then((allowed) => {
+          if (!allowed) {
+            resolve(null);
+            return;
+          }
 
           // eslint-disable-next-line extension/check-can-fetch
           const img = new Image();
@@ -262,9 +272,12 @@
 
       const { canvas, context } = ImageHelper.getHelper();
       const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-      ImageCache.set(cacheKey, {
-        data: ImageHelper._cloneImageData(imageData),
-      });
+      
+      if (cacheKey !== null) {
+        ImageCache.set(cacheKey, {
+          data: ImageHelper._cloneImageData(imageData),
+        });
+      }
 
       return imageData;
     }
@@ -335,6 +348,15 @@
 
       runtime.on("PROJECT_STOP_ALL", () => ImageCache.clear());
       runtime.on("PROJECT_START", () => ImageCache.clear());
+      runtime.on("RUNTIME_DISPOSED", () => {
+        this.colorThreshold = 10;
+        this.mask.pos = [0, 0];
+        this.mask.scale = [100, 100];
+        this.mask.direction = 90;
+        this.shardPieces = [];
+
+        ImageHelper.canvasPadding = 0;
+      });
     }
     getInfo() {
       return {
@@ -493,7 +515,7 @@
             opcode: "applyAbberationEffect",
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate(
-              "set abberation effect of [SVG] to [PERCENTAGE] % on [DIRECT] axis with [COLOR1] and [COLOR2]"
+              "set aberration effect of [SVG] to [PERCENTAGE] % on [DIRECT] axis with [COLOR1] and [COLOR2]"
             ),
             arguments: {
               SVG: {
@@ -851,7 +873,7 @@
             opcode: "audioToImage",
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate(
-              "convert audio URI [AUDIO_URI] to PNG with width [W]"
+              "convert audio URI [AUDIO_URI] to rng noise with width [W]"
             ),
             arguments: {
               AUDIO_URI: {
@@ -863,24 +885,33 @@
           },
         ],
         menus: {
-          POSITIONS: [genMenuItem("x"), genMenuItem("y")],
-          REMOVAL: [
-            genMenuItem("under"),
-            genMenuItem("over"),
-            genMenuItem("equal to"),
+          POSITIONS: [
+            { text: Scratch.translate("x"), value: "x" },
+            { text: Scratch.translate("y"), value: "y" },
           ],
-          DOMINANT: [genMenuItem("most"), genMenuItem("least")],
+          REMOVAL: [
+            { text: Scratch.translate("under"), value: "under" },
+            { text: Scratch.translate("over"), value: "over" },
+            { text: Scratch.translate("equal to"), value: "equal to" },
+          ],
+          DOMINANT: [
+            { text: Scratch.translate("most"), value: "most" },
+            { text: Scratch.translate("least"), value: "least" },
+          ],
           MASKING: [
-            genMenuItem("clip"),
-            genMenuItem("cutout"),
-            genMenuItem("overlay"),
+            { text: Scratch.translate("clip"), value: "clip" },
+            { text: Scratch.translate("cutout"), value: "cutout" },
+            { text: Scratch.translate("overlay"), value: "overlay" },
           ],
           PIXELTYPE: [
-            genMenuItem("width"),
-            genMenuItem("height"),
-            genMenuItem("total"),
+            { text: Scratch.translate("width"), value: "width" },
+            { text: Scratch.translate("height"), value: "height" },
+            { text: Scratch.translate("total"), value: "total" },
           ],
-          fileType: [genMenuItem("content"), genMenuItem("data.URI")],
+          fileType: [
+            { text: Scratch.translate("content"), value: "content" },
+            { text: Scratch.translate("data.URI"), value: "data.URI" },
+          ],
           EFFECTS: { acceptReporters: true, items: EFFECTS_MENU },
         },
       };
@@ -1088,7 +1119,7 @@
     }
 
     _posterize(_, value) {
-      const numLevels = Math.max(value / 10, 1) - 1;
+      const numLevels = Math.max(2, Math.round(value / 10)) - 1;
       return ImageHelper.forEachPixel((pixel) => {
         return [
           Math.round((pixel[0] * numLevels) / 255) * (255 / numLevels),
@@ -1113,7 +1144,7 @@
       const lineBrightness = [];
 
       return ImageHelper.forEachPixel((pixel, index) => {
-        const y = Math.floor((index * 4) / context.canvas.width);
+        const y = Math.floor(index / context.canvas.width);
 
         if (lineBrightness[y] === undefined) {
           lineBrightness[y] =
@@ -1720,7 +1751,7 @@
       ImageHelper.canvasPadding = Math.max(0, Cast.toNumber(args.VALUE));
       ImageCache.clear(); // some images might be cached with bigger padding.
     }
-
+  
     async maskImage(args) {
       const image = await ImageHelper.newImage(args.IMG);
       const maskImage = await ImageHelper.newImage(args.MASK);
@@ -1731,8 +1762,8 @@
       ImageHelper.prepCanvas(image);
 
       const mask = this.mask;
-      const scaleW = maskImage.width * (mask.scale[0] / 50);
-      const scaleH = maskImage.height * (mask.scale[1] / 50);
+      const scaleW = maskImage.width * (mask.scale[0] / 100);
+      const scaleH = maskImage.height * (mask.scale[1] / 100);
       const cutX = mask.pos[0] + image.width / 2 - scaleW / 2;
       const cutY = mask.pos[1] - image.height / 2 + scaleH / 2;
 
@@ -1938,10 +1969,16 @@
         .sort((a, b) => a[1] - b[1])
         .map((c) => c[0]);
 
+      if (sortedColors.length === 0) {
+        // Not enough data to compute, return transparent.
+        return "#00000000";
+      }
+
       const rgba =
         args.TYPE === "most"
           ? sortedColors[sortedColors.length - 1]
           : sortedColors[0];
+
       return ImageHelper.rgbaToHex(rgba.split(","));
     }
 
@@ -1967,6 +2004,8 @@
       const image = await ImageHelper.newImage(args.URI);
       if (!image) return INVALID_IMG;
 
+      const oldPadding = ImageHelper.canvasPadding;
+      ImageHelper.canvasPadding = 0; // Temporarily disabled padding for this block.
       ImageHelper.prepCanvas(image);
 
       const pixel = Cast.toNumber(args.NUM);
@@ -1975,9 +2014,11 @@
         const y = Math.floor((pixel - 1) / image.width);
 
         const rgba = ImageHelper.context.getImageData(x, y, 1, 1).data;
+        ImageHelper.canvasPadding = oldPadding;
         return ImageHelper.rgbaToHex(rgba);
       }
 
+      ImageHelper.canvasPadding = oldPadding;
       return "#000000";
     }
 
@@ -1988,14 +2029,19 @@
       const image = await ImageHelper.newImage(args.URI);
       if (!image) return INVALID_IMG;
 
+      const oldPadding = ImageHelper.canvasPadding;
+      ImageHelper.canvasPadding = 0; // Temporarily disabled padding for this block.
+
       const rgba = ImageHelper.hexToRgba(args.COLOR);
-      const start = (Cast.toNumber(args.NUM) - 1) * 4;
+      const start = (Math.round(Cast.toNumber(args.NUM)) - 1) * 4;
       const end =
-        (args.NUM2 === undefined ? start : Cast.toNumber(args.NUM2) * 4) + 4;
-      const options = { start, end };
+        args.NUM2 === undefined ? start + 4 : Math.round(Cast.toNumber(args.NUM2)) * 4;
 
       ImageHelper.prepCanvas(image);
-      return ImageHelper.forEachPixel((pixel) => rgba, options);
+      const result = ImageHelper.forEachPixel((pixel) => rgba, { start, end });
+
+      ImageHelper.canvasPadding = oldPadding;
+      return result;
     }
 
     async svgToBitmap(args) {
@@ -2009,6 +2055,9 @@
     async convertImageToSVG(args) {
       const image = await ImageHelper.newImage(args.URI);
       if (!image) return INVALID_IMG;
+
+      const oldPadding = ImageHelper.canvasPadding;
+      ImageHelper.canvasPadding = 0; // Temporarily disabled padding for this block.
 
       ImageHelper.prepCanvas(image);
       const { width, height } = image;
@@ -2098,10 +2147,11 @@
         svg.appendChild(node);
       }
 
+      ImageHelper.canvasPadding = oldPadding;
       const svgString = new XMLSerializer().serializeToString(svg);
       return args.TYPE === "content"
         ? svgString
-        : `data:image/svg+xml;base64,${btoa(svgString)}`;
+        : `data:image/svg+xml;base64,${_btoa(svgString)}`;
     }
 
     async makeSVGimage(args) {
@@ -2118,7 +2168,7 @@
 
       return args.TYPE === "content"
         ? svg
-        : `data:image/svg+xml;base64,${btoa(svg)}`;
+        : `data:image/svg+xml;base64,${_btoa(svg)}`;
     }
 
     async stretchImg(args) {
