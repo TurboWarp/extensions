@@ -1097,9 +1097,9 @@
     }
 
     _validateColor(color, callback) {
-      const match = Cast.toString(color).toLowerCase().match(
-        /^url\(['"]?([A-Za-z0-9\-_.!~*'();/?:@&=+$,#%]+)['"]?\)$/
-      );
+      const match = Cast.toString(color)
+        .toLowerCase()
+        .match(/^url\(['"]?([A-Za-z0-9\-_.!~*'();/?:@&=+$,#%]+)['"]?\)$/);
 
       if (!match) callback(color);
       else {
