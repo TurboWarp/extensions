@@ -1097,7 +1097,7 @@
     }
 
     _validateColor(color, callback) {
-      const match = Cast.toString(color).match(
+      const match = Cast.toString(color).toLowerCase().match(
         /^url\(['"]?([A-Za-z0-9\-_.!~*'();/?:@&=+$,#%]+)['"]?\)$/
       );
 
