@@ -21,11 +21,11 @@
   const DataKey = Symbol("DICandSPmonitorsPlus_monitorData");
 
   const menuIconURI =
-"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjEiIGhlaWdodD0iMzIxIiB2aWV3Qm94PSIwIDAgMzIxIDMyMSI+PGcgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIj48cGF0aCBkPSJNMTQuNSAxNjAuNWMwLTgwLjYzNCA2NS4zNjYtMTQ2IDE0Ni0xNDZzMTQ2IDY1LjM2NiAxNDYgMTQ2LTY1LjM2NiAxNDYtMTQ2IDE0Ni0xNDYtNjUuMzY2LTE0Ni0xNDYiIGZpbGw9IiNmZjhjMWEiLz48cGF0aCBkPSJNODkuNTg3IDY0LjU0YzYuMjE1IDIuNzMgOS4wNDUgOS45NzcgNi4zMjcgMTYuMTk3YTE3MS43IDE3MS43IDAgMCAwLTE0LjMxNSA2OC45MjZjMCAyNC41MyA1LjEyIDQ3LjgzIDE0LjMyNyA2OC45MjYgMi40NzMgNi4xNzQtLjQwNSAxMy4xOTUtNi41IDE1Ljg1N3MtMTMuMjAxIDAtMTYuMDQ5LTYuMDFhMTk2LjMgMTk2LjMgMCAwIDEtMTYuMzk0LTc4Ljc3M2MwLTI3Ljk4OSA1Ljg0Ni01NC42NDggMTYuMzk0LTc4Ljc3MmExMi4zMSAxMi4zMSAwIDAgMSAxNi4yMS02LjM1MW0xMDIuMjk0IDQ4LjE5OWEzNi45MiAzNi45MiAwIDAgMC0yOC44MjYgMTMuODU5bC00LjAzNyA1LjA0Ni0xLjM2Ni0zLjQzNGEyNC42MiAyNC42MiAwIDAgMC0yMi44NDQtMTUuNDcxaC0zLjk3NmMtNi43OTcgMC0xMi4zMDggNS41MS0xMi4zMDggMTIuMzA4czUuNTEgMTIuMzA4IDEyLjMwOCAxMi4zMDhoMy45NzZsNi41NDggMTYuMzctMTIuNzQgMTUuOTRhMTIuMyAxMi4zIDAgMCAxLTkuNjEyIDQuNjE1aC0uNDhjLTYuNzk4IDAtMTIuMzA4IDUuNTEtMTIuMzA4IDEyLjMwOHM1LjUxIDEyLjMwOCAxMi4zMDggMTIuMzA4aC40OGEzNi45MiAzNi45MiAwIDAgMCAyOC44MjYtMTMuODU5bDQuMDM3LTUuMDQ2IDEuMzY2IDMuNDM0YTI0LjYyIDI0LjYyIDAgMCAwIDIyLjg1NiAxNS40NzFoMy45NzZjNi43OTggMCAxMi4zMDgtNS41MSAxMi4zMDgtMTIuMzA4cy01LjUxLTEyLjMwOC0xMi4zMDgtMTIuMzA4aC0zLjk3NmwtNi41NDctMTYuMzcgMTIuNzM5LTE1Ljk0YTEyLjMgMTIuMyAwIDAgMSA5LjYxMi00LjYxNWguNDhjNi43OTggMCAxMi4zMDgtNS41MSAxMi4zMDgtMTIuMzA4cy01LjUxLTEyLjMwOC0xMi4zMDgtMTIuMzA4aC0uNDh6bTIzLjA2Ni0zMi4wMDJjLTIuNjc3LTYuMjIuMTc2LTEzLjQzNSA2LjM4My0xNi4xNDQgNi4yMDctMi43MSAxMy40MzYuMTA1IDE2LjE3NyA2LjI5OGExOTYuMyAxOTYuMyAwIDAgMSAxNi40MDcgNzguNzcyYzAgMjcuOTktNS44NDYgNTQuNjQ5LTE2LjM5NCA3OC43NzNhMTIuMzA4IDEyLjMwOCAwIDEgMS0yMi41NDktOS44NDcgMTcxLjcgMTcxLjcgMCAwIDAgMTQuMzI3LTY4LjkyNmMwLTI0LjUzLTUuMTItNDcuODMtMTQuMzQtNjguOTI2eiIgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIi8+PHBhdGggZD0iTTIxNS42MDUgMjg5LjQ5MWMtMTAuMjYxIDAtMTguNTgtOC4zMTktMTguNTgtMTguNTh2LTkwLjQyNWMwLTEwLjI2MiA4LjMxOS0xOC41OCAxOC41OC0xOC41OGgxLjIzOWMxMC4yNjIgMCAxOC41OCA4LjMxOCAxOC41OCAxOC41OHY5MC40MjVjMCAxMC4yNjEtOC4zMTggMTguNTgtMTguNTggMTguNTh6IiBmaWxsPSIjZmY4YzFhIiBzdHJva2U9IiNmZjhjMWEiIHN0cm9rZS13aWR0aD0iMTIuNSIvPjxwYXRoIGQ9Ik0xNTIuNDMyIDIyNS4wNzljMC0xMC4yNjIgOC4zMTktMTguNTggMTguNTgtMTguNThoOTAuNDI1YzEwLjI2MiAwIDE4LjU4IDguMzE4IDE4LjU4IDE4LjU4djEuMjM5YzAgMTAuMjYxLTguMzE4IDE4LjU4LTE4LjU4IDE4LjU4aC05MC40MjVjLTEwLjI2MSAwLTE4LjU4LTguMzE5LTE4LjU4LTE4LjU4eiIgZmlsbD0iI2ZmOGMxYSIgc3Ryb2tlPSIjZmY4YzFhIiBzdHJva2Utd2lkdGg9IjEyLjUiLz48cGF0aCBkPSJNMTYwLjM4IDIyNS4yOWMwLTYuNzYzIDUuNDgzLTEyLjI0NiAxMi4yNDctMTIuMjQ2aDg3LjI5OWM2Ljc2MyAwIDEyLjI0NiA1LjQ4MyAxMi4yNDYgMTIuMjQ2di44MTdjMCA2Ljc2My01LjQ4MyAxMi4yNDYtMTIuMjQ2IDEyLjI0NmgtODcuM2MtNi43NjMgMC0xMi4yNDYtNS40ODMtMTIuMjQ2LTEyLjI0NnoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTIxNi42ODQgMTY5LjgwMmM2Ljc2NCAwIDEyLjI0NyA1LjQ4MyAxMi4yNDcgMTIuMjQ3djg3LjI5OWMwIDYuNzYzLTUuNDgzIDEyLjI0Ni0xMi4yNDcgMTIuMjQ2aC0uODE2Yy02Ljc2NCAwLTEyLjI0Ni01LjQ4My0xMi4yNDYtMTIuMjQ2di04Ny4yOTljMC02Ljc2NCA1LjQ4Mi0xMi4yNDcgMTIuMjQ2LTEyLjI0N3oiIGZpbGw9IiNmZmYiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTcuNSAxNjAuNWMwLTg0LjUgNjguNS0xNTMgMTUzLTE1M3MxNTMgNjguNSAxNTMgMTUzLTY4LjUgMTUzLTE1MyAxNTMtMTUzLTY4LjUtMTUzLTE1M3oiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2RiNmUwMCIgc3Ryb2tlLXdpZHRoPSIxNSIvPjwvZz48L3N2Zz4=";
+    "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjEiIGhlaWdodD0iMzIxIiB2aWV3Qm94PSIwIDAgMzIxIDMyMSI+PGcgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIj48cGF0aCBkPSJNMTQuNSAxNjAuNWMwLTgwLjYzNCA2NS4zNjYtMTQ2IDE0Ni0xNDZzMTQ2IDY1LjM2NiAxNDYgMTQ2LTY1LjM2NiAxNDYtMTQ2IDE0Ni0xNDYtNjUuMzY2LTE0Ni0xNDYiIGZpbGw9IiNmZjhjMWEiLz48cGF0aCBkPSJNODkuNTg3IDY0LjU0YzYuMjE1IDIuNzMgOS4wNDUgOS45NzcgNi4zMjcgMTYuMTk3YTE3MS43IDE3MS43IDAgMCAwLTE0LjMxNSA2OC45MjZjMCAyNC41MyA1LjEyIDQ3LjgzIDE0LjMyNyA2OC45MjYgMi40NzMgNi4xNzQtLjQwNSAxMy4xOTUtNi41IDE1Ljg1N3MtMTMuMjAxIDAtMTYuMDQ5LTYuMDFhMTk2LjMgMTk2LjMgMCAwIDEtMTYuMzk0LTc4Ljc3M2MwLTI3Ljk4OSA1Ljg0Ni01NC42NDggMTYuMzk0LTc4Ljc3MmExMi4zMSAxMi4zMSAwIDAgMSAxNi4yMS02LjM1MW0xMDIuMjk0IDQ4LjE5OWEzNi45MiAzNi45MiAwIDAgMC0yOC44MjYgMTMuODU5bC00LjAzNyA1LjA0Ni0xLjM2Ni0zLjQzNGEyNC42MiAyNC42MiAwIDAgMC0yMi44NDQtMTUuNDcxaC0zLjk3NmMtNi43OTcgMC0xMi4zMDggNS41MS0xMi4zMDggMTIuMzA4czUuNTEgMTIuMzA4IDEyLjMwOCAxMi4zMDhoMy45NzZsNi41NDggMTYuMzctMTIuNzQgMTUuOTRhMTIuMyAxMi4zIDAgMCAxLTkuNjEyIDQuNjE1aC0uNDhjLTYuNzk4IDAtMTIuMzA4IDUuNTEtMTIuMzA4IDEyLjMwOHM1LjUxIDEyLjMwOCAxMi4zMDggMTIuMzA4aC40OGEzNi45MiAzNi45MiAwIDAgMCAyOC44MjYtMTMuODU5bDQuMDM3LTUuMDQ2IDEuMzY2IDMuNDM0YTI0LjYyIDI0LjYyIDAgMCAwIDIyLjg1NiAxNS40NzFoMy45NzZjNi43OTggMCAxMi4zMDgtNS41MSAxMi4zMDgtMTIuMzA4cy01LjUxLTEyLjMwOC0xMi4zMDgtMTIuMzA4aC0zLjk3NmwtNi41NDctMTYuMzcgMTIuNzM5LTE1Ljk0YTEyLjMgMTIuMyAwIDAgMSA5LjYxMi00LjYxNWguNDhjNi43OTggMCAxMi4zMDgtNS41MSAxMi4zMDgtMTIuMzA4cy01LjUxLTEyLjMwOC0xMi4zMDgtMTIuMzA4aC0uNDh6bTIzLjA2Ni0zMi4wMDJjLTIuNjc3LTYuMjIuMTc2LTEzLjQzNSA2LjM4My0xNi4xNDQgNi4yMDctMi43MSAxMy40MzYuMTA1IDE2LjE3NyA2LjI5OGExOTYuMyAxOTYuMyAwIDAgMSAxNi40MDcgNzguNzcyYzAgMjcuOTktNS44NDYgNTQuNjQ5LTE2LjM5NCA3OC43NzNhMTIuMzA4IDEyLjMwOCAwIDEgMS0yMi41NDktOS44NDcgMTcxLjcgMTcxLjcgMCAwIDAgMTQuMzI3LTY4LjkyNmMwLTI0LjUzLTUuMTItNDcuODMtMTQuMzQtNjguOTI2eiIgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIi8+PHBhdGggZD0iTTIxNS42MDUgMjg5LjQ5MWMtMTAuMjYxIDAtMTguNTgtOC4zMTktMTguNTgtMTguNTh2LTkwLjQyNWMwLTEwLjI2MiA4LjMxOS0xOC41OCAxOC41OC0xOC41OGgxLjIzOWMxMC4yNjIgMCAxOC41OCA4LjMxOCAxOC41OCAxOC41OHY5MC40MjVjMCAxMC4yNjEtOC4zMTggMTguNTgtMTguNTggMTguNTh6IiBmaWxsPSIjZmY4YzFhIiBzdHJva2U9IiNmZjhjMWEiIHN0cm9rZS13aWR0aD0iMTIuNSIvPjxwYXRoIGQ9Ik0xNTIuNDMyIDIyNS4wNzljMC0xMC4yNjIgOC4zMTktMTguNTggMTguNTgtMTguNThoOTAuNDI1YzEwLjI2MiAwIDE4LjU4IDguMzE4IDE4LjU4IDE4LjU4djEuMjM5YzAgMTAuMjYxLTguMzE4IDE4LjU4LTE4LjU4IDE4LjU4aC05MC40MjVjLTEwLjI2MSAwLTE4LjU4LTguMzE5LTE4LjU4LTE4LjU4eiIgZmlsbD0iI2ZmOGMxYSIgc3Ryb2tlPSIjZmY4YzFhIiBzdHJva2Utd2lkdGg9IjEyLjUiLz48cGF0aCBkPSJNMTYwLjM4IDIyNS4yOWMwLTYuNzYzIDUuNDgzLTEyLjI0NiAxMi4yNDctMTIuMjQ2aDg3LjI5OWM2Ljc2MyAwIDEyLjI0NiA1LjQ4MyAxMi4yNDYgMTIuMjQ2di44MTdjMCA2Ljc2My01LjQ4MyAxMi4yNDYtMTIuMjQ2IDEyLjI0NmgtODcuM2MtNi43NjMgMC0xMi4yNDYtNS40ODMtMTIuMjQ2LTEyLjI0NnoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTIxNi42ODQgMTY5LjgwMmM2Ljc2NCAwIDEyLjI0NyA1LjQ4MyAxMi4yNDcgMTIuMjQ3djg3LjI5OWMwIDYuNzYzLTUuNDgzIDEyLjI0Ni0xMi4yNDcgMTIuMjQ2aC0uODE2Yy02Ljc2NCAwLTEyLjI0Ni01LjQ4My0xMi4yNDYtMTIuMjQ2di04Ny4yOTljMC02Ljc2NCA1LjQ4Mi0xMi4yNDcgMTIuMjQ2LTEyLjI0N3oiIGZpbGw9IiNmZmYiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTcuNSAxNjAuNWMwLTg0LjUgNjguNS0xNTMgMTUzLTE1M3MxNTMgNjguNSAxNTMgMTUzLTY4LjUgMTUzLTE1MyAxNTMtMTUzLTY4LjUtMTUzLTE1M3oiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2RiNmUwMCIgc3Ryb2tlLXdpZHRoPSIxNSIvPjwvZz48L3N2Zz4=";
 
-  const BUILT_IN_FONTS = [...new Set(
-    Array.from(document.fonts).map(f => f.family)
-  )].map((f) => ({ text: f, value: f }));
+  const BUILT_IN_FONTS = [
+    ...new Set(Array.from(document.fonts).map((f) => f.family)),
+  ].map((f) => ({ text: f, value: f }));
 
   const COLOR_HEX_REGEX = /^#([0-9A-F]{3}){1,2}$/i;
 
@@ -110,7 +110,7 @@
         skewx: 0,
         skewy: 0,
       };
-    };
+    }
 
     return varObj[DataKey];
   };
@@ -131,7 +131,9 @@
 
       runtime.on("MONITORS_UPDATE", (monitorList) => {
         // Sync custom monitor type to visible monitors.
-        const list = isPM ? Object.entries(monitorList.toJSON()) : monitorList.map;
+        const list = isPM
+          ? Object.entries(monitorList.toJSON())
+          : monitorList.map;
         for (const [id, state] of list) {
           const fakeUtil = {
             target: state.targetId
@@ -156,7 +158,9 @@
 
           if (typeof scaffolding === "undefined") {
             // Fix Custom Monitors that were potentially double-clicked.
-            const varMonitor = document.querySelector(`div[data-id="${id}"][class*="monitor"]`);
+            const varMonitor = document.querySelector(
+              `div[data-id="${id}"][class*="monitor"]`
+            );
             if (!varMonitor) continue;
 
             Array.from(varMonitor.children).forEach((child) => {
@@ -166,7 +170,9 @@
               ) {
                 delete varUpdateListener[id];
 
-                const custMon = varMonitor.querySelector(`div[class^="monitor_default-monitor_SPmonitorPlus"`);
+                const custMon = varMonitor.querySelector(
+                  `div[class^="monitor_default-monitor_SPmonitorPlus"`
+                );
                 if (custMon) varMonitor.removeChild(custMon);
               }
             });
@@ -189,7 +195,10 @@
             extensions: ["colours_data"],
             text: Scratch.translate("does [VARIABLE] exist?"),
             arguments: {
-              VARIABLE: { type: Scratch.ArgumentType.STRING, defaultValue: "my variable" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: "my variable",
+              },
             },
           },
           {
@@ -198,7 +207,10 @@
             extensions: ["colours_data"],
             text: Scratch.translate("is [VARIABLE] showing?"),
             arguments: {
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           {
@@ -208,7 +220,7 @@
             text: Scratch.translate("[VIS] variable [VAR]"),
             arguments: {
               VAR: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" },
-              VIS: { type: Scratch.ArgumentType.STRING, menu: "VISIBLE" }
+              VIS: { type: Scratch.ArgumentType.STRING, menu: "VISIBLE" },
             },
           },
           "---",
@@ -218,8 +230,15 @@
             extensions: ["colours_data"],
             text: Scratch.translate("set [VARIABLE] to [STRING]"),
             arguments: {
-              STRING: { type: Scratch.ArgumentType.STRING, defaultValue: 0, exemptFromNormalization: true },
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              STRING: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: 0,
+                exemptFromNormalization: true,
+              },
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           {
@@ -229,7 +248,10 @@
             text: Scratch.translate("set [VARIABLE] to [COLOR]"),
             arguments: {
               COLOR: { type: Scratch.ArgumentType.COLOR },
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           {
@@ -239,7 +261,7 @@
             text: Scratch.translate("swap [VAR1] with [VAR2]"),
             arguments: {
               VAR1: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" },
-              VAR2: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              VAR2: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" },
             },
           },
           {
@@ -248,7 +270,10 @@
             extensions: ["colours_data"],
             text: Scratch.translate("value of [VARIABLE]"),
             arguments: {
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           "---",
@@ -258,8 +283,14 @@
             extensions: ["colours_data"],
             text: Scratch.translate("create variable named [VARIABLE] [TYPE]"),
             arguments: {
-              VARIABLE: { type: Scratch.ArgumentType.STRING, defaultValue: "my variable 2" },
-              TYPE: { type: Scratch.ArgumentType.STRING, menu: "variableTypeCreate" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: "my variable 2",
+              },
+              TYPE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableTypeCreate",
+              },
             },
           },
           {
@@ -268,22 +299,30 @@
             extensions: ["colours_data"],
             text: Scratch.translate("delete variable named [VARIABLE]"),
             arguments: {
-              VARIABLE: { type: Scratch.ArgumentType.STRING, defaultValue: "my variable 2" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: "my variable 2",
+              },
             },
           },
           {
             blockType: Scratch.BlockType.LABEL,
-            text: Scratch.translate("Positioning")
+            text: Scratch.translate("Positioning"),
           },
           {
             opcode: "setPosition",
             blockType: Scratch.BlockType.COMMAND,
             extensions: ["colours_data"],
-            text: Scratch.translate("set position of [VARIABLE] to x: [X] y: [Y]"),
+            text: Scratch.translate(
+              "set position of [VARIABLE] to x: [X] y: [Y]"
+            ),
             arguments: {
               X: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
               Y: { type: Scratch.ArgumentType.NUMBER, defaultValue: 0 },
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           {
@@ -292,13 +331,19 @@
             extensions: ["colours_data"],
             text: Scratch.translate("current [POSITION] of [VARIABLE]"),
             arguments: {
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" },
-              POSITION: { type: Scratch.ArgumentType.STRING, menu: "POSITIONS" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
+              POSITION: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "POSITIONS",
+              },
             },
           },
           {
             blockType: Scratch.BlockType.LABEL,
-            text: Scratch.translate("Monitors")
+            text: Scratch.translate("Monitors"),
           },
           {
             opcode: "setVariableToType",
@@ -306,8 +351,14 @@
             extensions: ["colours_data"],
             text: Scratch.translate("set [VARIABLE] monitor type to [TYPE]"),
             arguments: {
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" },
-              TYPE: { type: Scratch.ArgumentType.STRING, menu: "variablesTypeMenu" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
+              TYPE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variablesTypeMenu",
+              },
             },
           },
           {
@@ -316,22 +367,30 @@
             extensions: ["colours_data"],
             text: Scratch.translate("monitor type of [VARIABLE]"),
             arguments: {
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           {
             blockType: Scratch.BlockType.LABEL,
-            text: Scratch.translate("Sliders")
+            text: Scratch.translate("Sliders"),
           },
           {
             opcode: "setSliderMinMaxOfVaribleTo",
             blockType: Scratch.BlockType.COMMAND,
             extensions: ["colours_data"],
-            text: Scratch.translate("set slider min [MIN] and max [MAX] of [VARIABLE]"),
+            text: Scratch.translate(
+              "set slider min [MIN] and max [MAX] of [VARIABLE]"
+            ),
             arguments: {
               MIN: { type: Scratch.ArgumentType.NUMBER, defaultValue: -100 },
               MAX: { type: Scratch.ArgumentType.NUMBER, defaultValue: 100 },
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           {
@@ -341,12 +400,15 @@
             text: Scratch.translate("slider [MINMAX] of [VARIABLE]"),
             arguments: {
               MINMAX: { type: Scratch.ArgumentType.STRING, menu: "sliderMenu" },
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           {
             blockType: Scratch.BlockType.LABEL,
-            text: Scratch.translate("Buttons")
+            text: Scratch.translate("Buttons"),
           },
           {
             opcode: "whenButtonPressed",
@@ -355,8 +417,11 @@
             extensions: ["colours_data"],
             text: Scratch.translate("when [VARIABLE] button [TYPE]"),
             arguments: {
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" },
-              TYPE: { type: Scratch.ArgumentType.STRING, menu: "BUTTON_CLICK" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
+              TYPE: { type: Scratch.ArgumentType.STRING, menu: "BUTTON_CLICK" },
             },
           },
           {
@@ -365,13 +430,16 @@
             extensions: ["colours_data"],
             text: Scratch.translate("is [VARIABLE] button [TYPE]?"),
             arguments: {
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" },
-              TYPE: { type: Scratch.ArgumentType.STRING, menu: "BUTTON_CLICK" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
+              TYPE: { type: Scratch.ArgumentType.STRING, menu: "BUTTON_CLICK" },
             },
           },
           {
             blockType: Scratch.BlockType.LABEL,
-            text: Scratch.translate("Visuals")
+            text: Scratch.translate("Visuals"),
           },
           {
             opcode: "setDisplay",
@@ -379,8 +447,14 @@
             extensions: ["colours_data"],
             text: Scratch.translate("set display name of [VARIABLE] to [NAME]"),
             arguments: {
-              NAME: { type: Scratch.ArgumentType.STRING, defaultValue: "my cooler variable" },
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              NAME: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: "my cooler variable",
+              },
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           {
@@ -390,7 +464,10 @@
             text: Scratch.translate("set font of [VARIABLE] to [FONT]"),
             arguments: {
               FONT: { type: Scratch.ArgumentType.STRING, menu: "allFonts" },
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           {
@@ -400,18 +477,26 @@
             text: Scratch.translate("set font size of [VARIABLE] to [SIZE]"),
             arguments: {
               SIZE: { type: Scratch.ArgumentType.NUMBER, defaultValue: 15 },
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           {
             opcode: "setInpColor",
             blockType: Scratch.BlockType.COMMAND,
             extensions: ["colours_data"],
-            text: Scratch.translate("set [THING] color of [VARIABLE] to [VALUE]"),
+            text: Scratch.translate(
+              "set [THING] color of [VARIABLE] to [VALUE]"
+            ),
             arguments: {
               VALUE: { type: Scratch.ArgumentType.COLOR },
               THING: { type: Scratch.ArgumentType.STRING, menu: "elementMenu" },
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           "---",
@@ -421,7 +506,10 @@
             extensions: ["colours_data"],
             text: Scratch.translate("reset effects of [VARIABLE]"),
             arguments: {
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           {
@@ -432,7 +520,10 @@
             arguments: {
               AMOUNT: { type: Scratch.ArgumentType.NUMBER, defaultValue: 5 },
               EFFECT: { type: Scratch.ArgumentType.STRING, menu: "EFFECTS" },
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
             },
           },
           {
@@ -441,8 +532,11 @@
             extensions: ["colours_data"],
             text: Scratch.translate("[EFFECT] of [VARIABLE]"),
             arguments: {
-              VARIABLE: { type: Scratch.ArgumentType.STRING, menu: "variableMenu" },
-              EFFECT: { type: Scratch.ArgumentType.STRING, menu: "EFFECTS" }
+              VARIABLE: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "variableMenu",
+              },
+              EFFECT: { type: Scratch.ArgumentType.STRING, menu: "EFFECTS" },
             },
           },
         ],
@@ -455,7 +549,10 @@
           ],
           variableTypeCreate: [
             { text: Scratch.translate("globally"), value: "globally" },
-            { text: Scratch.translate("for this sprite only"), value: "for this sprite only" },
+            {
+              text: Scratch.translate("for this sprite only"),
+              value: "for this sprite only",
+            },
           ],
           POSITIONS: [
             { text: Scratch.translate("x"), value: "x" },
@@ -470,14 +567,14 @@
             items: [
               { text: Scratch.translate("show"), value: "show" },
               { text: Scratch.translate("hide"), value: "hide" },
-            ]
+            ],
           },
           elementMenu: {
             acceptReporters: true,
             items: [
               { text: Scratch.translate("input"), value: "input" },
               { text: Scratch.translate("border"), value: "border" },
-            ]
+            ],
           },
           variablesTypeMenu: {
             acceptReporters: true,
@@ -487,14 +584,18 @@
             acceptReporters: true,
             items: validEffects,
           },
-        }
-      }
+        },
+      };
     }
 
     // Helper Funcs
     getVariables() {
-      const globalVars = Object.values(runtime.getTargetForStage().variables).filter((x) => x.type == "");
-      const localVars = Object.values(vm.editingTarget.variables).filter((x) => x.type == "");
+      const globalVars = Object.values(
+        runtime.getTargetForStage().variables
+      ).filter((x) => x.type == "");
+      const localVars = Object.values(vm.editingTarget.variables).filter(
+        (x) => x.type == ""
+      );
       const uniqueVars = [...new Set([...globalVars, ...localVars])];
 
       if (uniqueVars.length === 0) return ["make a variable"];
@@ -513,7 +614,7 @@
     _refreshToolbox() {
       // Use to force refresh the toolbox to show new/deleted variables
       if (typeof scaffolding === "undefined") {
-        Scratch.gui.getBlockly().then(SB => {
+        Scratch.gui.getBlockly().then((SB) => {
           vm.emitWorkspaceUpdate();
 
           const workspace = SB.getMainWorkspace();
@@ -527,7 +628,8 @@
 
     _genUID() {
       // Used for creating IDs for variables
-      const soup = "!#%()*+,-./:;=?@[]^_`{|}~ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+      const soup =
+        "!#%()*+,-./:;=?@[]^_`{|}~ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
       const id = [];
       for (let i = 0; i < 20; i++) {
         id.push(soup.charAt(Math.random() * soup.length));
@@ -559,7 +661,11 @@
       if (cloudID) return cloudID.id;
 
       // Local variables
-      const localVariable = util.target.lookupVariableByNameAndType(varName, "", true);
+      const localVariable = util.target.lookupVariableByNameAndType(
+        varName,
+        "",
+        true
+      );
       if (localVariable) return localVariable.id;
 
       // Global variables
@@ -578,7 +684,7 @@
       return {
         id: varId,
         obj: varObj,
-        data
+        data,
       };
     }
 
@@ -586,7 +692,9 @@
       const varId = this._getVarID(varName, util);
       if (!varId) return "normal readout";
 
-      const varMonitor = document.querySelector(`div[data-id="${varId}"][class*="monitor"]`);
+      const varMonitor = document.querySelector(
+        `div[data-id="${varId}"][class*="monitor"]`
+      );
       if (!varMonitor) return "normal readout";
 
       const input = varMonitor.querySelector(`[id*="${varId}"]`);
@@ -598,7 +706,9 @@
           return "audio";
         } else if (varMonitor.querySelector(`[class*="monitor_slider_"]`)) {
           return "slider";
-        } else if (varMonitor.querySelector(`div[class^="monitor_large-value_"]`)) {
+        } else if (
+          varMonitor.querySelector(`div[class^="monitor_large-value_"]`)
+        ) {
           return "large readout";
         } else {
           return "normal readout";
@@ -607,7 +717,9 @@
     }
 
     setMonitor(varName, util, type) {
-      const monitorType = validMonitors.find((m) => Cast.compare(m.value, type) === 0);
+      const monitorType = validMonitors.find(
+        (m) => Cast.compare(m.value, type) === 0
+      );
       if (!monitorType) return;
 
       const info = this._getVarInfo(varName, util);
@@ -616,13 +728,17 @@
       const varId = info.id;
       const varObj = info.obj;
       const state = runtime.getMonitorState().get(varId);
-      const varMonitor = document.querySelector(`div[data-id="${varId}"][class*="monitor"]`);
+      const varMonitor = document.querySelector(
+        `div[data-id="${varId}"][class*="monitor"]`
+      );
       if (!varMonitor) return;
 
-      let container
+      let container;
 
       // Note: This Class name must stat as is to preserve normal monitor CSS.
-      container = varMonitor.querySelector(`div[class^="monitor_default-monitor_SPmonitorPlus"`);
+      container = varMonitor.querySelector(
+        `div[class^="monitor_default-monitor_SPmonitorPlus"`
+      );
       if (container) varMonitor.removeChild(container);
       delete varUpdateListener[varId];
 
@@ -643,13 +759,15 @@
       const monType = monitorType.value;
 
       // Check if Custom CSS Exists
-      const newStyles = document.querySelector(`style[class="shovelcss-style"]`);
+      const newStyles = document.querySelector(
+        `style[class="shovelcss-style"]`
+      );
       container = document.createElement("div");
       container.className = "monitor_default-monitor_SPmonitorPlus";
       container.style.padding = "5px 5px 5px 5px";
 
       // Hide the normal monitor nodes, deleting them causes a crash.
-      Array.from(varMonitor.children).forEach(child => {
+      Array.from(varMonitor.children).forEach((child) => {
         child.style.display = "none";
       });
 
@@ -666,7 +784,7 @@
 
       // Input
       let input = document.createElement("input");
-      input.type = monType;      
+      input.type = monType;
       input.id = `${monType}_${varId}`;
       input.className = "no-drag"; // Mimic the Slider Behaviour in-editor
 
@@ -702,7 +820,10 @@
           input.style.width = "25px";
           input.style.height = "25px";
 
-          if (!navigator.userAgent.includes("Chrome") && navigator.userAgent.includes("Safari")) {
+          if (
+            !navigator.userAgent.includes("Chrome") &&
+            navigator.userAgent.includes("Safari")
+          ) {
             input.style.margin = "10px";
             input.style.width = "auto";
             input.style.transform = "scale(2.5)";
@@ -733,7 +854,9 @@
           });
           break;
         case "color": {
-          input.value = COLOR_HEX_REGEX.test(varObj.value) ? varObj.value : "#000";
+          input.value = COLOR_HEX_REGEX.test(varObj.value)
+            ? varObj.value
+            : "#000";
           input.style.height = "30px";
 
           const colorStyle = document.createElement("style");
@@ -802,7 +925,10 @@
 
       if (!["audio", "image", "button", "file"].includes(monType)) {
         input.addEventListener("input", () => {
-          setVariable(varObj, monType === "checkbox" ? input.checked : input.value);
+          setVariable(
+            varObj,
+            monType === "checkbox" ? input.checked : input.value
+          );
         });
       }
 
@@ -815,7 +941,9 @@
       const data = varObj[DataKey];
       if (!data) return;
 
-      const monitor = document.querySelector(`div[data-id="${varObj.id}"][class*="monitor"]`);
+      const monitor = document.querySelector(
+        `div[data-id="${varObj.id}"][class*="monitor"]`
+      );
       if (!monitor) return;
 
       const inputs = [
@@ -831,12 +959,12 @@
       }
       if (data.background !== null) {
         monitor.style.setProperty("accent-color", data.background);
-        Array.from(inputs).forEach(input => {
+        Array.from(inputs).forEach((input) => {
           input.style.setProperty("background", data.background);
         });
       }
       if (data.borderColor !== null) {
-        Array.from(inputs).forEach(input => {
+        Array.from(inputs).forEach((input) => {
           input.style.setProperty("border-color", data.borderColor);
         });
       }
@@ -902,9 +1030,9 @@
 
     // Block Funcs
     isShowing(args, util) {
-      const info = runtime.getMonitorState().get(
-        this._getVarID(args.VARIABLE, util)
-      );
+      const info = runtime
+        .getMonitorState()
+        .get(this._getVarID(args.VARIABLE, util));
 
       if (!info) return false;
       else return info.get("visible");
@@ -917,11 +1045,14 @@
     setVis(args, util) {
       const varId = this._getVarID(args.VAR, util);
       if (varId) {
-        runtime.monitorBlocks.changeBlock({
-          id: varId,
-          element: "checkbox",
-          value: args.VIS === "show"
-        }, runtime);
+        runtime.monitorBlocks.changeBlock(
+          {
+            id: varId,
+            element: "checkbox",
+            value: args.VIS === "show",
+          },
+          runtime
+        );
       }
     }
 
@@ -931,10 +1062,13 @@
     }
 
     setColor(args, util) {
-      this.setString({
-        VARIABLE: args.VARIABLE,
-        STRING: args.COLOR,
-      }, util);
+      this.setString(
+        {
+          VARIABLE: args.VARIABLE,
+          STRING: args.COLOR,
+        },
+        util
+      );
     }
 
     swapVars(args, util) {
@@ -991,9 +1125,9 @@
       const height = runtime.stageHeight / 2;
 
       const stateChange = {
-        "id": info.id,
-        "x": Cast.toNumber(args.X) + width,
-        "y": -Cast.toNumber(args.Y) + height,
+        id: info.id,
+        x: Cast.toNumber(args.X) + width,
+        y: -Cast.toNumber(args.Y) + height,
       };
 
       info.data._hasInitPosition = true;
@@ -1004,7 +1138,9 @@
         runtime.requestUpdateMonitor(stateChange);
       }
 
-      const varMonitor = document.querySelector(`div[data-id="${info.id}"][class*="monitor"]`);
+      const varMonitor = document.querySelector(
+        `div[data-id="${info.id}"][class*="monitor"]`
+      );
       if (varMonitor) {
         varMonitor.style.left = stateChange.x + "px";
         varMonitor.style.top = stateChange.y + "px";
@@ -1036,9 +1172,9 @@
       const currentMonitorType = this.getMonitor(name, util);
 
       const stateChange = {
-        "id": varId,
-        "sliderMin": Cast.toNumber(args.MIN),
-        "sliderMax": Cast.toNumber(args.MAX),
+        id: varId,
+        sliderMin: Cast.toNumber(args.MIN),
+        sliderMax: Cast.toNumber(args.MAX),
       };
 
       if (isPM) {
@@ -1047,7 +1183,11 @@
         runtime.requestUpdateMonitor(stateChange);
       }
 
-      this.setMonitor(name, util, currentMonitorType === "number" ? "number" : "slider");
+      this.setMonitor(
+        name,
+        util,
+        currentMonitorType === "number" ? "number" : "slider"
+      );
     }
 
     sliderMinMaxOfVarible(args, util) {
@@ -1134,11 +1274,15 @@
       if (!info) return;
 
       const effect = Cast.toString(args.EFFECT);
-      const isValid = validEffects.find((e) => Cast.compare(e.value, effect) === 0);
+      const isValid = validEffects.find(
+        (e) => Cast.compare(e.value, effect) === 0
+      );
 
       if (!isValid) return;
 
-      info.data.effects[effect.replaceAll(" ", "")] = Cast.toNumber(args.AMOUNT);
+      info.data.effects[effect.replaceAll(" ", "")] = Cast.toNumber(
+        args.AMOUNT
+      );
       this._updateMonitorStyle(info.obj);
     }
 
@@ -1147,7 +1291,9 @@
       if (!info) return "";
 
       const effect = Cast.toString(args.EFFECT);
-      const isValid = validEffects.find((e) => Cast.compare(e.value, effect) === 0);
+      const isValid = validEffects.find(
+        (e) => Cast.compare(e.value, effect) === 0
+      );
 
       return isValid ? info.data.effects[effect.replaceAll(" ", "")] : "";
     }
