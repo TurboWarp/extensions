@@ -1,14 +1,17 @@
-// Name: Sprite Effects V2
+// Name: SVG Filters
 // ID: SPspriteEffectsV2
 // Description: Apply SVG Filters to images and the canvas.
 // By: SharkPool
 // License: MIT
 
-// Version V.1.0.05
+// Version V.1.0.06
 
 (function (Scratch) {
   "use strict";
-  if (!Scratch.extensions.unsandboxed) throw new Error("Sprite Effects V2 must run unsandboxed");
+
+  if (!Scratch.extensions.unsandboxed) {
+    throw new Error("SVG Filters must run unsandboxed"); // TODO also rename
+  }
 
   const menuIconURI =
 "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMzYiIGhlaWdodD0iMTM2IiB2aWV3Qm94PSIwIDAgMTM2IDEzNiI+PHBhdGggZD0iTTAgNjhDMCAzMC40NDUgMzAuNDQ1IDAgNjggMHM2OCAzMC40NDUgNjggNjgtMzAuNDQ1IDY4LTY4IDY4UzAgMTA1LjU1NSAwIDY4IiBmaWxsPSIjNzc0ZGNiIi8+PHBhdGggZD0iTTYuNDMyIDY4QzYuNDMyIDMzLjk5NyAzMy45OTcgNi40MzIgNjggNi40MzJTMTI5LjU2OCAzMy45OTcgMTI5LjU2OCA2OCAxMDIuMDAzIDEyOS41NjggNjggMTI5LjU2OCA2LjQzMiAxMDIuMDAzIDYuNDMyIDY4IiBmaWxsPSIjOTZmIi8+PHBhdGggZD0iTTk3LjUxOCA1OC4xOTlhNS4xOSA1LjE5IDAgMCAwIDMuMDg0LTQuMTdsLjQ3OS00LjE4NmMuMjI5LTEuOTc5IDIuOTI3LTIuMzgzIDMuNzIzLS41NThsMS42ODcgMy44NjFhNS4xOSA1LjE5IDAgMCAwIDQuMTY4IDMuMDg0bDQuMTg1LjQ4YzEuOTguMjI4IDIuMzgzIDIuOTI3LjU1OCAzLjcyNmwtMy44NjEgMS42ODRhNS4xOSA1LjE5IDAgMCAwLTMuMDgxIDQuMTY3bC0uNDgyIDQuMTg2Yy0uMjI2IDEuOTc4LTIuOTI1IDIuMzgzLTMuNzIzLjU1OGwtMS42ODUtMy44NjJhNS4xOSA1LjE5IDAgMCAwLTQuMTctMy4wOGwtNC4xODUtLjQ4Yy0xLjk4LS4yMjktMi4zODMtMi45MjctLjU1OC0zLjcyNnpNMjMuMzEyIDgwLjgzNGE1Ljk1IDUuOTUgMCAwIDAgMS4zMTYtNS44MDNsLTEuNDI3LTQuNjE4Yy0uNjcyLTIuMTg1IDEuOTc3LTMuODU0IDMuNjU1LTIuMzAzbDMuNTUzIDMuMjc4YTUuOTYgNS45NiAwIDAgMCA1LjggMS4zMThsNC42Mi0xLjQyN2MyLjE4NC0uNjcyIDMuODUzIDEuOTc2IDIuMzA0IDMuNjU3bC0zLjI4IDMuNTUxYTUuOTYgNS45NiAwIDAgMC0xLjMxNiA1Ljc5OWwxLjQyNSA0LjYyYy42NzUgMi4xODMtMS45NzQgMy44NTItMy42NTUgMi4zMDNsLTMuNTUtMy4yOGE1Ljk2IDUuOTYgMCAwIDAtNS44MDItMS4zMTRsLTQuNjE4IDEuNDI3Yy0yLjE4NS42NzMtMy44NTQtMS45NzYtMi4zMDUtMy42NTd6bTM4LjE4NyAyNS41ODRhNC4yNiA0LjI2IDAgMCAwIDIuMDkzLTMuNzA4bC0uMDMtMy40NThjLS4wMTMtMS42MzYgMi4xNDUtMi4yMzcgMi45NzctLjgzbDEuNzYzIDIuOTc3YTQuMjYgNC4yNiAwIDAgMCAzLjcwNSAyLjA5M2wzLjQ1OS0uMDNjMS42MzUtLjAxMyAyLjIzNiAyLjE0NS44MyAyLjk4bC0yLjk3NyAxLjc2YTQuMjYgNC4yNiAwIDAgMC0yLjA5MiAzLjcwNWwuMDI5IDMuNDZjLjAxNSAxLjYzNC0yLjE0MyAyLjIzNS0yLjk3OC44MjhsLTEuNzYtMi45NzdhNC4yNiA0LjI2IDAgMCAwLTMuNzA4LTIuMDlsLTMuNDU4LjAzYy0xLjYzNi4wMTMtMi4yMzYtMi4xNDUtLjgzLTIuOTh6IiBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiLz48ZyBmaWxsPSIjZmZmIj48cGF0aCBkPSJtOTcuNDc3IDEwMi43MDUtLjI1LS4yNTEtLjAwMi0uMDAyLTI2LjE0LTI2LjE0MWExMy4yMyAxMy4yMyAwIDAgMS0xMC41NjMgMS45OGMtNi40NDItMS41MjEtMTAuNjY3LTcuNTAxLTEwLjE3OC0xMy45cS0uNDkuMDM3LS45OTIuMDM3Yy03LjMyNCAwLTEzLjI2LTUuOTM3LTEzLjI2LTEzLjI2IDAtMi43OS44NjItNS4zOCAyLjMzNC03LjUxNmwtMS4zNzctMS4zNzdhMi40MSAyLjQxIDAgMCAxIDAtMy40MWMuOTQtLjk0IDIuNDY5LS45NCAzLjQxIDBsLjI0OC4yNDguMDA0LjAwNSAxLjEyNCAxLjEyNGExMy4yIDEzLjIgMCAwIDEgNy41MTctMi4zMzRjNy4zMjMgMCAxMy4yNiA1LjkzNyAxMy4yNiAxMy4yNnEwIC41LS4wMzYuOTkxYzEuMzIyLS4wOTkgMi42ODEgMCA0LjA0LjMyMSA3LjEyOCAxLjY4MyAxMS41NDIgOC44MjYgOS44NTkgMTUuOTUzYTEzLjIgMTMuMiAwIDAgMS0xLjk3OCA0LjQ3bDI2LjM5IDI2LjM5YTIuNDEyIDIuNDEyIDAgMCAxLTEuNzA1IDQuMTE3IDIuNCAyLjQgMCAwIDEtMS43MDUtLjcwNnoiLz48cGF0aCBkPSJNNDkuMzUyIDY0LjQyOGMtNy4zMjQgMC0xMy4yNi01LjkzNy0xMy4yNi0xMy4yNiAwLTIuNzkuODYyLTUuMzggMi4zMzQtNy41MTZsLTEuMTI1LTEuMTI1YTIuNCAyLjQgMCAwIDEtLjcwNS0xLjcwNSAyLjQxMiAyLjQxMiAwIDAgMSA0LjExNS0xLjcwNWwxLjEyNCAxLjEyNWExMy4yIDEzLjIgMCAwIDEgNy41MTctMi4zMzRjNy4zMjMgMCAxMy4yNiA1LjkzNyAxMy4yNiAxMy4yNiAwIDIuNzktLjg2MiA1LjM4LTIuMzM1IDcuNTE2bDEwLjQ5IDEwLjQ5YTEzLjIgMTMuMiAwIDAgMSA3LjUxNy0yLjMzNGM3LjMyMyAwIDEzLjI2MiA1LjkzOSAxMy4yNjIgMTMuMjZhMTMuMiAxMy4yIDAgMCAxLTIuMzM1IDcuNTE3bDExLjY3NSAxMS42NzZhMi40MTIgMi40MTIgMCAwIDEtMS43MDQgNC4xMTcgMi40IDIuNCAwIDAgMS0xLjcwNS0uNzA2TDg1LjggOTEuMDI4YTEzLjIgMTMuMiAwIDAgMS03LjUxNiAyLjMzNWMtNy4zMjMgMC0xMy4yNi01LjkzOS0xMy4yNi0xMy4yNjIgMC0yLjc5Ljg2Mi01LjM4IDIuMzM0LTcuNTE2bC0xMC40OS0xMC40OWExMy4yIDEzLjIgMCAwIDEtNy41MTYgMi4zMzR6Ii8+PHBhdGggZD0ibTk3LjQ3NyAxMDIuNzA1LS41NzItLjU3Mi0xNC4xOTYtMTQuMTk3LS4wMy0uMDMtMjUuODExLTI1LjgxMmExMy4yIDEzLjIgMCAwIDEtNy41MTYgMi4zMzRjLTcuMzI0IDAtMTMuMjYtNS45MzctMTMuMjYtMTMuMjYgMC0yLjc5Ljg2Mi01LjM4IDIuMzM0LTcuNTE2bC0xLjEyNS0xLjEyNWEyLjQgMi40IDAgMCAxLS43MDUtMS43MDUgMi40MTIgMi40MTIgMCAwIDEgNC4xMTUtMS43MDVsMS4xMjQgMS4xMjVhMTMuMiAxMy4yIDAgMCAxIDcuNTE3LTIuMzM0YzcuMzIzIDAgMTMuMjYgNS45MzcgMTMuMjYgMTMuMjYgMCAyLjc5LS44NjIgNS4zOC0yLjMzNSA3LjUxNmw0MC42MSA0MC42MWEyLjQxMiAyLjQxMiAwIDAgMS0xLjcwNSA0LjExNiAyLjQgMi40IDAgMCAxLTEuNzA1LS43MDUiLz48L2c+PHBhdGggZD0iTTYzLjY2OSAyOC40NjlhNC4wNCA0LjA0IDAgMCAwLS4xMDgtNC4wMzdsLTEuNzEzLTIuNzk3Yy0uODA4LTEuMzI0LjY1My0yLjg2NSAyLjAxNy0yLjEyN2wyLjg4NiAxLjU2YTQuMDQgNC4wNCAwIDAgMCA0LjAzNS0uMTA3bDIuNzk3LTEuNzEyYzEuMzIzLS44MDkgMi44NjUuNjUzIDIuMTI4IDIuMDE4bC0xLjU2IDIuODg0YTQuMDQgNC4wNCAwIDAgMCAuMTA3IDQuMDMzbDEuNzExIDIuOGMuODEgMS4zMjEtLjY1MSAyLjg2My0yLjAxNiAyLjEyNmwtMi44ODUtMS41NjFhNC4wNCA0LjA0IDAgMCAwLTQuMDM0LjExbC0yLjc5OCAxLjcxMmMtMS4zMjMuODA4LTIuODY1LS42NTMtMi4xMjgtMi4wMTh6IiBmaWxsPSIjZmZmIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiLz48L3N2Zz4=";
@@ -31,36 +34,31 @@
   const isPackagedEnv = typeof scaffolding !== "undefined";
 
   const StyleSanitizer = new Option().style;
-  const DOMPurify = render.exports.SVGRenderer.DOMPurify;
-  const purifySettings = {
-    ADD_DATA_URI_TAGS: ["image"],
-    USE_PROFILES: { svg: true, svgFilters: true },
-    ADD_URI_SAFE_ATTR: ["href", "xlink:href"],
-    ADD_TAGS: [
-      "filter", "feBlend", "feColorMatrix", "feComponentTransfer",
-      "feComposite", "feConvolveMatrix", "feDiffuseLighting",
-      "feDisplacementMap", "feDistantLight", "feFlood",
-      "feFuncA", "feFuncB", "feFuncG", "feFuncR",
-      "feGaussianBlur", "feImage", "feMerge", "feMergeNode",
-      "feMorphology", "feOffset", "fePointLight", "feTurbulence",
-      "feSpecularLighting", "feSpotLight", "feTile", "feDropShadow"
-    ],
-    ADD_ATTR: [
-      "in", "in2", "result", "type", "values", "mode", "operator",
-      "x", "y", "width", "height", "stdDeviation", "radius",
-      "dx", "dy", "scale", "surfaceScale", "diffuseConstant", "specularConstant",
-      "specularExponent", "kernelMatrix", "order", "divisor", "bias",
-      "targetX", "targetY", "edgeMode", "preserveAlpha",
-      "baseFrequency", "numOctaves", "seed", "stitchTiles",
-      "lighting-color", "kernelUnitLength", "color-interpolation-filters",
-      "azimuth", "elevation", "x1", "y1", "z1", "x2", "y2", "z2",
-      "pointsAtX", "pointsAtY", "pointsAtZ", "xlink:href",
-      "tableValues", "intercept", "amplitude", "exponent", "offset", "slope", "type",
-      "filterUnits", "primitiveUnits", "patternUnits", "patternTransform"
-    ]
-  };
 
-  const CANVAS_SVG = "<svg>CANVAS</svg>"; // used for canvas-specific filters
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const XLINK_NS = "http://www.w3.org/1999/xlink";
+  const SAFE_TAGS = new Set([
+    "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite",
+    "feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap",
+    "feDistantLight", "feDropShadow", "feFlood", "feFuncA", "feFuncB",
+    "feFuncG", "feFuncR", "feGaussianBlur", "feImage", "feMerge",
+    "feMergeNode", "feMorphology", "feOffset", "fePointLight",
+    "feSpecularLighting", "feSpotLight", "feTile", "feTurbulence"
+  ]);
+  const SAFE_ATTRS = new Set([
+    "in", "in2", "result", "type", "values", "mode", "operator",
+    "x", "y", "z", "width", "height", "stdDeviation", "radius",
+    "dx", "dy", "scale", "surfaceScale", "diffuseConstant", "specularConstant",
+    "specularExponent", "kernelMatrix", "order", "divisor", "bias",
+    "targetX", "targetY", "edgeMode", "preserveAlpha", "preserveAspectRatio",
+    "baseFrequency", "numOctaves", "seed", "stitchTiles", "lighting-color",
+    "flood-color", "flood-opacity", "kernelUnitLength", "color-interpolation-filters",
+    "azimuth", "elevation", "pointsAtX", "pointsAtY", "pointsAtZ", "limitingConeAngle",
+    "tableValues", "intercept", "amplitude", "exponent", "offset", "slope",
+    "k1", "k2", "k3", "k4", "xChannelSelector", "yChannelSelector", "primitiveUnits"
+  ]);
+
+  const CANVAS_SVG = `<svg data-sp-canvas="1">CANVAS</svg>`; // used for canvas-specific filters
 
   const VALID_BLENDS = [
     "normal", "multiply", "screen", "overlay", "exclusion", "color-dodge",
@@ -73,6 +71,8 @@
   filterDOM.classList.add("SP-Sprite-Effect-Filters");
   document.body.appendChild(filterDOM);
 
+  const isCanvas = (svg) => /^<svg[^>]*\sdata-sp-canvas="1"/.test(svg);
+
   const getCanvas = () => {
     if (compatMode) {
       if (isPackagedEnv) return render.canvas.parentNode;
@@ -82,38 +82,207 @@
     }
   };
 
-  const purifyFilter = (id, filterString, blockID, container) => {
-    /*
-      if this filter is not from a trusted block,
-      purify it to prevent dangerous stuff added to the DOM
-    */
-    filterString = `<svg xmlns="http://www.w3.org/2000/svg">`
-      + `<filter xmlns:xlink="http://www.w3.org/1999/xlink" id="${id}" color-interpolation-filters="sRGB">`
-      + filterString
-      + `</filter></svg>`;
+  const escapeXML = (value) => {
+    return Cast.toString(value).replace(
+      /[&<>"']/g,
+      (char) => `&#${char.charCodeAt(0)};`
+    );
+  }
 
-    const input = container.getBlock(blockID).inputs.FILTER;
-    const opcode = container.getBlock(input.block)?.opcode;
-    if (!opcode) return null;
-    if (opcode.startsWith("SPspriteEffectsV2_") && !opcode.endsWith("applyCustom")) {
-      // this is safe.
-      // applyCustom is the only block that has user-inputted filters
-    } else {
-      filterString = DOMPurify.sanitize(filterString, purifySettings);
+  const parseSVG = (source) => {
+    let text = source.trim();
+    if (/^<filter[\s/>]/.test(text)) text = `<svg>${text}</svg>`;
+
+    const root = text.match(/^<svg(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/);
+    if (!root) return null;
+
+    let namespaces = "";
+    if (!/\sxmlns\s*=/.test(root[0])) namespaces += ` xmlns="${SVG_NS}"`;
+    if (!/\sxmlns:xlink\s*=/.test(root[0])) namespaces += ` xmlns:xlink="${XLINK_NS}"`;
+
+    const doc = new DOMParser().parseFromString(`<svg${namespaces}${text.slice(4)}`, "image/svg+xml");
+    return doc.getElementsByTagName("parsererror").length ? null : doc;
+  };
+
+  const getView = () => {
+    const rect = getCanvas().getBoundingClientRect();
+    return {
+      width: rect.width,
+      height: rect.height,
+      ratio: rect.width / runtime.stageWidth,
+      canvas: true,
+    };
+  };
+
+  // These are specific filters that depend on the source size, they need to be rebuilt on resize.
+  const SizeDependentFilters = {
+    mask(p, view) {
+      const width = Cast.toNumber(p.w) * view.ratio;
+      const height = Cast.toNumber(p.h) * view.ratio;
+      const x = (Cast.toNumber(p.x) * view.ratio) - (width / 2) + (view.width / 2);
+      const y = (Cast.toNumber(p.y) * -view.ratio) - (height / 2) + (view.height / 2);
+      const operator = p.method === "out" || p.method === "in" ? p.method : "over";
+      const inputs = operator === "over" ? ["image1", "SourceGraphic"] : ["SourceGraphic", "image1"];
+      const area = view.canvas ? [view.width, view.height] : ["100%", "100%"];
+
+      return `<filter>`
+        + `<feImage xlink:href="${escapeXML(p.href)}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" result="image1"/>`
+        + `<feComposite in="${inputs[0]}" in2="${inputs[1]}" operator="${operator}" x="0%" y="0%" width="${area[0]}" height="${area[1]}"/></filter>`;
+    },
+    distort(p, view) {
+      const size = Math.abs(Cast.toNumber(p.size)) * view.ratio;
+      const x = (Cast.toNumber(p.x) * view.ratio) + (view.width / 2) - (size / 2);
+      const y = (Cast.toNumber(p.y) * -view.ratio) + (view.height / 2) - (size / 2);
+
+      return `<filter>`
+        + `<feImage xlink:href="${escapeXML(p.href)}" x="${x}" y="${y}" width="${size}" height="${size}" result="distortImg"/>`
+        + `<feDisplacementMap xChannelSelector="R" yChannelSelector="G" in="SourceGraphic" in2="distortImg" color-interpolation-filters="sRGB" scale="${Cast.toNumber(p.intensity) * view.ratio}"/>`
+        + `<feComposite operator="in" in2="distortImg"/>`
+        + `<feComposite operator="over" in2="SourceGraphic"/></filter>`;
+    },
+    light(p, view) {
+      const x = (Cast.toNumber(p.x) * view.ratio) + (view.width / 2);
+      const y = (Cast.toNumber(p.y) * -view.ratio) + (view.height / 2);
+
+      return `<filter><feSpecularLighting result="specOut" specularExponent="20" lighting-color="${escapeXML(p.color)}"><fePointLight x="${x}" y="${y}" z="${Cast.toNumber(p.z) * view.ratio}"/></feSpecularLighting><feComposite in="SourceGraphic" in2="specOut" operator="arithmetic" k1="${Cast.toNumber(p.intensity)}" k2="1" k3="1" k4="0"/></filter>`;
+    },
+    mapLight(p, view) {
+      return `<filter><feImage xlink:href="${escapeXML(p.href)}" result="normalMap" preserveAspectRatio="none" width="${view.width}" height="${view.height}" x="0" y="0"/><feComponentTransfer in="normalMap"><feFuncR type="discrete" tableValues="0"/><feFuncG type="discrete" tableValues="0"/><feFuncB type="table" tableValues="0 1"/></feComponentTransfer><feBlend in="SourceGraphic" in2="normalMap" mode="${escapeXML(p.blend)}"/><feComposite in2="SourceAlpha" operator="in"/></filter>`;
+    },
+    tile(p, view) {
+      // Since theres no support to scale down 'SourceGraphic', we have to do it ourselves.
+      const scale = Math.min(100, Math.max(1, Math.abs(Cast.toNumber(p.size)))) / 100;
+      const width = Math.max(1, Math.round(view.width));
+      const height = Math.max(1, Math.round(view.height));
+      const tileW = Math.max(1, Math.round(width * scale));
+      const tileH = Math.max(1, Math.round(height * scale));
+
+      const wrap = (value, length) => ((value % length) + length) % length;
+      const shiftX = wrap(Math.round(Cast.toNumber(p.x) * view.ratio), tileW);
+      const shiftY = wrap(Math.round(-Cast.toNumber(p.y) * view.ratio), tileH);
+
+      const key = [width, height, tileW, tileH, shiftX, shiftY].join();
+      if (this.tileKey === key) return this.tileFilter;
+
+      const range = 2 * Math.max(1, width - tileW, height - tileH);
+      const encode = (length, tile) => Uint8ClampedArray.from({ length: tile }, (_, i) =>
+        Math.round(((i + 0.5) * (length / tile - 1) / range + 0.5) * 255)
+      );
+      const columns = encode(width, tileW);
+      const rows = encode(height, tileH);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = tileW;
+      canvas.height = tileH;
+      const ctx = canvas.getContext("2d");
+      const image = ctx.createImageData(tileW, tileH);
+      for (let y = 0, i = 0; y < tileH; y++) {
+        for (let x = 0; x < tileW; x++, i += 4) {
+          image.data[i] = columns[x];
+          image.data[i + 1] = rows[y];
+          image.data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(image, 0, 0);
+
+      const area = `x="0" y="0" width="${tileW}" height="${tileH}"`;
+      this.tileKey = key;
+      return this.tileFilter = `<filter x="0" y="0" width="200%" height="200%"><feImage xlink:href="${canvas.toDataURL()}" ${area} preserveAspectRatio="none" result="map"/>`
+        + `<feDisplacementMap in="SourceGraphic" in2="map" scale="${range}" xChannelSelector="R" yChannelSelector="G" ${area} result="small"/>`
+        + `<feOffset in="small" dx="${shiftX}" dy="${shiftY}" x="${shiftX}" y="${shiftY}" width="${tileW}" height="${tileH}"/>`
+        + `<feTile x="0" y="0" width="${width}" height="${height}"/></filter>`;
+    },
+    vhs(p, view) {
+      const amt = Cast.toNumber(p.amt);
+      const mul = view.canvas ? [runtime.stageHeight * 0.5, runtime.stageWidth * 0.5] : [100, 100];
+      const axis = p.axis === "x" ? [true, false] : p.axis === "y" ? [false, true] : [true, true];
+
+      return `<filter><feOffset in="SourceGraphic" dx="${Cast.toNumber(p.x) * view.ratio}" dy="${Cast.toNumber(p.y) * view.ratio}" result="off"/>`
+        + `<feMerge in="SourceGraphic" x="${axis[0] ? (100 - amt) * (mul[0] / 100) : 0}%" y="${axis[1] ? (100 - amt) * (mul[1] / 100) : 0}%" width="${axis[0] ? amt * mul[0] : mul[0]}%" height="${axis[1] ? amt * mul[1] : mul[1]}%" result="merge1">`
+        + `<feMergeNode in="off"/><feMergeNode in="merge1"/></feMerge>`
+        + `<feMerge in="off" x="0%" y="0%" width="${axis[0] ? mul[0] - amt : mul[0]}%" height="${axis[1] ? mul[1] - amt : mul[1]}%" result="merge2">`
+        + `<feMergeNode in="SourceGraphic"/><feMergeNode in="merge2"/></feMerge>`
+        + `<feMerge><feMergeNode in="merge1"/>${amt < 100 ? `<feMergeNode in="merge2"/>` : ""}</feMerge></filter>`;
+    }
+  };
+
+  const copySafe = (node) => {
+    if (node.namespaceURI !== SVG_NS || !SAFE_TAGS.has(node.localName)) return null;
+
+    const copy = document.createElementNS(SVG_NS, node.localName);
+    for (const { name, localName, namespaceURI, value } of node.attributes) {
+      if (localName === "href") {
+        if (/^(data:image\/|#)/i.test(value)) copy.setAttribute("href", value);
+      } else if (!namespaceURI && SAFE_ATTRS.has(name) && !/url\s*\(|\\/i.test(value)) {
+        copy.setAttribute(name, value);
+      }
+    }
+    for (const child of node.children) {
+      const safeChild = copySafe(child);
+      if (safeChild) copy.appendChild(safeChild);
     }
 
-    const parser = new DOMParser();
-    const xmlDoc = parser.parseFromString(filterString, "image/svg+xml");
-    return xmlDoc.documentElement.firstChild;
+    return copy;
+  };
+
+  const toCanvasID = (name) => {
+    return "effects-" + Array.from(
+      Cast.toString(name),
+      (char) => char.codePointAt(0).toString(16),
+    ).join("-");
+  };
+
+  const buildCanvasFilters = (source, id) => {
+    const doc = parseSVG(source);
+    if (!doc) return [];
+
+    const root = doc.documentElement;
+    let chain = Array.from(root.getElementsByTagNameNS(SVG_NS, "filter"));
+    const group = Array.from(root.children).find((child) => child.hasAttribute("data-sp-effects"));
+    if (group) {
+      const names = group.getAttribute("filter").matchAll(/url\(["']?#([^"')]+)["']?\)/g);
+      chain = Array.from(names, (match) => chain.find((filter) => filter.id === match[1])).filter(Boolean);
+    }
+
+    const view = getView();
+    return chain.map((original, index) => {
+      let filter = original;
+      const recipe = original.getAttribute("data-sp-recipe");
+      if (recipe) {
+        try {
+          const { type, params } = JSON.parse(recipe);
+          filter = parseSVG(SizeDependentFilters[type](params, view)).documentElement.firstElementChild;
+        } catch {
+          return null;
+        }
+      }
+
+      const copy = document.createElementNS(SVG_NS, "filter");
+      copy.setAttribute("color-interpolation-filters", "sRGB");
+      for (const name of ["x", "y", "width", "height", "color-interpolation-filters", "primitiveUnits"]) {
+        if (original.hasAttribute(name)) copy.setAttribute(name, original.getAttribute(name));
+      }
+      for (const child of filter.children) {
+        const safeChild = copySafe(child);
+        if (safeChild) copy.appendChild(safeChild);
+      }
+
+      copy.id = `${id}_${index}`;
+      return copy.children.length ? copy : null;
+    }).filter(Boolean);
   };
 
   const canvasFilterUpdate = () => {
     /* canvas or canvasFilters was modified, update the canvas */
     const canvas = getCanvas();
 
+    filterDOM.textContent = "";
     let cssString = "";
-    canvasFilters.forEach((_, key) => {
-      cssString += `url("#${key}") `;
+    canvasFilters.forEach((source, id) => {
+      for (const filter of buildCanvasFilters(source, id)) {
+        filterDOM.appendChild(filter);
+        cssString += `url("#${filter.id}") `;
+      }
     });
     cssString = cssString.trim();
 
@@ -145,11 +314,20 @@
     return cssToHex(browserColor) || "#000000";
   };
 
-  const genMenuItem = (itemText, itemValue) => {
-    return {
-      text: Scratch.translate(itemText),
-      value: itemValue ?? itemText
-    }
+  const _btoa = (string) => {
+    const bytes = new TextEncoder().encode(string);
+    const binString = Array.from(bytes, (byte) =>
+      String.fromCodePoint(byte)
+    ).join("");
+
+    return btoa(binString);
+  };
+
+  const _atob = (string) => {
+    const binString = atob(string);
+    const bytes = Uint8Array.from(binString, (m) => m.codePointAt(0));
+
+    return new TextDecoder().decode(bytes);
   };
 
   let compatMode = true;
@@ -164,8 +342,8 @@
 
   /*
     In a non-packaged environment, Scratch-GUI will frequently change the
-    canvas layout. This is due to causes like resizing the window, going
-    into fullscreen, or viewing the project page. Handle that:
+    canvas layout due to window resizes, fullscreen, viewing project page,
+    etc.. Handle that to repair canvas filters:
   */
   /* global ReduxStore */
   if (!isPackagedEnv && typeof ReduxStore === "object") {
@@ -197,7 +375,21 @@
     });
   }
 
-  class SPspriteEffectsV2 {
+  // Handle canvas resizes to update filters that may be size dependent.
+  let resizeQueued = false;
+  const queueResizeUpdate = () => {
+    if (resizeQueued || canvasFilters.size === 0) return;
+
+    resizeQueued = true;
+    requestAnimationFrame(() => {
+      resizeQueued = false;
+      canvasFilterUpdate();
+    });
+  };
+  new ResizeObserver(queueResizeUpdate).observe(render.canvas);
+  window.addEventListener("resize", queueResizeUpdate);
+
+  class SVG_Filters {
     constructor() {
       runtime.on("PROJECT_START", this.removeAllFilters);
       runtime.on("PROJECT_STOP_ALL", this.removeAllFilters);
@@ -205,7 +397,7 @@
     getInfo() {
       return {
         id: "SPspriteEffectsV2",
-        name: Scratch.translate("Sprite Effects V2"),
+        name: Scratch.translate("SVG Filters"), // TODO keep the name Sprite Effects V2 on my gallery
         color1: "#9966FF",
         color2: "#774DCB",
         menuIconURI,
@@ -215,7 +407,7 @@
             blockType: Scratch.BlockType.BUTTON,
             text: Scratch.translate("How to Apply Filters")
           },
-          { blockType: Scratch.BlockType.LABEL, text: Scratch.translate("Canvas Effects") },
+          { blockType: Scratch.BlockType.LABEL, text: Scratch.translate("Canvas Filters") },
           {
             opcode: "addCanvasFilter",
             blockType: Scratch.BlockType.COMMAND,
@@ -246,14 +438,9 @@
           },
           "---",
           {
-            func: "compatWarning",
-            blockType: Scratch.BlockType.BUTTON,
-            text: Scratch.translate("Extension Compatibility Warning")
-          },
-          {
             opcode: "toggleCompat",
             blockType: Scratch.BlockType.COMMAND,
-            text: Scratch.translate("toggle compatibility mode [ON_OFF]"),
+            text: Scratch.translate("toggle filters on prompts and monitors [ON_OFF]"),
             arguments: {
               ON_OFF: { type: Scratch.ArgumentType.STRING, menu: "TOGGLE" }
             },
@@ -557,83 +744,83 @@
         ],
         menus: {
           TARGETS: { acceptReporters: true, items: "_getTargets" },
-          TOGGLE: [genMenuItem("on"), genMenuItem("off")],
+          TOGGLE: [{ text: Scratch.translate("on"), value: "on" }, { text: Scratch.translate("off"), value: "off" }],
           AXISES: {
             acceptReporters: false,
             items: [
-              genMenuItem("x axis", "x"),
-              genMenuItem("y axis", "y"),
-              genMenuItem("both axes", "both")
+              { text: Scratch.translate("x axis"), value: "x" },
+              { text: Scratch.translate("y axis"), value: "y" },
+              { text: Scratch.translate("both axes"), value: "both" }
             ]
           },
           MASK_TYPES: {
             acceptReporters: false,
             items: [
-              genMenuItem("erase"), genMenuItem("cutout"),
-              genMenuItem("overlay", "over")
+              { text: Scratch.translate("erase"), value: "erase" }, { text: Scratch.translate("cutout"), value: "cutout" },
+              { text: Scratch.translate("overlay"), value: "over" }
             ]
           },
           SPLIT_MODES: {
             acceptReporters: true,
             items: [
-              genMenuItem("additive split", "split"),
-              genMenuItem("overlay split", "overlay"),
-              genMenuItem("chromatic aberration", "chroma")
+              { text: Scratch.translate("additive split"), value: "split" },
+              { text: Scratch.translate("overlay split"), value: "overlay" },
+              { text: Scratch.translate("chromatic aberration"), value: "chroma" }
             ]
           },
           FLOOD_TYPES: {
             acceptReporters: true,
-            items: [genMenuItem("outline"), genMenuItem("flood")]
+            items: [{ text: Scratch.translate("outline"), value: "outline" }, { text: Scratch.translate("flood"), value: "flood" }]
           },
           BLUR_TYPES: {
             acceptReporters: true,
-            items: [genMenuItem("motion blur", "motion"), genMenuItem("vintage blur", "vintage")]
+            items: [{ text: Scratch.translate("motion blur"), value: "motion" }, { text: Scratch.translate("vintage blur"), value: "vintage" }]
           },
           EFFECTS: {
             acceptReporters: true,
             items: [
-              genMenuItem("blur"), genMenuItem("color"),
-              genMenuItem("saturation"), genMenuItem("contrast"),
-              genMenuItem("brightness"), genMenuItem("sepia"),
-              genMenuItem("bloom"), genMenuItem("bloom v2"),
-              genMenuItem("amplify"), genMenuItem("discrete"),
-              genMenuItem("thermal"), genMenuItem("posterize"),
-              genMenuItem("inflate"), genMenuItem("bevel"),
-              genMenuItem("liquify"), genMenuItem("erode"),
-              genMenuItem("torn"), genMenuItem("disolve"),
-              genMenuItem("displacement"), genMenuItem("grain")
+              { text: Scratch.translate("blur"), value: "blur" }, { text: Scratch.translate("color"), value: "color" },
+              { text: Scratch.translate("saturation"), value: "saturation" }, { text: Scratch.translate("contrast"), value: "contrast" },
+              { text: Scratch.translate("brightness"), value: "brightness" }, { text: Scratch.translate("sepia"), value: "sepia" },
+              { text: Scratch.translate("bloom"), value: "bloom" }, { text: Scratch.translate("bloom v2"), value: "bloom v2" },
+              { text: Scratch.translate("amplify"), value: "amplify" }, { text: Scratch.translate("discrete"), value: "discrete" },
+              { text: Scratch.translate("thermal"), value: "thermal" }, { text: Scratch.translate("posterize"), value: "posterize" },
+              { text: Scratch.translate("inflate"), value: "inflate" }, { text: Scratch.translate("bevel"), value: "bevel" },
+              { text: Scratch.translate("liquify"), value: "liquify" }, { text: Scratch.translate("erode"), value: "erode" },
+              { text: Scratch.translate("torn"), value: "torn" }, { text: Scratch.translate("disolve"), value: "disolve" },
+              { text: Scratch.translate("displacement"), value: "displacement" }, { text: Scratch.translate("grain"), value: "grain" }
             ],
           },
           DISTORT_PRESETS: {
             acceptReporters: true,
             items: [
-              genMenuItem("bulge"), genMenuItem("whirl"),
-              genMenuItem("ripple"),
-              genMenuItem("shockwave", "shock"),
-              genMenuItem("default")
+              { text: Scratch.translate("bulge"), value: "bulge" }, { text: Scratch.translate("whirl"), value: "whirl" },
+              { text: Scratch.translate("ripple"), value: "ripple" },
+              { text: Scratch.translate("shockwave"), value: "shock" },
+              { text: Scratch.translate("default"), value: "default" }
             ]
           },
           BLEND_MODES: {
             acceptReporters: true,
             items: [
-              genMenuItem("normal"),
-              genMenuItem("multiply"), genMenuItem("screen"),
-              genMenuItem("overlay"), genMenuItem("exclusion"),
-              genMenuItem("color-dodge"), genMenuItem("color-burn"),
-              genMenuItem("hard-light"), genMenuItem("soft-light"),
-              genMenuItem("difference"), genMenuItem("luminosity")
+              { text: Scratch.translate("normal"), value: "normal" },
+              { text: Scratch.translate("multiply"), value: "multiply" }, { text: Scratch.translate("screen"), value: "screen" },
+              { text: Scratch.translate("overlay"), value: "overlay" }, { text: Scratch.translate("exclusion"), value: "exclusion" },
+              { text: Scratch.translate("color-dodge"), value: "color-dodge" }, { text: Scratch.translate("color-burn"), value: "color-burn" },
+              { text: Scratch.translate("hard-light"), value: "hard-light" }, { text: Scratch.translate("soft-light"), value: "soft-light" },
+              { text: Scratch.translate("difference"), value: "difference" }, { text: Scratch.translate("luminosity"), value: "luminosity" }
             ]
           },
           LIGHT_MODES: {
             acceptReporters: true,
             items: [
-              genMenuItem("multiply"), genMenuItem("screen"),
-              genMenuItem("darken"), genMenuItem("lighten"),
-              genMenuItem("overlay"),
-              genMenuItem("hard-light"), genMenuItem("soft-light"),
-              genMenuItem("difference"), genMenuItem("exclusion"),
-              genMenuItem("hue"), genMenuItem("saturation"),
-              genMenuItem("color"), genMenuItem("luminosity")
+              { text: Scratch.translate("multiply"), value: "multiply" }, { text: Scratch.translate("screen"), value: "screen" },
+              { text: Scratch.translate("darken"), value: "darken" }, { text: Scratch.translate("lighten"), value: "lighten" },
+              { text: Scratch.translate("overlay"), value: "overlay" },
+              { text: Scratch.translate("hard-light"), value: "hard-light" }, { text: Scratch.translate("soft-light"), value: "soft-light" },
+              { text: Scratch.translate("difference"), value: "difference" }, { text: Scratch.translate("exclusion"), value: "exclusion" },
+              { text: Scratch.translate("hue"), value: "hue" }, { text: Scratch.translate("saturation"), value: "saturation" },
+              { text: Scratch.translate("color"), value: "color" }, { text: Scratch.translate("luminosity"), value: "luminosity" }
             ]
           }
         },
@@ -642,20 +829,12 @@
 
     // Helper Funcs
     applierTutorial() {
-      alert(Scratch.translate([
-        "To apply a filter, first input the targets SVG content into an 'add filter' block.",
-        "Then, with the block's output, use a graphics extension (such as Skins or Pen+) to display the SVG.",
-        "If you want to apply the effect onto the canvas, use the blocks in the 'Canvas Effects' section of this extension. Always use the 'canvas' option in the 'as svg' block.",
-        "Most blocks from the 'Transformations' section, will NOT work on the canvas."
-      ].join("\n\n")));
-    }
-
-    compatWarning() {
-      alert(Scratch.translate([
-        "Certain extensions, such as Canvas Effects (by TheShovel), will prevent extensions like this to apply filters on the Canvas",
-        "If you are using these extensions, please keep compatibility mode 'on'. It will cause visual differences, but allows extensions to work together.",
-        "If not, you can freely turn compatibility mode 'off', preventhing these visual differences."
-      ].join("\n\n")));
+      alert([
+        Scratch.translate("To apply a filter, first input the targets SVG content into an 'add filter' block."),
+        Scratch.translate("Then, with the block's output, use a graphics extension (such as Skins or Pen+) to display the SVG."),
+        Scratch.translate("If you want to apply the effect onto the canvas, use the blocks in the 'Canvas Filters' section of this extension. Always use the 'canvas' option in the 'as svg' block."),
+        Scratch.translate("Most blocks from the 'Transformations' section, will not work on the canvas.")
+      ].join("\n\n"));
     }
 
     _getTargets() {
@@ -670,6 +849,7 @@
         const target = targets[i];
         if (target.isOriginal) spriteNames.push({ text: target.getName(), value: target.getName() });
       }
+
       return spriteNames.length > 0 ? spriteNames : [""];
     }
 
@@ -683,23 +863,44 @@
           return decodeURIComponent(skin._svgImage.src.split(",")[1]);
         } else {
           const gl = render.gl;
-          const width = skin.size[0] * 2, height = skin.size[1] * 2;
-
+          const width = skin.size[0] * 2;
+          const height = skin.size[1] * 2;
           const fbo = render.exports.twgl.createFramebufferInfo(
             gl, [{ attachment: skin._texture }],
             width, height
           );
-          render.exports.twgl.bindFramebufferInfo(gl, fbo);
-          const pixels = new Uint8Array(width * height * 4);
-          gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
 
-          const canvas = document.createElement("canvas");
-          canvas.width = width; canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          const imageData = ctx.createImageData(width, height);
-          imageData.data.set(pixels);
-          ctx.putImageData(imageData, 0, 0);
-          return this.imageAsSVG({ SRC: canvas.toDataURL("image/png") });
+          try {
+            render._doExitDrawRegion();
+            render.exports.twgl.bindFramebufferInfo(gl, fbo);
+
+            const pixels = new Uint8Array(width * height * 4);
+            gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+
+            // Un-premultiply alpha.
+            for (let i = 0; i < pixels.length; i += 4) {
+              const alpha = pixels[i + 3];
+              if (alpha > 0 && alpha < 255) {
+                pixels[i] = Math.min(255, Math.round(pixels[i] * 255 / alpha));
+                pixels[i + 1] = Math.min(255, Math.round(pixels[i + 1] * 255 / alpha));
+                pixels[i + 2] = Math.min(255, Math.round(pixels[i + 2] * 255 / alpha));
+              }
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+
+            const ctx = canvas.getContext("2d");
+            const imageData = ctx.createImageData(width, height);
+
+            imageData.data.set(pixels);
+            ctx.putImageData(imageData, 0, 0);
+            return this.imageAsSVG({ SRC: canvas.toDataURL("image/png") });
+          } finally {
+            render.exports.twgl.bindFramebufferInfo(gl, null);
+            render.exports.twgl.deleteFramebufferInfo(gl, fbo);
+          }
         }
       } else {
         if (isSVG) return asset.decodeText();
@@ -708,11 +909,11 @@
     }
 
     async _svgToPNG(svg, width, height) {
-      const dataURI = `data:image/svg+xml;base64,${btoa(svg)}`;
+      const dataURI = `data:image/svg+xml;base64,${_btoa(svg)}`;
       const canFetch = await Scratch.canFetch(dataURI);
       if (!canFetch) return "";
       return await new Promise((resolve) => {
-        // eslint-disable-next-line
+        // eslint-disable-next-line extension/check-can-fetch
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement("canvas");
@@ -729,9 +930,27 @@
     _safeConvert(src) {
       if (src.startsWith("data:image/") || src.startsWith("https://")) return src;
       if (this._isSVG(src)) {
-        return `data:image/svg+xml;base64,${btoa(src)}`;
+        return `data:image/svg+xml;base64,${_btoa(src)}`;
       }
       return "";
+    }
+
+    async _toDataURI(src) {
+      if (!src.startsWith("https://")) return this._safeConvert(src);
+      try {
+        if (!(await Scratch.canFetch(src))) return "";
+
+        const blob = await (await Scratch.fetch(src)).blob();
+        if (!blob.type.startsWith("image/")) return "";
+        return await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => resolve("");
+          reader.readAsDataURL(blob);
+        });
+      } catch {
+        return "";
+      }
     }
 
     async _unknownToPNG(src, ignorePrePNG) {
@@ -746,7 +965,7 @@
       const canFetch = await Scratch.canFetch(src);
       if (!canFetch) return {};
       return await new Promise((resolve) => {
-        // eslint-disable-next-line
+        // eslint-disable-next-line extension/check-can-fetch
         const img = new Image();
         img.crossOrigin = "Anonymous";
         img.onload = () => {
@@ -812,81 +1031,80 @@
     }
 
     _injectFilter(svg, name, filter) {
-      nameOffset++;
-      if (nameOffset > 100) nameOffset = 0;
-      name += nameOffset;
+      /* We do string surgery for speed, xml parsing is slow */
+      filter = filter.trim();
+      const root = svg.match(/^<svg(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/);
+      if (!root || !/^<filter[\s>]/.test(filter) || !filter.endsWith("</filter>")) return svg;
 
-      filter = filter.replace("<filter", `<filter id="${name}" filterUnits="userSpaceOnUse"`);
-
-      // add filter to body
-      let svgTag = svg.indexOf(">");
-      if (svgTag < 0) return svg;
-      svg = `${svg.substring(0, svgTag + 1)}${filter.replace(/\s+$/, "").slice(0, -1)}${svg.slice(svgTag)}`;
-
-      // create group and add filter string
-      const oldFilters = svg.match(/<g filter="url\([^"]+\)">/g);
-      const filterInd = svg.lastIndexOf("</filter>") + 9;
-      let match, group = "";
-      if (oldFilters === null) {
-        group = `<g filter="url(#${name})">`;
-        svg = `${svg.substring(0, svg.indexOf("</svg>"))}</g></svg>`;
-      } else {
-        match = oldFilters[0];
-        svg = svg.replace(match, `${match.substring(0, match.indexOf("\">"))} url(#${name})">`);
+      let head = root[0];
+      let body = svg.slice(head.length);
+      if (head.endsWith("/>")) {
+        head = `${head.slice(0, -2)}>`;
+        body = "</svg>";
       }
-      return `${svg.substring(0, filterInd)}${group}${svg.slice(filterInd)}`;
+
+      const end = body.lastIndexOf("</svg>");
+      if (end < 0) return svg;
+
+      if (filter.includes("xlink:") && !head.includes("xmlns:xlink=")) {
+        head = `<svg xmlns:xlink="${XLINK_NS}"${head.slice(4)}`;
+      }
+
+      const base = name.replace(/[^\w-]/g, "_");
+      let id;
+      do id = `${base}${++nameOffset}`;
+      while (svg.includes(`id="${id}"`));
+      filter = filter.replace("<filter", `<filter id="${id}" filterUnits="userSpaceOnUse"`);
+
+      let content = body.slice(0, end);
+      const wrapper = content.match(/^<g data-sp-effects="1" filter="([^"]*)">/);
+      if (wrapper) {
+        content = `<g data-sp-effects="1" filter="${wrapper[1]} url(#${id})">${content.slice(wrapper[0].length)}`;
+      } else {
+        content = `<g data-sp-effects="1" filter="url(#${id})">${content}</g>`;
+      }
+
+      return head + content + filter + body.slice(end);
+    }
+
+    _sizedFilter(svg, name, type, params) {
+      let view;
+      let recipe = "";
+      if (isCanvas(svg)) {
+        view = getView();
+        recipe = ` data-sp-recipe="${escapeXML(JSON.stringify({ type, params }))}"`;
+      } else {
+        const size = this._getSize(svg);
+        if (!size && type !== "vhs") return svg;
+
+        view = {
+          width: size?.width,
+          height: size?.height,
+          ratio: 1,
+          canvas: false
+        };
+      }
+
+      const filter = SizeDependentFilters[type](params, view).replace("<filter", `<filter${recipe}`);
+      return this._injectFilter(svg, name, filter);
     }
 
     // Block Funcs
-    addCanvasFilter(args, util) {
-      let filterString = args.FILTER;
-      if (!filterString) return;
+    addCanvasFilter(args) {
+      const source = Cast.toString(args.FILTER);
+      const id = toCanvasID(args.NAME);
+      if (canvasFilters.get(id) === source) return;
+      if (buildCanvasFilters(source, id).length === 0) return;
 
-      const thisBlock = util.thread.isCompiled ? util.thread.peekStack() : util.thread.peekStackFrame().op.id;
-      const container = util.thread.blockContainer;
-
-      const properId = "effects-" + encodeURIComponent(Cast.toString(args.NAME));
-      filterString = Cast.toString(filterString);
-
-      const filterVerifierRegex = /<filter(?:\s[^>]*)?>((?:.|\n)*?)<\/filter>/i;
-      const verified = filterString.match(filterVerifierRegex);
-      if (verified && verified[1]) {
-        filterString = verified[1].replace(/\s+$/, "");
-        const filter = purifyFilter(properId, filterString, thisBlock, container);
-        if (!filter) return;
-
-        // if this is the exact same filter, return
-        const oldStoredFilter = canvasFilters.get(properId);
-        if (oldStoredFilter === filterString) return;
-
-        const oldFilter = filterDOM.querySelector(`filter[id="${properId}"]`);
-        if (oldFilter) {
-          // filter by the same name exists, replace html
-          filterDOM.replaceChild(filter, oldFilter);
-          canvasFilters.set(properId, filterString);
-          canvasFilterUpdate();
-          return;
-        }
-
-        filterDOM.appendChild(filter);
-        canvasFilters.set(properId, filterString);
-        canvasFilterUpdate();
-      }
+      canvasFilters.set(id, source);
+      canvasFilterUpdate();
     }
 
     removeCanvasFilter(args) {
-      const properId = "effects-" + encodeURIComponent(Cast.toString(args.NAME));
-      const filter = filterDOM.querySelector(`filter[id="${properId}"]`);
-      if (filter) {
-        filter.remove();
-        canvasFilters.delete(properId);
-        canvasFilterUpdate();
-      }
+      if (canvasFilters.delete(toCanvasID(args.NAME))) canvasFilterUpdate();
     }
 
     removeAllFilters() {
-      const filters = Array.from(filterDOM.children);
-      for (const filter of filters) filter.remove();
       canvasFilters.clear();
       canvasFilterUpdate();
     }
@@ -911,13 +1129,17 @@
     async imageAsSVG(args) {
       const dataURI = Cast.toString(args.SRC);
       if (!dataURI.startsWith("data:image/")) return "<svg></svg>";
-      if (dataURI.startsWith("data:image/svg+xml;base64,")) {
-        // decode the SVG
-        return atob(dataURI.split(",")[1]);
-      }
-      if (dataURI.startsWith("data:image/svg+xml;utf8,")) {
-        // decode the SVG
-        return decodeURIComponent(dataURI.split(",")[1]);
+
+      try {
+        // Decode an encoded SVG
+        if (dataURI.startsWith("data:image/svg+xml;base64,")) {
+          return _atob(dataURI.split(",")[1]);
+        }
+        if (dataURI.startsWith("data:image/svg+xml;utf8,")) {
+          return decodeURIComponent(dataURI.split(",")[1]);
+        }
+      } catch {
+        return "<svg></svg>";
       }
 
       const canFetch = await Scratch.canFetch(dataURI);
@@ -983,7 +1205,7 @@
 
     applyTint(args) {
       const svg = this._handleSVG(args.SRC);
-      const hueMap = this._hexValueMap(Cast.toString(args.COLOR));
+      const hueMap = this._hexValueMap(sanitizeColor(args.COLOR));
       return this._injectFilter(
         svg, "tint",
         `<filter><feColorMatrix in="SourceGraphic" type="matrix" values="${hueMap}"></feColorMatrix></filter>`
@@ -1101,7 +1323,7 @@
         case "displacement":
           return this._injectFilter(
             svg, "displace",
-            `<filter><feOffset dx="${amt / -3}" dy="${amt / -3}" result="off"/><feTurbulence type="turbulence" baseFrequency="${svg === CANVAS_SVG ? 1 : 100}" id="turbulence" numOctaves="1" result="turb"></feTurbulence><feDisplacementMap in="off" in2="turb" scale="${amt}" xChannelSelector="A" yChannelSelector="A"/></filter>`
+            `<filter><feOffset dx="${amt / -3}" dy="${amt / -3}" result="off"/><feTurbulence type="turbulence" baseFrequency="${isCanvas(svg) ? 1.5 : 100}" id="turbulence" numOctaves="1" result="turb"></feTurbulence><feDisplacementMap in="off" in2="turb" scale="${amt}" xChannelSelector="A" yChannelSelector="A"/></filter>`
           );
         case "grain":
           if (amt === 0) return svg;
@@ -1210,7 +1432,7 @@
     applyGlitch(args) {
       const svg = this._handleSVG(args.SRC);
       const rng = () => Math.random() > 0.5 ? 1 : -1;
-      const multiplier = svg === CANVAS_SVG ? 999 : 100;
+      const multiplier = isCanvas(svg) ? 999 : 100;
 
       let axis = Cast.toString(args.AXIS);
       axis = axis === "x" ? [true, false] :
@@ -1248,45 +1470,26 @@
       // 0% vhs effect is just the original image
       if (amt === 0) return svg;
 
-      const canvasRect = getCanvas().getBoundingClientRect();
-      const fsRatio = (canvasRect.width / runtime.stageWidth) - 0.5;
-      const mul = svg !== CANVAS_SVG ? [100, 100] :
-        [runtime.stageHeight * fsRatio, runtime.stageWidth * fsRatio]
-
-      let axis = Cast.toString(args.AXIS);
-      axis = axis === "x" ? [true, false] : axis === "y" ? [false, true] : [true, true];
-
-      const filter = `<filter><feOffset in="SourceGraphic" dx="${x}" dy="${y}" result="off"/>`
-        + `<feMerge in="SourceGraphic" x="${axis[0] ? (100 - amt) * (mul[0] / 100) : 0}%" y="${axis[1] ? (100 - amt) * (mul[1] / 100) : 0}%" width="${axis[0] ? amt * mul[0] : mul[0]}%" height="${axis[1] ? amt * mul[1] : mul[1]}%" result="merge1">`
-        + `<feMergeNode in="off" /><feMergeNode in="merge1"/></feMerge>`
-        + `<feMerge in="off" x="0%" y="0%" width="${axis[0] ? mul[0] - amt : mul[0]}%" height="${axis[1] ? mul[1] - amt : mul[1]}%" result="merge2">`
-        + `<feMergeNode in="SourceGraphic"/><feMergeNode in="merge2"/></feMerge>`
-        + `<feMerge><feMergeNode in="merge1"/>${amt < 100 ? `<feMergeNode in="merge2"/>` : ""}</feMerge></filter>`;
-      return this._injectFilter(svg, "vhs", filter);
+      return this._sizedFilter(svg, "vhs", "vhs", {
+        x,
+        y,
+        amt,
+        axis: Cast.toString(args.AXIS)
+      });
     }
 
     async applyTile(args) {
       const svg = this._handleSVG(args.SRC);
-      const canvasMode = svg === CANVAS_SVG;
-
       const x = Cast.toNumber(args.x);
       const y = Cast.toNumber(args.y);
       let size = Math.abs(Cast.toNumber(args.NUM));
 
-      let scalars;
-      if (canvasMode) {
-        const canvasRect = getCanvas().getBoundingClientRect();
-        scalars = [canvasRect.width, canvasRect.height];
-        size = Math.max(1, ((100 - size) / 100) * (scalars[0] / 2));
-
-        // unfortunately, we cant shrink the SourceGraphic, this is the best we can do
-        return this._injectFilter(
-          svg, "tile",
-          `<filter><feOffset x="${x}" y="${y}" width="${size}%" height="${size}%" result="off"/><feTile x="0" y="0" width="${scalars[0]}" height="${scalars[1]}" in="off"/></filter>`
-        );
+      if (isCanvas(svg)) {
+        return this._sizedFilter(svg, "tile", "tile", { x, y, size });
       } else {
-        scalars = this._getSize(svg);
-        if (!size) return svg;
+        const scalars = this._getSize(svg);
+        if (!scalars) return svg;
+
         size = (size / 100) * (scalars.width / 2);
 
         // its safer to tile a png rather than a svg:
@@ -1320,37 +1523,13 @@
       const map = await this._unknownToPNG(Cast.toString(args.MAP), false);
       if (!map.png) return svg;
 
-      const intensity = Cast.toNumber(args.NUM);
-      let mapValues = [
-        Math.abs(Cast.toNumber(args.SIZE)),
-        Cast.toNumber(args.x),
-        Cast.toNumber(args.y) * -1
-      ];
-
-      if (svg === CANVAS_SVG) {
-        const canvasRect = getCanvas().getBoundingClientRect();
-        const multiplier = canvasRect.width / runtime.stageWidth;
-
-        mapValues = mapValues.map(i => i * multiplier);
-        mapValues[1] += canvasRect.width / 2;
-        mapValues[2] += canvasRect.height / 2;
-      } else {
-        const scalars = this._getSize(svg);
-        if (!scalars) return svg;
-
-        mapValues[1] += scalars.width / 2;
-        mapValues[2] += scalars.height / 2;
-      }
-
-      mapValues[1] -= mapValues[0] / 2;
-      mapValues[2] -= mapValues[0] / 2;
-
-      const filter = `<filter xmlns:xlink="http://www.w3.org/1999/xlink">`
-        + `<feImage id="dMapS" xlink:href="${map.png}" x="${mapValues[1]}" y="${mapValues[2]}" width="${mapValues[0]}" height="${mapValues[0]}" result="distortImg"/>`
-        + `<feDisplacementMap id="dMapRes" xChannelSelector="R" yChannelSelector="G" in="SourceGraphic" in2="distortImg" color-interpolation-filters="sRGB" scale="${intensity}"/>`
-        + `<feComposite operator="in" in2="distortImg"></feComposite>`
-        + `<feComposite operator="over" in2="SourceGraphic"></feComposite></filter>`;
-      return this._injectFilter(svg, "distort", filter);
+      return this._sizedFilter(svg, "distort", "distort", {
+        href: map.png,
+        size: Cast.toNumber(args.SIZE),
+        x: Cast.toNumber(args.x),
+        y: Cast.toNumber(args.y),
+        intensity: Cast.toNumber(args.NUM)
+      });
     }
 
     applyCustom(args) {
@@ -1361,44 +1540,23 @@
     /* Lighting */
     applyBasicLight(args) {
       const svg = this._handleSVG(args.SRC);
-      const color = sanitizeColor(args.COLOR);
-      const intensity = Cast.toNumber(args.NUM);
-      let pos = [
-        Cast.toNumber(args.x),
-        Cast.toNumber(args.y) * -1,
-        Cast.toNumber(args.z)
-      ];
-
-      if (svg === CANVAS_SVG) {
-        const canvasRect = getCanvas().getBoundingClientRect()
-        const multiplier = canvasRect.width / runtime.stageWidth;
-        pos[2] *= multiplier;
-        pos[0] = (pos[0] * multiplier) + (canvasRect.width / 2);
-        pos[1] = (pos[1] * multiplier) + (canvasRect.height / 2);
-      } else {
-        const scalars = this._getSize(svg);
-        if (!scalars) return svg;
-
-        pos[0] += scalars.width / 2;
-        pos[1] += scalars.height / 2;
-      }
-      return this._injectFilter(
-        svg, "basic-light",
-        `<filter><feSpecularLighting result="specOut" specularExponent="20" lighting-color="${color}"><fePointLight x="${pos[0]}" y="${pos[1]}" z="${pos[2]}"/></feSpecularLighting><feComposite in="SourceGraphic" in2="specOut" operator="arithmetic" k1="${intensity}" k2="1" k3="1" k4="0"/></filter>`
-      );
+      return this._sizedFilter(svg, "basic-light", "light", {
+        color: sanitizeColor(args.COLOR),
+        intensity: Cast.toNumber(args.NUM),
+        x: Cast.toNumber(args.x),
+        y: Cast.toNumber(args.y),
+        z: Cast.toNumber(args.z)
+      });
     }
 
-    applyMapLight(args) {
+    async applyMapLight(args) {
       const svg = this._handleSVG(args.SRC);
-      const blend = Cast.toString(args.BLEND);
-      const map = this._safeConvert(Cast.toString(args.MAP));
-
-      const mapScale = svg === CANVAS_SVG ? getCanvas().getBoundingClientRect() : this._getSize(svg);
-      if (!mapScale || !map) return svg;
-      return this._injectFilter(
-        svg, "adv-light",
-        `<filter><feImage xlink:href="${map}" result="normalMap" preserveAspectRatio="none" width="${mapScale.width}" height="${mapScale.height}" x="0" y="0"/><feComponentTransfer in="normalMap"><feFuncR type="discrete" tableValues="0"/><feFuncG type="discrete" tableValues="0"/><feFuncB type="table" tableValues="0 1"/></feComponentTransfer><feBlend in="SourceGraphic" in2="normalMap" mode="${blend}"/><feComposite in2="SourceAlpha" operator="in"/></filter>`
-      );
+      const href = await this._toDataURI(Cast.toString(args.MAP));
+      if (!href) return svg;
+      return this._sizedFilter(svg, "adv-light", "mapLight", {
+        href,
+        blend: Cast.toString(args.BLEND),
+      });
     }
 
     /* Transformations */
@@ -1409,13 +1567,16 @@
       const size = Cast.toNumber(args.SIZE) / 100;
       const color = sanitizeColor(args.COLOR);
       const pattern = Cast.toString(args.PAT);
-      if (!pattern) return svg;
+      if (!pattern || isCanvas(svg)) return svg;
 
-      // safer to convert to png
+      // Its safer to convert to png
       const { width, height, png } = await this._unknownToPNG(pattern, true);
       if (!png) return svg;
-      const definition =`<defs><pattern id="pat-${nameOffset}" patternUnits="userSpaceOnUse" width="${width}" height="${height}" patternTransform="scale(${size})"><image xlink:href="${png}" width="${width}" height="${height}"/></pattern></defs>`;
 
+      do nameOffset++;
+      while (svg.includes(`id="pat-${nameOffset}"`));
+
+      const definition =`<defs><pattern id="pat-${nameOffset}" patternUnits="userSpaceOnUse" width="${width}" height="${height}" patternTransform="scale(${size})"><image xlink:href="${escapeXML(png)}" width="${width}" height="${height}"/></pattern></defs>`;
       const svgTag = svg.indexOf(">");
       svg = `${svg.substring(0, svgTag + 1)}${definition}${svg.substring(svgTag + 1, svg.length)}`;
 
@@ -1423,43 +1584,20 @@
       return svg.replace(colorRegex, `url(#pat-${nameOffset})`);
     }
 
-    applyMask(args) {
+    async applyMask(args) {
       const svg = this._handleSVG(args.SRC);
+      const href = await this._toDataURI(Cast.toString(args.MASK));
+      if (!href) return svg;
 
-      let mask = Cast.toString(args.MASK);
-      if (!mask) return svg;
-      mask = this._safeConvert(mask);
-
-      let width = Cast.toNumber(args.W);
-      let height = Cast.toNumber(args.H);
-      let x = Cast.toNumber(args.x) - (width / 2);
-      let y = (Cast.toNumber(args.y) * -1) - (height / 2);
-
-      let method = Cast.toString(args.TYPE);
-      method = method === "erase" ? "out" : method === "cutout" ? "in" : " ";
-
-      let maskScale = ["100%", "100%"];
-      if (svg === CANVAS_SVG) {
-        const canvasRect = getCanvas().getBoundingClientRect();
-        const ratio = canvasRect.width / runtime.stageWidth;
-        maskScale = [canvasRect.width, canvasRect.height];
-
-        x = (x * ratio) + (maskScale[0] / 2);
-        y = (y * ratio) + (maskScale[1] / 2);
-        width *= ratio;
-        height *= ratio;
-      } else {
-        const scalars = this._getSize(svg);
-        if (!scalars) return svg;
-
-        x += (scalars.width / 2);
-        y += (scalars.height / 2);
-      }
-
-      const filter = `<filter>`
-        + `<feImage xlink:href="${mask}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="none" result="image1"/>`
-        + `<feComposite in="${method !== " " ? "SourceGraphic" : "image1"}" in2="${method !== " " ? "image1" : "SourceGraphic"}" operator="${method}" x="0%" y="0%" width="${maskScale[0]}" height="${maskScale[1]}"/></filter>`;
-      return this._injectFilter(svg, "mask", filter);
+      const type = Cast.toString(args.TYPE);
+      return this._sizedFilter(svg, "mask", "mask", {
+        href,
+        method: type === "erase" ? "out" : type === "cutout" ? "in" : "over",
+        x: Cast.toNumber(args.x),
+        y: Cast.toNumber(args.y),
+        w: Cast.toNumber(args.W),
+        h: Cast.toNumber(args.H)
+      });
     }
 
     setXY(args) {
@@ -1485,6 +1623,7 @@
       const vBox = this._getViewbox(svg);
       const scalars = this._getSize(svg);
       if (!vBox || !scalars) return svg;
+
       const { width, height } = scalars;
 
       const svgTagInd = svg.indexOf(">") + 1;
@@ -1537,5 +1676,5 @@
     }
   }
 
-  Scratch.extensions.register(new SPspriteEffectsV2());
+  Scratch.extensions.register(new SVG_Filters());
 })(Scratch);
