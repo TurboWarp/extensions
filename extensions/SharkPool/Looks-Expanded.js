@@ -5,7 +5,7 @@
 // By: CST1229 <https://scratch.mit.edu/users/CST1229/>
 // License: MIT
 
-// Version V.1.0.5
+// Version V.1.0.51
 
 (function (Scratch) {
   "use strict";
@@ -933,14 +933,17 @@ gl_FragColor.a = baseAlpha;`
       if (target) {
         const name = Cast.toString(args.EFFECT);
         let value = Cast.toNumber(args.VALUE);
-        if (name !== "posterize" && !(isPM && name === "saturation"))
-          value /= 100;
         if (
-          name === "contrast" ||
-          name === "posterize" ||
-          name === "sepia" ||
-          name === "bloom" ||
-          (!isPM && (name === "saturation" || name === "opaque"))
+          (name === "saturation" && !isPM) ||
+          (name === "opaque" && !isPM) ||
+          ["contrast", "bloom", "sepia"].includes(name)
+        ) {
+          value /= 100;
+        }
+        if (
+          (name === "saturation" && !isPM) ||
+          (name === "opaque" && !isPM) ||
+          ["contrast", "bloom", "sepia"].includes(name)
         ) {
           const drawable = render._allDrawables[target.drawableID];
           initDrawable(drawable);
