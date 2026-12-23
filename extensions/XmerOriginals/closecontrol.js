@@ -9,6 +9,10 @@
 
   let enabled = false;
 
+  Scratch.vm.runtime.on("RUNTIME_DISPOSED", () => {
+    enabled = false;
+  });
+
   window.addEventListener("beforeunload", (e) => {
     if (enabled) {
       e.preventDefault();
@@ -20,6 +24,7 @@
       return {
         id: "xmerclosecontrol",
         name: Scratch.translate("Ask Before Closing Tab"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "setControl",

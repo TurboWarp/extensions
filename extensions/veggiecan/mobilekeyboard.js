@@ -35,6 +35,7 @@
         menuIconURI: menuicon,
         blockIconURI: blockicon,
         name: Scratch.translate("Mobile Keyboard"),
+        externalCommunication: false,
         blocks: [
           {
             blockType: Scratch.BlockType.LABEL,

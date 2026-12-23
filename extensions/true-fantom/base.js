@@ -62,6 +62,7 @@
 
         menuIconURI: icon,
 
+        externalCommunication: false,
         blocks: [
           {
             opcode: "is_base_block",

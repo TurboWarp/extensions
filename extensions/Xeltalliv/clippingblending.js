@@ -303,6 +303,7 @@
         color2: "#855CD6",
         color3: "#774DCB",
         menuIconURI: icon,
+        externalCommunication: false,
         blocks: [
           {
             blockType: Scratch.BlockType.LABEL,

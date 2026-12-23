@@ -516,6 +516,7 @@
       return {
         id: "videoSprites",
         name: Scratch.translate("Video Sprites"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "videoSpriteFillSprite",

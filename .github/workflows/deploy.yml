@@ -23,13 +23,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
       - name: Install dependencies
         run: npm ci
       - name: Build for production
-        run: npm run build
+        run: npm run build-production
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
