@@ -10,7 +10,7 @@
   "use strict";
 
   if (!Scratch.extensions.unsandboxed) {
-    throw new Error("SVG Filters must run unsandboxed"); // TODO also rename
+    throw new Error("SVG Filters must run unsandboxed");
   }
 
   const menuIconURI =
@@ -542,7 +542,7 @@
     getInfo() {
       return {
         id: "SPspriteEffectsV2",
-        name: Scratch.translate("SVG Filters"), // TODO keep the name Sprite Effects V2 on my gallery
+        name: Scratch.translate("SVG Filters"),
         color1: "#9966FF",
         color2: "#774DCB",
         menuIconURI,
