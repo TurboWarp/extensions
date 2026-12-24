@@ -340,6 +340,7 @@
       let target;
 
       //I know this might cause sprites called "stage" to be ignored. But lets be real, who names their sprite "stage"?
+      NAME = Scratch.Cast.toString(NAME);
       if (NAME.toLowerCase() === "stage") {
         target = vm.runtime.getTargetForStage();
       } else {
