@@ -618,7 +618,7 @@
     am_getanalyserindex({ INDEX }, util) {
       let ctx = this.getContext(util.target.id);
       ctx.analyser.getByteTimeDomainData(ctx.dataArray);
-      return ctx.dataArray[INDEX];
+      return ctx.dataArray[Scratch.Cast.toNumber(INDEX)];
     }
 
     am_songCurrent(args, util) {
