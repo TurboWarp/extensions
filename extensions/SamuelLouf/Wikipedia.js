@@ -594,7 +594,7 @@
      * @param {{ NAME: string; }} args
      */
     getPageURL(args) {
-      return `https://${this.wikipediaLanguages}.wikipedia.org/wiki/${args.NAME.replace(/\s/g, "_")}`;
+      return `https://${this.wikipediaLanguages}.wikipedia.org/wiki/${Scratch.Cast.toString(args.NAME).replace(/\s/g, "_")}`;
     }
 
     /**

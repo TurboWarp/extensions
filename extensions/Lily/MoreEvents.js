@@ -77,7 +77,7 @@
     { text: "9", value: "9" },
   ];
 
-  var lastValues = {};
+  var lastValues = Object.create(null);
   var runTimer = 0;
 
   const MAX_BEFORE_SAVE_MS = 3000;
