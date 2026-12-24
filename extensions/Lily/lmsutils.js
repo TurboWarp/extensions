@@ -1149,7 +1149,9 @@
     }
 
     getEffectValue(args, util) {
-      return util.target.effects[args.INPUT];
+      const effects = util.target.effects;
+      if (!Object.prototype.hasOwnProperty.call(effects, args.INPUT)) return "";
+      return effects[args.INPUT];
     }
 
     clonesBeingUsed(args, util) {
@@ -1175,8 +1177,8 @@
     }
 
     replaceWords(args) {
-      var input1 = args.INPUTA;
-      var input2 = args.INPUTB;
+      var input1 = Cast.toString(args.INPUTA);
+      var input2 = Cast.toString(args.INPUTB);
       var string = Cast.toString(args.STRING);
       return string.replace(input1, input2);
     }
@@ -1274,8 +1276,9 @@
       const dropdown = args.DROPDOWN;
       if (dropdown === "text") return isNaN(input);
       if (dropdown === "number") return !isNaN(input);
-      if (dropdown === "uppercase") return input == input.toUpperCase();
-      if (dropdown === "lowercase") return input == input.toLowerCase();
+      const string = Cast.toString(input);
+      if (dropdown === "uppercase") return string === string.toUpperCase();
+      if (dropdown === "lowercase") return string === string.toLowerCase();
       return false;
     }
 
@@ -1361,7 +1364,7 @@
 
     deleteAllVariables() {
       Reflect.deleteProperty(vars, "variables");
-      vars["variables"] = {};
+      vars["variables"] = Object.create(null);
     }
 
     listVariables() {
