@@ -837,7 +837,9 @@
       return Math.min(Math.max(A, B), C);
     }
     round(args) {
-      return args.A.toFixed(args.B);
+      return Scratch.Cast.toNumber(args.A).toFixed(
+        Scratch.Cast.toNumber(args.B)
+      );
     }
 
     true() {
@@ -928,7 +930,7 @@
     }
 
     ascii(args) {
-      return args.a.charCodeAt();
+      return Scratch.Cast.toString(args.a).charCodeAt(0);
     }
     ascii_(args) {
       return String.fromCharCode(args.a);
@@ -957,42 +959,48 @@
       return "";
     }
     intercept(args) {
-      return args.text.slice(args.h - 1, args.e);
+      return Scratch.Cast.toString(args.text).slice(args.h - 1, args.e);
     }
     toUpperCase(args) {
-      return args.text.toUpperCase();
+      return Scratch.Cast.toString(args.text).toUpperCase();
     }
     toLowerCase(args) {
-      return args.text.toLowerCase();
+      return Scratch.Cast.toString(args.text).toLowerCase();
     }
     textToTitleCase(args) {
-      return textToTitleCase(args.text);
+      return textToTitleCase(Scratch.Cast.toString(args.text));
     }
     trim(args) {
-      return args.text.trim();
+      return Scratch.Cast.toString(args.text).trim();
     }
     new_line() {
       return "\n";
     }
     Split(args) {
-      const symbol = args.symbol === "." ? "\\." : args.symbol;
-      if (
-        args.text &&
-        typeof args.text.split === "function" &&
-        args.text.split(symbol)[args.n - 1] != undefined
-      ) {
-        return args.text.split(symbol)[args.n - 1];
-      }
-      return "";
+      const symbol =
+        args.symbol === "." ? "\\." : Scratch.Cast.toString(args.symbol);
+      return Scratch.Cast.toString(args.text).split(symbol)[args.n - 1] ?? "";
     }
     indexOf(args) {
-      return args.text.indexOf(args.a) + 1;
+      return (
+        Scratch.Cast.toString(args.text).indexOf(
+          Scratch.Cast.toString(args.a)
+        ) + 1
+      );
     }
     lastIndexOf(args) {
-      return args.text.lastIndexOf(args.a) + 1;
+      return (
+        Scratch.Cast.toString(args.text).lastIndexOf(
+          Scratch.Cast.toString(args.a)
+        ) + 1
+      );
     }
     replace(args) {
-      return replaceText(args.text, args.o, args.n);
+      return replaceText(
+        Scratch.Cast.toString(args.text),
+        Scratch.Cast.toString(args.o),
+        Scratch.Cast.toString(args.n)
+      );
     }
     startsWith(args) {
       // Legacy unused block - we don't know what the intention was so we just hide this one now
@@ -1003,7 +1011,10 @@
       }
     }
     countKeyword(args) {
-      return countKeyword(args.text, args.a);
+      return countKeyword(
+        Scratch.Cast.toString(args.text),
+        Scratch.Cast.toString(args.a)
+      );
     }
 
     line_segment(args) {

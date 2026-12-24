@@ -835,7 +835,7 @@
         src,
         context,
         isVanilla,
-        effects: {},
+        effects: Object.create(null),
         loaded: true,
         reversed: false,
         currentTime: 0,
@@ -850,7 +850,7 @@
         overlap: false,
         overlays: [],
         isBind: false,
-        binds: {},
+        binds: Object.create(null),
         _cache: { loudness: {}, tone: {} },
       };
     }
@@ -1008,7 +1008,7 @@
             overlap: false,
             overlays: [],
             isBind: false,
-            binds: {},
+            binds: Object.create(null),
           };
           clone.play(0, atTime);
           clone.sourceNode.playbackRate.value = sound.pitch;
@@ -1300,9 +1300,9 @@
         },
       };
 
-      const func = controlFuncs[Cast.toString(args.CONTROL)];
-      if (func) {
-        Object.values(soundBank).forEach(func);
+      const control = Cast.toString(args.CONTROL);
+      if (Object.prototype.hasOwnProperty.call(controlFuncs, control)) {
+        Object.values(soundBank).forEach(controlFuncs[control]);
       }
     }
 
@@ -1666,7 +1666,7 @@
         sound.release = 0;
         const effects = sound.effects;
         Object.values(effects).forEach((e) => ctx.removeEffect(e));
-        sound.effects = {};
+        sound.effects = Object.create(null);
       }
       if (sound.effects[name] !== undefined) {
         ctx.removeEffect(sound.effects[name]);
