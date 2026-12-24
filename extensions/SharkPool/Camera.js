@@ -227,19 +227,28 @@
     return bounds;
   };
 
-  const ogUpdatePosition = render.exports.Drawable.prototype.updatePosition;
-  render.exports.Drawable.prototype.updatePosition = function (position) {
+  // Override setPosition if it exists (updatePosition just defers to it).
+  // For old renderers though, we still need the updatePosition-only path.
+  const drawablePrototype = render.exports.Drawable.prototype;
+  const ogUpdatePosition = drawablePrototype.updatePosition;
+  const ogSetPosition =
+    drawablePrototype.setPosition ||
+    function (x, y) {
+      ogUpdatePosition.call(this, [x, y]);
+    };
+
+  const setPosition = function (x, y) {
     if (!this[cameraSymbol]) setupState(this);
     const camSystem = this[cameraSymbol];
     const thisCam = allCameras[camSystem.name];
     let shouldEmit = false;
     if (camSystem.needsRefresh) {
       // invert camera transformations
-      position[0] = camSystem.unalteredPosition[0];
-      position[1] = camSystem.unalteredPosition[1];
+      x = camSystem.unalteredPosition[0];
+      y = camSystem.unalteredPosition[1];
     } else {
-      camSystem.unalteredPosition[0] = position[0];
-      camSystem.unalteredPosition[1] = position[1];
+      camSystem.unalteredPosition[0] = x;
+      camSystem.unalteredPosition[1] = y;
     }
 
     if (
@@ -251,7 +260,7 @@
       shouldEmit = true;
     }
 
-    position = translatePosition(position, false, thisCam);
+    const position = translatePosition([x, y], false, thisCam);
     if (camSystem.needsRefresh) {
       if (
         this._position[0] !== position[0] ||
@@ -265,9 +274,17 @@
         this.setTransformDirty();
       }
     } else {
-      ogUpdatePosition.call(this, position);
+      ogSetPosition.call(this, position[0], position[1]);
     }
   };
+
+  if (drawablePrototype.setPosition) {
+    drawablePrototype.setPosition = setPosition;
+  } else {
+    drawablePrototype.updatePosition = function (position) {
+      setPosition.call(this, position[0], position[1]);
+    };
+  }
 
   const ogUpdateDirection = render.exports.Drawable.prototype.updateDirection;
   render.exports.Drawable.prototype.updateDirection = function (direction) {
