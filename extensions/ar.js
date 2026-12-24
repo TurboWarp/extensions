@@ -511,6 +511,20 @@
     }
   };
 
+  // Block arguments can be any string, so only ever read known components.
+  // These are getters on the prototype, so an own property check won't work.
+  const getComponent = (point, component) => {
+    switch (component) {
+      case "x":
+      case "y":
+      case "z":
+      case "w":
+        return point[component] || 0;
+      default:
+        return 0;
+    }
+  };
+
   class ARExtension {
     getInfo() {
       return {
@@ -519,6 +533,7 @@
         color2: "#bd0000",
         color3: "#af0100",
         docsURI: "https://extensions.turbowarp.org/ar",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "enterAR",
@@ -821,15 +836,15 @@
     }
     getPosition(args) {
       if (!xrTransform) return 0;
-      return xrTransform.position[args.POSITION_COMPONENT] || 0;
+      return getComponent(xrTransform.position, args.POSITION_COMPONENT);
     }
     getOrientation(args) {
       if (!xrTransform) return 0;
-      return xrTransform.orientation[args.ORIENTATION_COMPONENT] || 0;
+      return getComponent(xrTransform.orientation, args.ORIENTATION_COMPONENT);
     }
     getHitPosition(args) {
       if (!hitPosition) return 0;
-      return hitPosition[args.POSITION_COMPONENT] || 0;
+      return getComponent(hitPosition, args.POSITION_COMPONENT);
     }
     isFeatureAvailible(args) {
       switch (args.FEATURE) {

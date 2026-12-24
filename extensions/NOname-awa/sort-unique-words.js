@@ -32,6 +32,7 @@
         color1: "#5a8b9e",
         color2: "#427081",
         color3: "#427081",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "words",

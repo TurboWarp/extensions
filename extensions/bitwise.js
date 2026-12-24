@@ -38,6 +38,7 @@
         docsURI: "https://extensions.turbowarp.org/bitwise",
         menuIconURI: icon,
 
+        externalCommunication: false,
         blocks: [
           {
             opcode: "isNumberBits",

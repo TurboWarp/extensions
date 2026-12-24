@@ -32,6 +32,7 @@
         color1: "#ff661a",
         color2: "#f2590d",
         color3: "#e64d00",
+        externalCommunication: false,
         blocks: [
           {
             opcode: "deleteItems",
@@ -488,7 +489,7 @@
         "list"
       );
       if (!list) return "";
-      return list.value.join(args.STRING);
+      return list.value.join(Scratch.Cast.toString(args.STRING));
     }
 
     timesItemAppears(args, util) {
@@ -638,7 +639,7 @@
       const listLength = list.value.length;
 
       const thread = util.thread;
-      if (!thread.variables) thread.variables = {};
+      if (!thread.variables) thread.variables = Object.create(null);
       const vars = thread.variables;
 
       if (typeof util.stackFrame.index === "undefined") {
@@ -663,7 +664,7 @@
       const listLength = list.value.length;
 
       const thread = util.thread;
-      if (!thread.variables) thread.variables = {};
+      if (!thread.variables) thread.variables = Object.create(null);
       const vars = thread.variables;
 
       if (typeof util.stackFrame.index === "undefined") {

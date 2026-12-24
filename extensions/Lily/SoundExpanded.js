@@ -19,6 +19,7 @@
         color2: "#C94FC9",
         color3: "#BD42BD",
         name: Scratch.translate("Sound Expanded"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "startLooping",
@@ -602,6 +603,7 @@
       if (args.TARGET === "_stage_") target = runtime.getTargetForStage();
       const effects = target.soundEffects;
       if (!effects) return 0;
+      if (!Object.prototype.hasOwnProperty.call(effects, args.EFFECT)) return 0;
       return effects[args.EFFECT];
     }
 

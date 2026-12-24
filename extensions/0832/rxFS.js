@@ -249,6 +249,7 @@
     }
 
     in({ STR }) {
+      STR = Scratch.Cast.toString(STR);
       rxFSfi = STR.slice(0, STR.indexOf("|")).split(",");
       rxFSsy = STR.slice(STR.indexOf("|") + 1, STR.length).split(",");
     }

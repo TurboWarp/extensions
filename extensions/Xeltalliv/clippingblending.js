@@ -182,7 +182,7 @@
       const mc = proto.makeClone;
       proto.makeClone = function () {
         const newTarget = mc.call(this);
-        if (this.clipbox || this.blendMode) {
+        if (newTarget && (this.clipbox || this.blendMode)) {
           newTarget.clipbox = this.clipbox
             ? Object.assign({}, this.clipbox)
             : null;
@@ -303,6 +303,7 @@
         color2: "#855CD6",
         color3: "#774DCB",
         menuIconURI: icon,
+        externalCommunication: false,
         blocks: [
           {
             blockType: Scratch.BlockType.LABEL,

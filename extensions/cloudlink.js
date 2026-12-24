@@ -117,7 +117,7 @@
     // gvar.varStates - A dictionary storing each gvar variable.
     gvar: {
       queue: [],
-      varStates: {},
+      varStates: Object.create(null),
       eventHatTick: false,
     },
 
@@ -125,7 +125,7 @@
     // pvar.varStates - A dictionary storing each pvar variable.
     pvar: {
       queue: [],
-      varStates: {},
+      varStates: Object.create(null),
       eventHatTick: false,
     },
 
@@ -169,7 +169,7 @@
       enablerState: false,
       enablerValue: "",
       current: [],
-      varStates: {},
+      varStates: Object.create(null),
     },
 
     // rooms.enablerState - Set to true when "selectRoomsInNextPacket" is used.
@@ -186,7 +186,7 @@
       isAttemptingLink: false,
       isAttemptingUnlink: false,
       current: [],
-      varStates: {},
+      varStates: Object.create(null),
     },
 
     // Username state
@@ -290,12 +290,12 @@
     };
     clVars.gvar = {
       queue: [],
-      varStates: {},
+      varStates: Object.create(null),
       eventHatTick: false,
     };
     clVars.pvar = {
       queue: [],
-      varStates: {},
+      varStates: Object.create(null),
       eventHatTick: false,
     };
     clVars.direct = {
@@ -315,7 +315,7 @@
       enablerState: false,
       enablerValue: "",
       current: [],
-      varStates: {},
+      varStates: Object.create(null),
     };
     clVars.rooms = {
       enablerState: false,
@@ -324,7 +324,7 @@
       isAttemptingLink: false,
       isAttemptingUnlink: false,
       current: [],
-      varStates: {},
+      varStates: Object.create(null),
     };
     clVars.username = {
       attempted: false,
@@ -1944,7 +1944,7 @@
     // PATH - String, JSON_STRING - String
     parseJSON(args) {
       try {
-        const path = args.PATH.toString()
+        const path = Scratch.Cast.toString(args.PATH)
           .split("/")
           .map((prop) => decodeURIComponent(prop));
         if (path[0] === "") path.splice(0, 1);
@@ -1955,7 +1955,11 @@
         } catch (e) {
           return e.message;
         }
-        path.forEach((prop) => (json = json[prop]));
+        path.forEach((prop) => {
+          json = Object.prototype.hasOwnProperty.call(json, prop)
+            ? json[prop]
+            : undefined;
+        });
         if (json === null) return "null";
         else if (json === undefined) return "";
         else if (typeof json === "object") return JSON.stringify(json);
@@ -1969,7 +1973,10 @@
     // NUM - Number, ARRAY - String (JSON Array)
     getFromJSONArray(args) {
       var json_array = JSON.parse(args.ARRAY);
-      if (typeof json_array[args.NUM] === "undefined") {
+      if (
+        !json_array ||
+        !Object.prototype.hasOwnProperty.call(json_array, args.NUM)
+      ) {
         return "";
       } else {
         let data = json_array[args.NUM];

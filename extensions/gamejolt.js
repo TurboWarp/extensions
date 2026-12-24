@@ -1385,6 +1385,14 @@
 
   const docs = "https://extensions.turbowarp.org/gamejolt";
 
+  // Block arguments can be any string, so never return inherited properties.
+  const getOwn = (object, key) =>
+    object !== null &&
+    object !== undefined &&
+    Object.prototype.hasOwnProperty.call(object, key)
+      ? object[key]
+      : undefined;
+
   /**
    * Mostly visual stuff for Scratch GUI
    * The loader only uses getInfo().id and other methods
@@ -2539,7 +2547,7 @@
     }
     returnUserData({ userDataType }) {
       if (!data.user) return err.get("user");
-      return data.user[userDataType] || err.get("noData");
+      return getOwn(data.user, userDataType) || err.get("noData");
     }
     returnUserDataJson() {
       return JSON.stringify(data.user) || err.get("user") || "{}";
@@ -2554,8 +2562,9 @@
         data.friends = pResponse.friends;
       });
       if (!data.friends) return err.get("friends");
-      if (!data.friends[index]) return err.get("noIndex");
-      return data.friends[index].friend_id || err.get("noData");
+      const friend = getOwn(data.friends, index);
+      if (!friend) return err.get("noIndex");
+      return friend.friend_id || err.get("noData");
     }
     friendsFetchNew() {
       return new Promise((resolve) =>
@@ -2615,10 +2624,11 @@
       );
       if (!data.trophies) return err.get("trophies");
       if (indexOrID) {
-        if (!data.trophies[value]) return err.get("noIndex");
-        return data.trophies[value][trophyDataType] || err.get("noData");
+        const trophy = getOwn(data.trophies, value);
+        if (!trophy) return err.get("noIndex");
+        return getOwn(trophy, trophyDataType) || err.get("noData");
       }
-      return data.trophies[trophyDataType] || err.get("noData");
+      return getOwn(data.trophies, trophyDataType) || err.get("noData");
     }
     trophyFetchAll({ trophyFetchGroup }) {
       return new Promise((resolve) =>
@@ -2657,7 +2667,8 @@
       if (!data.trophies) return err.get("trophies");
       if (!data.trophies[Math.floor(index)]) return err.get("noIndex");
       return (
-        data.trophies[Math.floor(index)][trophyDataType] || err.get("noData")
+        getOwn(data.trophies[Math.floor(index)], trophyDataType) ||
+        err.get("noData")
       );
     }
     trophyReturnJson() {
@@ -2781,14 +2792,11 @@
     }
     returnScoreData({ index, scoreDataType }) {
       if (!data.scores) return err.get("scores");
-      if (!data.scores[index]) return err.get("noIndex");
+      const score = getOwn(data.scores, index);
+      if (!score) return err.get("noIndex");
       if (scoreDataType == "user")
-        return (
-          data.scores[index].user ||
-          data.scores[index].guest ||
-          err.get("noData")
-        );
-      return data.scores[index][scoreDataType] || err.get("noData");
+        return score.user || score.guest || err.get("noData");
+      return getOwn(score, scoreDataType) || err.get("noData");
     }
     returnScoreDataJson() {
       return JSON.stringify(data.scores) || err.get("scores") || "{}";
@@ -2814,8 +2822,9 @@
         data.tables = pResponse.tables;
       });
       if (!data.tables) return err.get("tables");
-      if (!data.tables[index]) return err.get("noIndex");
-      return data.tables[index][tableDataType] || err.get("noData");
+      const table = getOwn(data.tables, index);
+      if (!table) return err.get("noIndex");
+      return getOwn(table, tableDataType) || err.get("noData");
     }
     scoreFetchTables() {
       return new Promise((resolve) =>
@@ -2835,7 +2844,10 @@
     scoreReturnTables({ tableDataType, index }) {
       if (!data.tables) return err.get("tables");
       if (!data.tables[Math.floor(index)]) return err.get("noIndex");
-      return data.tables[Math.floor(index)][tableDataType] || err.get("noData");
+      return (
+        getOwn(data.tables[Math.floor(index)], tableDataType) ||
+        err.get("noData")
+      );
     }
     scoreReturnTablesJson() {
       return JSON.stringify(data.tables) || err.get("tables") || "{}";
@@ -2922,8 +2934,9 @@
         }
       );
       if (!data.keys) return err.get("keys");
-      if (!data.keys[index]) return err.get("noIndex");
-      return data.keys[index].key || err.get("noData");
+      const key = getOwn(data.keys, index);
+      if (!key) return err.get("noIndex");
+      return key.key || err.get("noData");
     }
     dataStoreFetchKeys({ globalOrPerUser }) {
       return new Promise((resolve) =>
@@ -2986,7 +2999,7 @@
             err.last = pResponse.message;
             resolve(err.get("last"));
           }
-          resolve(pResponse[timeType]);
+          resolve(getOwn(pResponse, timeType));
         })
       );
     }
@@ -3009,13 +3022,14 @@
     }
     timeReturn({ timeType }) {
       if (!data.time) return err.get("time");
-      return data.time[timeType] || err.get("noData");
+      return getOwn(data.time, timeType) || err.get("noData");
     }
     timeReturnJson() {
       return JSON.stringify(data.time) || err.get("time") || "{}";
     }
     batchAdd({ namespace, parameters }) {
       if (!data.batchRequests) data.batchRequests = [];
+      namespace = Scratch.Cast.toString(namespace);
       try {
         data.batchRequests.push({
           namespace: namespace,

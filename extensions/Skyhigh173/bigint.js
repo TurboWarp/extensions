@@ -80,6 +80,7 @@
         id: "skyhigh173BigInt",
         name: Scratch.translate("BigInt"),
         color1: "#59C093",
+        externalCommunication: false,
         blocks: [
           /* eslint-disable extension/should-translate */
           {

@@ -3,10 +3,13 @@
 // Description: Make GPU accelerated 3D projects easily.
 // By: Vadik1 <https://scratch.mit.edu/users/Vadik1/>
 // License: MPL-2.0 AND BSD-3-Clause
-// Version: 1.3.0
+// Version: 1.3.1
 
 (function (Scratch) {
   "use strict";
+
+  // If you make any changes to the TurboWarp/extensions version of this extension,
+  // regardless of how small, please increment the version number.
 
   /*
    * A modified version of m4 library based on one of the earlier lessons on webglfundamentals.org
@@ -435,6 +438,7 @@
       this.mipEnabled = false;
       this.anisotropy = 1;
       this.hasDepthBuffer = false;
+      this.destroyed = false;
       this.update();
     }
     bindTexture() {
@@ -524,6 +528,7 @@
     destroy() {
       gl.deleteTexture(this.texture);
       for (const side of this.sides) side.destroy();
+      this.destroyed = true;
     }
   }
   class Texture2D extends Texture {
@@ -694,6 +699,7 @@
       this.uploadUsage = gl.STATIC_DRAW;
       this.dependants = new Set();
       this.dependencies = new Set();
+      this.destroyed = false;
     }
     update() {
       const buffers = {};
@@ -766,6 +772,7 @@
       for (const otherMesh of this.dependants) {
         otherMesh.update();
       }
+      this.destroyed = true;
       //TODO: continue
     }
   }
@@ -1927,6 +1934,9 @@ void main() {
   let canvasResolution;
   let canvasUseNearest;
 
+  // Simple3D is designed with the assumption that the modified transforms
+  // are never modified in-place and are always created as new arrays
+
   function resetEverything(options = {}) {
     for (const mesh of meshes.values()) {
       mesh.destroy();
@@ -2408,7 +2418,7 @@ void main() {
         textureObj.main.failedToLoad = false;
         mesh.update();
         const onData = function (data) {
-          if (data == null || mesh.destroyed) {
+          if (data == null || mesh.destroyed || textureObj.destroyed) {
             textureObj.main.loading = false;
             textureObj.main.failedToLoad = true;
             return;
@@ -2423,8 +2433,10 @@ void main() {
         };
         if (imageSourceSync) {
           onData(imageSourceSync);
-        } else {
+        } else if (imageSource) {
           imageSource.then(onData);
+        } else {
+          onData(null);
         }
       },
     },
@@ -2506,7 +2518,7 @@ void main() {
         textureObj[lookup[SIDE]].failedToLoad = false;
         mesh.update();
         const onData = function (data) {
-          if (data == null || mesh.destroyed) {
+          if (data == null || mesh.destroyed || textureObj.destroyed) {
             textureObj[lookup[SIDE]].loading = false;
             textureObj[lookup[SIDE]].failedToLoad = true;
             return;
@@ -2521,8 +2533,10 @@ void main() {
         };
         if (imageSourceSync) {
           onData(imageSourceSync);
-        } else {
+        } else if (imageSource) {
           imageSource.then(onData);
+        } else {
+          onData(null);
         }
       },
     },
@@ -2618,6 +2632,10 @@ void main() {
         uploadBuffer(mesh, "boneIndices", valueI, COUNT, 0);
         if (COUNT > 1) {
           uploadBuffer(mesh, "boneWeights", valueW, COUNT, 0);
+        } else if (mesh.myBuffers.boneWeights) {
+          mesh.myBuffers.boneWeights.destroy();
+          delete mesh.myBuffers.boneWeights;
+          mesh.update();
         }
       },
     },
@@ -2646,6 +2664,7 @@ void main() {
           "list"
         );
         if (!mesh || !list) return;
+        if (list.value.length % 16 !== 0) return;
         const value = list.value.map(Cast.toNumber);
         const myData = mesh.myData;
 
@@ -2880,7 +2899,7 @@ void main() {
             list.value.slice(),
             transforms.import
           );
-          if (!output) return;
+          if (!output || mesh.destroyed) return;
           if (output.xyz) {
             const value = new Float32Array(output.xyz);
             uploadBuffer(mesh, "position", value, 3, 0);
@@ -3310,7 +3329,7 @@ void main() {
             0
           );
         }
-        if (mesh.buffers.boneIndices) {
+        if (mesh.buffers.boneIndices && program.aloc.a_index !== undefined) {
           gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.boneIndices.buffer);
           gl.enableVertexAttribArray(program.aloc.a_index);
           gl.vertexAttribPointer(
@@ -3322,7 +3341,7 @@ void main() {
             0
           );
         }
-        if (mesh.buffers.boneWeights) {
+        if (mesh.buffers.boneWeights && program.aloc.a_weight !== undefined) {
           gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.boneWeights.buffer);
           gl.enableVertexAttribArray(program.aloc.a_weight);
           gl.vertexAttribPointer(
@@ -3678,10 +3697,10 @@ void main() {
         if (mesh.buffers.texCoords) {
           gl.disableVertexAttribArray(program.aloc.a_uv);
         }
-        if (mesh.buffers.boneIndices) {
+        if (mesh.buffers.boneIndices && program.aloc.a_index !== undefined) {
           gl.disableVertexAttribArray(program.aloc.a_index);
         }
-        if (mesh.buffers.boneWeights) {
+        if (mesh.buffers.boneWeights && program.aloc.a_weight !== undefined) {
           gl.disableVertexAttribArray(program.aloc.a_weight);
         }
         if (mesh.buffers.instanceTransforms) {
@@ -4390,6 +4409,7 @@ void main() {
           default:
             return;
         }
+        transforms[selectedTransform] = transforms[selectedTransform].slice();
         transforms[selectedTransform][index] += Cast.toNumber(FACTOR);
       },
     },
@@ -4813,10 +4833,10 @@ void main() {
         },
       },
       def: function ({ BOXTYPE, X1, Y1, X2, Y2 }) {
-        X1 = Cast.toNumber(X1);
-        Y1 = Cast.toNumber(Y1);
-        X2 = Cast.toNumber(X2);
-        Y2 = Cast.toNumber(Y2);
+        X1 = Math.round(Cast.toNumber(X1));
+        Y1 = Math.round(Cast.toNumber(Y1));
+        X2 = Math.round(Cast.toNumber(X2));
+        Y2 = Math.round(Cast.toNumber(Y2));
         const x = Math.min(X1, X2);
         const y = Math.min(Y1, Y2);
         const w = Math.max(X1, X2) - x;

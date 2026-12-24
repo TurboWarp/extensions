@@ -305,6 +305,8 @@
         name: Scratch.translate("Face Sensing"),
         blockIconURI,
 
+        externalCommunication: false,
+
         blocks: [
           ...(detector
             ? []
@@ -449,11 +451,17 @@
             acceptReporters: false, // compatibility with Scratch
             items: [
               {
-                text: Scratch.translate("left"),
+                text: Scratch.translate({
+                  default: "left",
+                  description: "Option in 'when face tilts [DIRECTION]' block",
+                }),
                 value: "left",
               },
               {
-                text: Scratch.translate("right"),
+                text: Scratch.translate({
+                  default: "right",
+                  description: "Option in 'when face tilts [DIRECTION]' block",
+                }),
                 value: "right",
               },
             ],
@@ -530,11 +538,11 @@
     }
 
     faceTilt() {
-      return lastFace ? lastFace.tilt : 0;
+      return lastFace ? lastFace.tilt : 90;
     }
 
     faceSize() {
-      return lastFace ? lastFace.size : 0;
+      return lastFace ? lastFace.size : 100;
     }
   }
 

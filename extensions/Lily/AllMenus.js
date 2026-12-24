@@ -67,6 +67,7 @@
       return {
         id: "lmsAllMenus",
         name: Scratch.translate("All Menus"),
+        externalCommunication: false,
         blocks: [
           {
             blockType: Scratch.BlockType.XML,
