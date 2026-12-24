@@ -105,14 +105,22 @@
   const getValueAtPath = (object, path) => {
     if (!path) return "";
     for (const name of path) {
-      object = object?.[name];
+      object =
+        object !== null &&
+        object !== undefined &&
+        Object.prototype.hasOwnProperty.call(object, name)
+          ? object[name]
+          : undefined;
     }
     return setType(object, "string");
   };
   const setValueAtPath = (object, path, value) => {
     if (!path) return;
     for (let i = 0; i < path.length - 1; i++) {
+      // Don't allow modifying inherited objects
+      if (!Object.prototype.hasOwnProperty.call(object, path[i])) return;
       object = object[path[i]];
+      if (object === null || typeof object !== "object") return;
     }
     object[path[path.length - 1]] = value;
   };
