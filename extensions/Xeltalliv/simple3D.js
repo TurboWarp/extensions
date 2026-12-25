@@ -4346,7 +4346,8 @@ void main() {
         if (mesh.lengthsMismatch) return;
 
         const buffers = mesh.buffers,
-          data = mesh.data;
+          data = mesh.data,
+          primitives = data.primitives ?? 4;
 
         let program = programs.get(globalFlagsString + "|" + mesh.flagsString);
         if (!program)
@@ -4383,15 +4384,18 @@ void main() {
           }
           currentBlending = blending;
         }
-        const culling = data.culling ?? Cullings.nothing;
-        if (culling !== currentCulling) {
-          if (culling.enabled) {
-            if (!currentCulling.enabled) gl.enable(gl.CULL_FACE);
-            gl.cullFace(culling.face);
-          } else if (currentCulling.enabled) {
-            gl.disable(gl.CULL_FACE);
+        // culling doesn't matter for points and lines
+        if (primitives > 3) {
+          const culling = data.culling ?? Cullings.nothing;
+          if (culling !== currentCulling) {
+            if (culling.enabled) {
+              if (!currentCulling.enabled) gl.enable(gl.CULL_FACE);
+              gl.cullFace(culling.face);
+            } else if (currentCulling.enabled) {
+              gl.disable(gl.CULL_FACE);
+            }
+            currentCulling = culling;
           }
-          currentCulling = culling;
         }
 
         if (buffers.texCoords && data.texture !== boundTexture) {
@@ -4414,16 +4418,15 @@ void main() {
           gl.uniform1f(program.uloc.u_alpha_threshold, data.alphaTest);
         }
         if (
-          (data.primitives === gl.LINES ||
-            data.primitives === gl.LINE_STRIP ||
-            data.primitives === gl.LINE_LOOP) &&
+          primitives > 0 &&
+          primitives < 4 &&
           currentLineWidth !== data.primitivesSize
         ) {
           gl.lineWidth(data.primitivesSize);
           currentLineWidth = data.primitivesSize;
         }
         if (
-          data.primitives === gl.POINTS &&
+          primitives === 0 &&
           program.uval.u_point_size !== data.primitivesSize
         ) {
           gl.uniform1f(program.uloc.u_point_size, data.primitivesSize);
