@@ -6397,8 +6397,44 @@ void main() {
       },
       globalUniformBuffer,
       extInfo,
-      Extension,
-      Blendings,
+      m4,
+      compact,
+      compactIndices,
+      classes: {
+        Buffer,
+        RenderTarget,
+        CanvasRenderTarget,
+        Texture,
+        Texture2D,
+        TextureCube,
+        TextureSide,
+        ModelDecoder,
+        SimpleSkin,
+        ProgramManager,
+        Extension,
+      },
+      enums: {
+        Blendings,
+        Cullings,
+        DepthTests,
+        Primitives,
+        ClearLayers,
+      },
+      imageSource: {
+        releaseImageSource,
+        getImageSource() {
+          return imageSource;
+        },
+        setImageSource(t) {
+          imageSource = t;
+        },
+        getImageSourceSync() {
+          return imageSourceSync;
+        },
+        setImageSourceSync(t) {
+          imageSourceSync = t;
+        },
+      },
     };
   };
 
