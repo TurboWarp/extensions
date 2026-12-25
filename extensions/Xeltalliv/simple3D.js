@@ -2447,7 +2447,7 @@ void main() {
     const blockSize = mat4Size * 3 + vec4Size * 4;
     const uboBuffer = gl.createBuffer();
     gl.bindBuffer(gl.UNIFORM_BUFFER, uboBuffer);
-    gl.bufferData(gl.UNIFORM_BUFFER, blockSize, gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.UNIFORM_BUFFER, blockSize, gl.STREAM_DRAW);
     gl.bindBuffer(gl.UNIFORM_BUFFER, null);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, uboBuffer);
     return uboBuffer;
@@ -4452,13 +4452,15 @@ void main() {
         }
 
         if (globalMin < globalMax) {
-          gl.bufferSubData(
-            gl.UNIFORM_BUFFER,
-            globalMin * 4,
-            globalArray,
-            globalMin,
-            globalMax - globalMin
-          );
+          //Broken on macOS, and doesn't provide much of performance benefit anyways
+          //gl.bufferSubData(
+          //  gl.UNIFORM_BUFFER,
+          //  globalMin * 4,
+          //  globalArray,
+          //  globalMin,
+          //  globalMax - globalMin
+          //);
+          gl.bufferData(gl.UNIFORM_BUFFER, globalArray, gl.STREAM_DRAW);
           globalMin = globalArray.length;
           globalMax = 0;
         }
