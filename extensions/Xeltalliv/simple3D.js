@@ -797,6 +797,44 @@
     estimateVRAM() {
       return this.estimateListVRAM() + this.estimateTextureVRAM();
     }
+    uploadBuffer(name, value, size, type, target = gl.ARRAY_BUFFER) {
+      if (!value) return;
+      if (value.length % size !== 0) return;
+      if (boundVao) {
+        gl.bindVertexArray(null);
+        boundVao = null;
+      }
+      if (this.uploadOffset < 0) {
+        const buffer =
+          this.myBuffers[name] ?? (this.myBuffers[name] = new Buffer(type));
+        const bufferStructure =
+          buffer.size !== size || buffer.bytesPerEl !== value.BYTES_PER_ELEMENT
+            ? Update_bufferStructure
+            : 0;
+        const bufferLength =
+          buffer.length !== value.length / size ? Update_bufferLength : 0;
+        gl.bindBuffer(target, buffer.buffer);
+        gl.bufferData(target, value, this.uploadUsage);
+        buffer.size = size;
+        buffer.length = value.length / size;
+        buffer.bytesPerEl = value.BYTES_PER_ELEMENT;
+        this.update(bufferStructure | bufferLength);
+      } else {
+        const buffer = this.myBuffers[name];
+        if (
+          !buffer ||
+          buffer.size !== size ||
+          this.uploadOffset * size + value.length > buffer.length * size
+        )
+          return;
+        gl.bindBuffer(target, buffer.buffer);
+        gl.bufferSubData(
+          target,
+          this.uploadOffset * size * value.BYTES_PER_ELEMENT,
+          value
+        );
+      }
+    }
     deleteBuffer(name) {
       if (!hasOwn(this.myBuffers, name)) return;
       this.myBuffers[name].destroy();
@@ -2635,51 +2673,6 @@ void main() {
     }
     return new typedArray(value);
   }
-  function uploadBuffer(
-    mesh,
-    name,
-    value,
-    size,
-    type,
-    target = gl.ARRAY_BUFFER
-  ) {
-    if (!mesh || !value) return;
-    if (value.length % size !== 0) return;
-    if (boundVao) {
-      gl.bindVertexArray(null);
-      boundVao = null;
-    }
-    if (mesh.uploadOffset < 0) {
-      const buffer =
-        mesh.myBuffers[name] ?? (mesh.myBuffers[name] = new Buffer(type));
-      const bufferStructure =
-        buffer.size !== size || buffer.bytesPerEl !== value.BYTES_PER_ELEMENT
-          ? Update_bufferStructure
-          : 0;
-      const bufferLength =
-        buffer.length !== value.length / size ? Update_bufferLength : 0;
-      gl.bindBuffer(target, buffer.buffer);
-      gl.bufferData(target, value, mesh.uploadUsage);
-      buffer.size = size;
-      buffer.length = value.length / size;
-      buffer.bytesPerEl = value.BYTES_PER_ELEMENT;
-      mesh.update(bufferStructure | bufferLength);
-    } else {
-      const buffer = mesh.myBuffers[name];
-      if (
-        !buffer ||
-        buffer.size !== size ||
-        mesh.uploadOffset * size + value.length > buffer.length * size
-      )
-        return;
-      gl.bindBuffer(target, buffer.buffer);
-      gl.bufferSubData(
-        target,
-        mesh.uploadOffset * size * value.BYTES_PER_ELEMENT,
-        value
-      );
-    }
-  }
   function chunkArray(array, size) {
     const chunkedArray = [];
     for (let i = 0; i < array.length; i += size) {
@@ -3340,7 +3333,7 @@ void main() {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compactIndices(target, INDICES);
         if (!mesh || !value) return;
-        uploadBuffer(mesh, "indices", value, 1, -1, gl.ELEMENT_ARRAY_BUFFER);
+        mesh.uploadBuffer("indices", value, 1, -1, gl.ELEMENT_ARRAY_BUFFER);
       },
     },
     {
@@ -3364,7 +3357,8 @@ void main() {
       def: function ({ NAME, X, Y }, { target }) {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [X, Y], Float32Array);
-        uploadBuffer(mesh, "position", value, 2, 0);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer("position", value, 2, 0);
       },
     },
     {
@@ -3392,7 +3386,8 @@ void main() {
       def: function ({ NAME, X, Y, Z }, { target }) {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [X, Y, Z], Float32Array);
-        uploadBuffer(mesh, "position", value, 3, 0);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer("position", value, 3, 0);
       },
     },
     {
@@ -3420,7 +3415,8 @@ void main() {
       def: function ({ NAME, R, G, B }, { target }) {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [R, G, B], Uint8Array);
-        uploadBuffer(mesh, "colors", value, 3, 0);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer("colors", value, 3, 0);
       },
     },
     {
@@ -3452,7 +3448,8 @@ void main() {
       def: function ({ NAME, R, G, B, A }, { target }) {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [R, G, B, A], Uint8Array);
-        uploadBuffer(mesh, "colors", value, 4, 0);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer("colors", value, 4, 0);
       },
     },
     {
@@ -3477,7 +3474,7 @@ void main() {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [U, V], Float32Array);
         if (!mesh || !value) return;
-        uploadBuffer(mesh, "texCoords", value, 2, 0);
+        mesh.uploadBuffer("texCoords", value, 2, 0);
       },
     },
     {
@@ -3567,7 +3564,8 @@ void main() {
       def: function ({ NAME, U, V, W }, { target }) {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [U, V, W], Float32Array);
-        uploadBuffer(mesh, "texCoords", value, 3, 0);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer("texCoords", value, 3, 0);
       },
     },
     {
@@ -3734,9 +3732,9 @@ void main() {
           )
             return;
         }
-        uploadBuffer(mesh, "boneIndices", valueI, COUNT, 0);
+        mesh.uploadBuffer("boneIndices", valueI, COUNT, 0);
         if (COUNT > 1) {
-          uploadBuffer(mesh, "boneWeights", valueW, COUNT, 0);
+          mesh.uploadBuffer("boneWeights", valueW, COUNT, 0);
         } else if (mesh.myBuffers.boneWeights) {
           mesh.deleteBuffer("boneWeights");
         }
@@ -3863,7 +3861,8 @@ void main() {
         if (!bufferName) return;
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [SRCLIST], type);
-        uploadBuffer(mesh, bufferName, value, size, 0);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer(bufferName, value, size, 0);
       },
     },
     {
@@ -3929,7 +3928,8 @@ void main() {
         if (!bufferName) return;
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [SRCLIST], type);
-        uploadBuffer(mesh, bufferName, value, size, 1);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer(bufferName, value, size, 1);
       },
     },
     {
@@ -4004,23 +4004,17 @@ void main() {
           );
           if (!output || mesh.destroyed) return;
           if (output.indices) {
-            uploadBuffer(
-              mesh,
-              "indices",
-              output.indices,
-              1,
-              -1,
-              gl.ELEMENT_ARRAY_BUFFER
-            );
+            const eab = gl.ELEMENT_ARRAY_BUFFER;
+            mesh.uploadBuffer("indices", output.indices, 1, -1, eab);
           }
           if (output.xyz) {
-            uploadBuffer(mesh, "position", output.xyz, 3, 0);
+            mesh.uploadBuffer("position", output.xyz, 3, 0);
           }
           if (output.rgba) {
-            uploadBuffer(mesh, "colors", output.rgba, 4, 0);
+            mesh.uploadBuffer("colors", output.rgba, 4, 0);
           }
           if (output.uv) {
-            uploadBuffer(mesh, "texCoords", output.uv, 2, 0);
+            mesh.uploadBuffer("texCoords", output.uv, 2, 0);
           }
         })();
       },
@@ -6379,7 +6373,6 @@ void main() {
       meshes,
       programs,
       modelDecoder,
-      uploadBuffer,
       getFshSrc: () => fshSrc,
       setFshSrc: (src) => {
         fshSrc = src;
