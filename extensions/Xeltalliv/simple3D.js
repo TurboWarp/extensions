@@ -2798,8 +2798,8 @@ void main() {
     globalFlagsArray = flags;
     globalFlagsString = flags.join("|");
   }
-  async function releaseImageSource() {
-    const imgSrc = imageSourceSync ?? (await imageSource);
+  async function releaseImageSource(override = null) {
+    const imgSrc = override ?? imageSourceSync ?? (await imageSource);
     if (imgSrc && imgSrc.data instanceof ImageBitmap) {
       imgSrc.data.close();
     }
