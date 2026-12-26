@@ -3,7 +3,7 @@
 // Description: Make GPU accelerated 3D projects easily.
 // By: Vadik1 <https://scratch.mit.edu/users/Vadik1/>
 // License: MPL-2.0 AND BSD-3-Clause
-// Version: 1.3.1
+// Version: 1.4.0
 
 (function (Scratch) {
   "use strict";
@@ -315,8 +315,8 @@
   class Buffer {
     constructor(type) {
       this.buffer = gl.createBuffer();
-      this.bytesPerEl = 1;
-      this.size = 1;
+      this.bytesPerEl = 0;
+      this.size = 0;
       this.length = 0;
       this.type = type;
     }
@@ -373,6 +373,7 @@
         gl.enable(gl.DEPTH_TEST);
         gl.depthFunc(DepthTests[this.depthTest]);
         gl.depthMask(this.depthWrite);
+        depthWrite = this.depthWrite;
       }
     }
     getAspectRatio() {
@@ -442,6 +443,7 @@
       this.update();
     }
     bindTexture() {
+      boundTexture = this;
       gl.bindTexture(this.target, this.texture);
     }
     update() {
@@ -454,6 +456,7 @@
         minFilter =
           lookup[+(this.filter == gl.LINEAR)][+(this.mipFilter == gl.LINEAR)];
       }
+      boundTexture = this;
       gl.bindTexture(this.target, this.texture);
       gl.texParameteri(this.target, gl.TEXTURE_WRAP_S, this.wrap);
       gl.texParameteri(this.target, gl.TEXTURE_WRAP_T, this.wrap);
@@ -489,6 +492,7 @@
     setAnisotropy(value) {
       if (!ext_af) return;
       this.anisotropy = value;
+      boundTexture = this;
       gl.bindTexture(this.target, this.texture);
       this.maybeRegenMipmap();
       gl.texParameterf(this.target, ext_af.TEXTURE_MAX_ANISOTROPY_EXT, value);
@@ -688,6 +692,14 @@
       super.destroy();
     }
   }
+  const Update_nothing = 0;
+  const Update_bufferStructure = 1;
+  const Update_bufferLength = 2;
+  const Update_flags = 4;
+  const Update_drawFn = 8;
+  const Update_flagsAndDrawFn = Update_flags | Update_drawFn;
+  const Update_all =
+    Update_bufferStructure | Update_bufferLength | Update_flags | Update_drawFn;
   class Mesh {
     constructor(name) {
       this.name = name;
@@ -695,13 +707,24 @@
       this.myBuffers = {};
       this.data = {};
       this.myData = {};
+
+      this.vaoDirty = true;
+      this.vao = null;
+      this.lengthsDirty = true;
+      this.lengthsMismatch = true;
+      this.flagsDirty = true;
+      this.flagsArray = [];
+      this.flagsString = "";
+      this.drawFnDirty = true;
+      this.drawFn = null;
+
       this.uploadOffset = -1;
       this.uploadUsage = gl.STATIC_DRAW;
       this.dependants = new Set();
       this.dependencies = new Set();
       this.destroyed = false;
     }
-    update() {
+    update(options = 0) {
       const buffers = {};
       const data = {};
       for (const otherMesh of this.dependencies) {
@@ -710,8 +733,24 @@
       }
       this.buffers = Object.assign(buffers, this.myBuffers);
       this.data = Object.assign(data, this.myData);
+      if (options & Update_bufferLength) {
+        this.lengthsDirty = true;
+        this.drawFnDirty = true;
+      }
+      if (options & Update_bufferStructure) {
+        this.flagsDirty = true;
+        this.vaoDirty = true;
+        this.lengthsDirty = true;
+        this.drawFnDirty = true;
+      }
+      if (options & Update_flags) {
+        this.flagsDirty = true;
+      }
+      if (options & Update_drawFn) {
+        this.drawFnDirty = true;
+      }
       for (const otherMesh of this.dependants) {
-        otherMesh.update();
+        otherMesh.update(options);
       }
     }
     dependsOn(mesh) {
@@ -758,6 +797,368 @@
     estimateVRAM() {
       return this.estimateListVRAM() + this.estimateTextureVRAM();
     }
+    uploadBuffer(name, value, size, type, target = gl.ARRAY_BUFFER) {
+      if (!value) return;
+      if (value.length % size !== 0) return;
+      if (boundVao) {
+        gl.bindVertexArray(null);
+        boundVao = null;
+      }
+      if (this.uploadOffset < 0) {
+        const buffer =
+          this.myBuffers[name] ?? (this.myBuffers[name] = new Buffer(type));
+        const bufferStructure =
+          buffer.size !== size || buffer.bytesPerEl !== value.BYTES_PER_ELEMENT
+            ? Update_bufferStructure
+            : 0;
+        const bufferLength =
+          buffer.length !== value.length / size ? Update_bufferLength : 0;
+        gl.bindBuffer(target, buffer.buffer);
+        gl.bufferData(target, value, this.uploadUsage);
+        buffer.size = size;
+        buffer.length = value.length / size;
+        buffer.bytesPerEl = value.BYTES_PER_ELEMENT;
+        this.update(bufferStructure | bufferLength);
+      } else {
+        const buffer = this.myBuffers[name];
+        if (
+          !buffer ||
+          buffer.size !== size ||
+          this.uploadOffset * size + value.length > buffer.length * size
+        )
+          return;
+        gl.bindBuffer(target, buffer.buffer);
+        gl.bufferSubData(
+          target,
+          this.uploadOffset * size * value.BYTES_PER_ELEMENT,
+          value
+        );
+      }
+    }
+    deleteBuffer(name) {
+      if (!hasOwn(this.myBuffers, name)) return;
+      this.myBuffers[name].destroy();
+      delete this.myBuffers[name];
+      this.update(Update_bufferStructure);
+    }
+    _attribute(loc, buffer, type = gl.FLOAT, norm = false) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer.buffer);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, buffer.size, type, norm, 0, 0);
+    }
+    _instanceAttribute(loc, buffer, type = gl.FLOAT, norm = false) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer.buffer);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, buffer.size, type, norm, 0, 0);
+      gl.vertexAttribDivisor(loc, 1);
+    }
+    createVao() {
+      if (this.vao) {
+        gl.deleteVertexArray(this.vao);
+      }
+
+      const buffers = this.buffers;
+      const aloc = Locations;
+
+      this.vao = gl.createVertexArray();
+      gl.bindVertexArray(this.vao);
+      boundVao = this.vao;
+
+      if (buffers.indices) {
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffers.indices.buffer);
+      }
+
+      if (buffers.position) {
+        this._attribute(aloc.a_position, buffers.position, gl.FLOAT);
+      }
+      if (buffers.colors) {
+        this._attribute(aloc.a_color, buffers.colors, gl.UNSIGNED_BYTE, true);
+      }
+      if (buffers.texCoords) {
+        this._attribute(aloc.a_uv, buffers.texCoords, gl.FLOAT);
+      }
+      if (buffers.boneIndices) {
+        this._attribute(aloc.a_index, buffers.boneIndices, gl.BYTE);
+      }
+      if (buffers.boneWeights) {
+        this._attribute(
+          aloc.a_weight,
+          buffers.boneWeights,
+          gl.UNSIGNED_SHORT,
+          true
+        );
+      }
+      if (buffers.instanceTransforms) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers.instanceTransforms.buffer);
+        if (buffers.instanceTransforms.size == 16) {
+          gl.enableVertexAttribArray(aloc.a_instanceTransform + 0);
+          gl.enableVertexAttribArray(aloc.a_instanceTransform + 1);
+          gl.enableVertexAttribArray(aloc.a_instanceTransform + 2);
+          gl.enableVertexAttribArray(aloc.a_instanceTransform + 3);
+          gl.vertexAttribPointer(
+            aloc.a_instanceTransform + 0,
+            4,
+            gl.FLOAT,
+            false,
+            64,
+            0
+          );
+          gl.vertexAttribPointer(
+            aloc.a_instanceTransform + 1,
+            4,
+            gl.FLOAT,
+            false,
+            64,
+            16
+          );
+          gl.vertexAttribPointer(
+            aloc.a_instanceTransform + 2,
+            4,
+            gl.FLOAT,
+            false,
+            64,
+            32
+          );
+          gl.vertexAttribPointer(
+            aloc.a_instanceTransform + 3,
+            4,
+            gl.FLOAT,
+            false,
+            64,
+            48
+          );
+          gl.vertexAttribDivisor(aloc.a_instanceTransform + 0, 1);
+          gl.vertexAttribDivisor(aloc.a_instanceTransform + 1, 1);
+          gl.vertexAttribDivisor(aloc.a_instanceTransform + 2, 1);
+          gl.vertexAttribDivisor(aloc.a_instanceTransform + 3, 1);
+        } else {
+          this._instanceAttribute(
+            aloc.a_instanceTransform,
+            buffers.instanceTransforms,
+            gl.FLOAT
+          );
+        }
+      }
+      if (buffers.instanceColors) {
+        this._instanceAttribute(
+          aloc.a_instanceColor,
+          buffers.instanceColors,
+          gl.FLOAT
+        );
+      }
+      if (buffers.instanceUVOffsets) {
+        this._instanceAttribute(
+          aloc.a_instanceUV,
+          buffers.instanceUVOffsets,
+          gl.FLOAT
+        );
+      }
+      this.vaoDirty = false;
+    }
+    deleteVao() {
+      if (this.vao) {
+        gl.deleteVertexArray(this.vao);
+        this.vao = null;
+      }
+    }
+    // Reference:
+    // createVao -> updateFlags
+    // checkLengths -> updateGlCall
+
+    // bufferLengthDirty -> lengthMismatch + drawFn
+    // bufferStructureDirty -> flags + vao + lengthMismatch + drawFn
+    // dataDirty -> flags | drawFn
+    checkLengths() {
+      let length = -1;
+      let lengthIns = -1;
+      let mismatch =
+        !this.buffers.position || this.buffers.position.length == 0;
+      for (const name in this.buffers) {
+        const buffer = this.buffers[name];
+        if (buffer.type == 0) {
+          if (length == -1) length = buffer.length;
+          else if (length !== buffer.length) mismatch = true;
+        } else if (buffer.type == 1) {
+          if (lengthIns == -1) lengthIns = buffer.length;
+          else if (lengthIns !== buffer.length) mismatch = true;
+        }
+      }
+      this.lengthsDirty = false;
+      this.lengthsMismatch = mismatch;
+    }
+    updateFlags() {
+      const buffers = this.buffers;
+      const data = this.data;
+
+      const flags = [];
+
+      // Buffer related flags
+      if (buffers.colors) flags.push("COLORS");
+      if (buffers.texCoords) flags.push(`TEXTURES ${buffers.texCoords.size}`);
+      if (buffers.boneIndices && data.bonesDiff) {
+        flags.push(`SKINNING ${buffers.boneIndices.size}`);
+        flags.push(`BONE_COUNT ${data.bonesDiff.length / 16}`);
+      }
+      if (buffers.instanceTransforms) {
+        flags.push("INSTANCING");
+        if (buffers.instanceTransforms.size <= 3) flags.push("INSTANCE_POS");
+        if (buffers.instanceTransforms.size == 4)
+          flags.push("INSTANCE_POS_SCALE");
+        if (buffers.instanceTransforms.size == 16)
+          flags.push("INSTANCE_MATRIX");
+      }
+      if (buffers.instanceColors) flags.push("INSTANCE_COLOR");
+      if (buffers.instanceUVOffsets)
+        flags.push(
+          buffers.instanceUVOffsets.size == 4 ? "INSTANCE_UVS" : "INSTANCE_UV"
+        );
+
+      // Data related flags
+      if (data.interpolation) flags.push(data.interpolation);
+      if (data.alphaTest > 0) flags.push("ALPHATEST");
+      if (data.makeOpaque) flags.push("MAKE_OPAQUE");
+      if (data.billboarding) flags.push("BILLBOARD");
+      if (data.uvOffset) flags.push("UV_OFFSET");
+      if (data.primitives === gl.POINTS) flags.push("POINT_SIZE");
+
+      this.flagsDirty = false;
+      this.flagsArray = flags;
+      this.flagsString = flags.join("|");
+    }
+    updateDrawFn() {
+      const data = this.data;
+      const buffers = this.buffers;
+      const length = buffers.position ? buffers.position.length : 0;
+      const primitives = data.primitives ?? gl.TRIANGLES;
+      const indicesType = buffers.indices
+        ? BytesPerElToGlType[buffers.indices.bytesPerEl]
+        : 0;
+
+      if (
+        data.drawRanges &&
+        data.drawRanges[0].length == data.drawRanges[1].length
+      ) {
+        const multiDrawCount = data.drawRanges[0].length;
+        let starts = [];
+        let amounts = [];
+        for (let i = 0; i < multiDrawCount; i++) {
+          const drStart = data.drawRanges[0][i];
+          const drAmount = data.drawRanges[1][i];
+          const amountMax = buffers.indices ? buffers.indices.length : length;
+          const size = buffers.indices ? buffers.indices.bytesPerEl : 1;
+          const start = drStart * size;
+          const end = Math.min(drStart + drAmount, amountMax);
+          const amount = end - drStart;
+          starts.push(start);
+          amounts.push(amount);
+        }
+        if (buffers.instanceTransforms) {
+          let instanceCount = buffers.instanceTransforms.length;
+          if (data.maxInstances && instanceCount > data.maxInstances) {
+            instanceCount = data.maxInstances;
+          }
+          // No one will seriosly use instancing + multi-draw, so performance here doesn't matter
+          const instanceCounts = new Float32Array(multiDrawCount).fill(
+            instanceCount
+          );
+          if (buffers.indices) {
+            this.drawFn = ext_md.multiDrawElementsInstancedWEBGL.bind(
+              ext_md,
+              primitives,
+              amounts,
+              0,
+              indicesType,
+              starts,
+              0,
+              instanceCounts,
+              0,
+              multiDrawCount
+            );
+          } else {
+            this.drawFn = ext_md.multiDrawArraysInstancedWEBGL.bind(
+              ext_md,
+              primitives,
+              starts,
+              0,
+              amounts,
+              0,
+              instanceCounts,
+              0,
+              multiDrawCount
+            );
+          }
+        } else {
+          if (buffers.indices) {
+            this.drawFn = ext_md.multiDrawElementsWEBGL.bind(
+              ext_md,
+              primitives,
+              amounts,
+              0,
+              indicesType,
+              starts,
+              0,
+              multiDrawCount
+            );
+          } else {
+            this.drawFn = ext_md.multiDrawArraysWEBGL.bind(
+              ext_md,
+              primitives,
+              starts,
+              0,
+              amounts,
+              0,
+              multiDrawCount
+            );
+          }
+        }
+      } else {
+        let start = 0;
+        let amount = buffers.indices ? buffers.indices.length : length;
+        if (data.drawRange) {
+          const size = buffers.indices ? buffers.indices.bytesPerEl : 1;
+          start = data.drawRange[0] * size;
+          const end = Math.min(data.drawRange[0] + data.drawRange[1], amount);
+          amount = end - data.drawRange[0];
+        }
+        if (buffers.instanceTransforms) {
+          let instanceCount = buffers.instanceTransforms.length;
+          if (data.maxInstances && instanceCount > data.maxInstances) {
+            instanceCount = data.maxInstances;
+          }
+          if (buffers.indices) {
+            this.drawFn = gl.drawElementsInstanced.bind(
+              gl,
+              primitives,
+              amount,
+              indicesType,
+              start,
+              instanceCount
+            );
+          } else {
+            this.drawFn = gl.drawArraysInstanced.bind(
+              gl,
+              primitives,
+              start,
+              amount,
+              instanceCount
+            );
+          }
+        } else {
+          if (buffers.indices) {
+            this.drawFn = gl.drawElements.bind(
+              gl,
+              primitives,
+              amount,
+              indicesType,
+              start
+            );
+          } else {
+            this.drawFn = gl.drawArrays.bind(gl, primitives, start, amount);
+          }
+        }
+      }
+      this.drawFnDirty = false;
+    }
     destroy() {
       for (let name in this.myBuffers) {
         this.myBuffers[name].destroy();
@@ -770,8 +1171,9 @@
         otherMesh.dependants.delete(this);
       }
       for (const otherMesh of this.dependants) {
-        otherMesh.update();
+        otherMesh.update(Update_all);
       }
+      this.deleteVao();
       this.destroyed = true;
       //TODO: continue
     }
@@ -810,8 +1212,8 @@
 
     "primitive type": (mesh) => mesh.data.primitivesName ?? "triangles",
     "primitive size": (mesh) => mesh.data.primitivesSize ?? 1,
-    "blending type": (mesh) => mesh.data.blending ?? "default",
-    "culling type": (mesh) => mesh.data.culling ?? "nothing",
+    "blending type": (mesh) => (mesh.data.blending ?? Blendings.default).name,
+    "culling type": (mesh) => (mesh.data.culling ?? Cullings.nothing).name,
     "alpha threshold": (mesh) => mesh.data.alphaTest ?? 0,
     "makes opaque": (mesh) => !!mesh.data.makeOpaque,
     "has billboarding": (mesh) => !!mesh.data.billboarding,
@@ -881,81 +1283,474 @@
     }
   }
   class ObjModelImporter {
-    constructor(dataRaw) {
-      const dataStr = dataRaw.map(str => str.replaceAll("\t", " ").trim()).filter(str => str.length && str[0] !== "#");
-      const dataArr = dataStr.map(str => str.split(" ").filter(e => e));
-      const materials = {" ": [1,1,1,1]};
-      let materialLast = " ";
-      let materialUsed = " ";
-      const vertPos = this.vertPos = [null];
-      const vertUV = this.vertUV = [null];
-      this.output = {
-        xyz: [],
-        rgba: [],
-        uv: []
+    constructor(str) {
+      const materials = new Map();
+      let materialCount = 0;
+      const materialWriteNoop = {id:0, r:1, g:1, b:1, a:1};
+      const materialDefault = {id:0, r:1, g:1, b:1, a:1};
+      let materialLast = materialWriteNoop;
+      let materialUsed = materialDefault;
+      let materialUsedId = 0;
+      let inRGBEnabled = false;
+      let inUVEnabled = false;
+      let inNorEnabled = false;
+      let outRGBAEnabled = false;
+      let outUVEnabled = false;
+      let outNorEnabled = false;
+      const inXYZ = [];
+      const inRGB = [];
+      const inUV = [];
+      const inNor = [];
+      const inToOutMetadata = []; // index into outMetadata from corresponding v
+      const outMetadata = []; // [material index, vt index, vn index, output index if yes, next outMetadata of the same v if no] * outVertCount
+      let outVertCount = 0;
+      const outIndices = [];
+      const outXYZ = [];
+      const outRGBA = [];
+      const outUV = [];
+      const outNor = [];
+      const faceIndices = [0,0,0, 0,0,0, 0,0,0]; // v1/vt1/vn1 v2/vt2/vn2 v3/vt3/vn3
+      let faceI = 0;
+      let error = false;
+      let i = 0;
+      const len = str.length;
+      const skipOptionalWhitespace = () => {
+        let c = str.charCodeAt(i);
+        while (i < len && c <= 32 && c !== 10 && c !== 13) { // 10='\\n' 13='\\r' but also 35='#' is implied from <=32
+          i++;
+          c = str.charCodeAt(i);
+        }
+      };
+      const skipMandatoryWhitespace = () => {
+        const iOld = i;
+        let c = str.charCodeAt(i);
+        while (i < len && c <= 32 && c !== 10 && c !== 13) { // 10='\\n' 13='\\r' but also 35='#' is implied from <=32
+          i++;
+          c = str.charCodeAt(i);
+        }
+        if (i === iOld) error = true;
+      };
+      const skipUntilWhitespace = () => {
+        let c = str.charCodeAt(i);
+        while (i < len && c > 32 && c !== 35) { // 35='#' but also 10='\\n' 13='\\r' are implied from >32
+          i++;
+          c = str.charCodeAt(i);
+        }
+      };
+      const skipToNextLine = () => {
+        let c = str.charCodeAt(i);
+        while (i < len && c !== 10 && c !== 13) { // 10='\\n' 13='\\r'
+          i++;
+          c = str.charCodeAt(i);
+        }
+        while (i < len && (c === 10 || c === 13)) { // 10='\\n' 13='\\r'
+          i++;
+          c = str.charCodeAt(i);
+        }
+      };
+      const hasMore = () => {
+        skipMandatoryWhitespace();
+        let c = str.charCodeAt(i);
+        return i < len && c !== 10 && c !== 13 && c !== 35 && !error; // 10='\\n' 13='\\r' 35='#'
+      };
+      const readFloat = () => {
+        // sign
+        let sign = 1;
+        if (i < len) {
+          const code = str.charCodeAt(i);
+          if (code === 45) { // '-'
+            sign = -1;
+            i++;
+          } else if (code === 43) { // '+'
+            i++;
+          }
+        }
+
+        // integer part
+        let result = 0;
+        let hasDigits = false;
+        while (i < len) {
+          const code = str.charCodeAt(i);
+          if (code >= 48 && code <= 57) { // '0' - '9'
+            result = result * 10 + (code - 48);
+            hasDigits = true;
+            i++;
+          } else {
+            break;
+          }
+        }
+
+        // fractional part
+        if (i < len && str.charCodeAt(i) === 46) { // '.'
+          i++;
+          let fraction = 0;
+          let divisor = 1;
+          while (i < len) {
+            const code = str.charCodeAt(i);
+            if (code >= 48 && code <= 57) {
+              fraction = fraction * 10 + (code - 48);
+              divisor *= 10;
+              hasDigits = true;
+              i++;
+            } else {
+              break;
+            }
+          }
+          result += fraction / divisor;
+        }
+
+        // cases when no digits were found (e.g. '', '-', '.')
+        if (!hasDigits) {
+          error = true;
+          return NaN;
+        }
+
+        // scientific notation (e.g. 1.5e-3, 2E4)
+        if (i < len) {
+          const eCode = str.charCodeAt(i);
+          if (eCode === 101 || eCode === 69) { // 101='e' 69='E'
+            const expStart = i; // save position in case 'e' isn't followed by digits
+            i++;
+
+            let expSign = 1;
+            if (i < len) {
+              const signCode = str.charCodeAt(i);
+              if (signCode === 45) {
+                expSign = -1;
+                i++;
+              } else if (signCode === 43) {
+                i++;
+              }
+            }
+
+            let exp = 0;
+            let hasExpDigits = false;
+            while (i < len) {
+              const code = str.charCodeAt(i);
+              if (code >= 48 && code <= 57) {
+                exp = exp * 10 + (code - 48);
+                hasExpDigits = true;
+                i++;
+              } else {
+                break;
+              }
+            }
+
+            if (hasExpDigits) {
+              result *= Math.pow(10, expSign * exp);
+            } else {
+              i = expStart; // rewind if 'e' isn't followed by digits
+            }
+          }
+        }
+
+        return sign * result;
+      };
+      const readInt = (supressErrors) => {
+        if (error === true) return 0;
+
+        // sign
+        let sign = 1;
+        if (i < len) {
+          const code = str.charCodeAt(i);
+          if (code === 45) { // '-'
+            sign = -1;
+            i++;
+          } else if (code === 43) { // '+'
+            i++;
+          }
+        }
+
+        // integer part
+        let result = 0;
+        let hasDigits = supressErrors;
+        while (i < len) {
+          const code = str.charCodeAt(i);
+          if (code >= 48 && code <= 57) { // '0' - '9'
+            result = result * 10 + (code - 48);
+            hasDigits = true;
+            i++;
+          } else {
+            break;
+          }
+        }
+
+        if (hasDigits === false) error = true;
+        return sign * result;
+      };
+      const readChar = (targetC) => {
+        if (error === true) return false;
+        let c = str.charCodeAt(i);
+        if (c === targetC) {
+          i++;
+          return true;
+        } else {
+          return false;
+        }
+      };
+      const readFaceVertex = () => {
+        if (faceI === 9) {
+          faceIndices[3] = faceIndices[6];
+          faceIndices[4] = faceIndices[7];
+          faceIndices[5] = faceIndices[8];
+          faceI -= 3;
+        }
+        let v=0, vt=0, vn=0;
+        v = readInt(false);
+        if (readChar(47)) {
+          vt = readInt(true);
+          if (readChar(47)) {
+            vn = readInt(true);
+          }
+        }
+        if (error === true) return;
+        faceIndices[faceI] = v;
+        faceIndices[faceI+1] = vt;
+        faceIndices[faceI+2] = vn;
+        faceI += 3;
+        if (faceI === 9) {
+          outer: for(let faceJ=0; faceJ<9; faceJ+=3) {
+            let v  = faceIndices[faceJ+0];
+            let vt = faceIndices[faceJ+1];
+            let vn = faceIndices[faceJ+2];
+            v  = v  >= 0 ? v -1 : inXYZ.length/3+v;
+            vt = vt >= 0 ? vt-1 : inUV .length/2+vt;
+            vn = vn >= 0 ? vn-1 : inNor.length/3+vn;
+
+            let metaI = inToOutMetadata[v];
+            while (metaI > -1) {
+              if (outMetadata[metaI+0] === materialUsedId && outMetadata[metaI+1] === vt && outMetadata[metaI+2] === vn) {
+                outIndices.push(outMetadata[metaI+3]);
+                continue outer;
+              } else {
+                metaI = outMetadata[metaI+4];
+              }
+            }
+            outMetadata.push(materialUsedId, vt, vn, outVertCount, inToOutMetadata[v]);
+            inToOutMetadata[v] = outMetadata.length-5;
+            outVertCount++;
+
+            const v3 = v * 3;
+            outIndices.push(outVertCount - 1);
+            outXYZ.push(inXYZ[v3+0], inXYZ[v3+1], inXYZ[v3+2]);
+            if (outRGBAEnabled) if (inRGBEnabled && inRGB[v3+0] === inRGB[v3+0]) {
+              outRGBA.push(inRGB[v3+0], inRGB[v3+1], inRGB[v3+2], materialUsed.a);
+            } else {
+              outRGBA.push(materialUsed.r, materialUsed.g, materialUsed.b, materialUsed.a);
+            }
+            if (vt > -1) {
+              if (!outUVEnabled) {
+                enableOutUV();
+                outUV.length -= 2;
+              }
+              const vt2 = vt * 2;
+              outUV.push(inUV[vt2+0], inUV[vt2+1]);
+            } else if (outUVEnabled) {
+              outUV.push(0, 0);
+            }
+            if (vn > -1) {
+              if (!outNorEnabled) {
+                enableOutNor();
+                outNor.length -= 3;
+              }
+              const vn3 = vn * 3;
+              outNor.push(inNor[vn3+0], inNor[vn3+1], inNor[vn3+2]);
+            } else if (outNorEnabled) {
+              outNor.push(0, 0, 0);
+            }
+          }
+        }
+      };
+      const enableInRGB = () => {
+        inRGBEnabled = true;
+        inRGB.length = inXYZ.length;
+        inRGB.fill(NaN);
+        if (!outRGBAEnabled) enableOutRGBA();
+      };
+      const enableOutRGBA = () => {
+        outRGBAEnabled = true;
+        outRGBA.length = outVertCount * 4;
+        outRGBA.fill(1);
+      };
+      const enableInUV = () => {
+        inUVEnabled = true;
+      };
+      const enableOutUV = () => {
+        outUVEnabled = true;
+        outUV.length = outVertCount * 2;
+        outUV.fill(0);
+      };
+      const enableInNor = () => {
+        inNorEnabled = true;
+      };
+      const enableOutNor = () => {
+        outNorEnabled = true;
+        outNor.length = outVertCount * 3;
+        outNor.fill(0);
+      };
+
+      while(i < len) {
+        skipOptionalWhitespace();
+        const opStart = i;
+        skipUntilWhitespace();
+        decode: {
+          error = false;
+          const opLen = i - opStart;
+          if (opLen === 1) {
+            const c0 = str.charCodeAt(opStart+0);
+
+            if (c0 === 118) { // v
+              // vertex positions
+              skipMandatoryWhitespace();
+              const x = readFloat();
+              skipMandatoryWhitespace();
+              const y = readFloat();
+              skipMandatoryWhitespace();
+              const z = readFloat();
+              inXYZ.push(x, y, z);
+              inToOutMetadata.push(-1);
+
+              // optional vertex colors
+              if (!hasMore()) {
+                if (inRGBEnabled) inRGB.push(NaN, NaN, NaN);
+                break decode;
+              }
+              const r = readFloat();
+              skipMandatoryWhitespace();
+              const g = readFloat();
+              skipMandatoryWhitespace();
+              const b = readFloat();
+              if (error) {
+                if (inRGBEnabled) inRGB.push(NaN, NaN, NaN);
+                break decode;
+              }
+              if (!inRGBEnabled) {
+                enableInRGB();
+                inRGB.length -= 3;
+              }
+              inRGB.push(r, g, b);
+
+            } else if (c0 === 102) { // f
+              faceI = 0;
+              while(hasMore()) {
+                readFaceVertex();
+              }
+
+            } else if (c0 == 100) { // d
+              // opacity
+              skipMandatoryWhitespace();
+              const opacity = readFloat();
+              if (error) break decode;
+              materialLast.a = opacity;
+              if (!outRGBAEnabled && opacity < 1) {
+                enableOutRGBA();
+              }
+
+            }
+          } else if (opLen === 2) {
+            const c01 = str.charCodeAt(opStart+0) | (str.charCodeAt(opStart+1) << 16);
+            if (c01 === 7602294) { // vt
+              // vertex texture coordinates
+              skipMandatoryWhitespace();
+              const u = readFloat();
+              skipMandatoryWhitespace();
+              const v = readFloat();
+              if (!inUVEnabled) {
+                enableInUV();
+              }
+              inUV.push(u, 1-v);
+
+            } else if (c01 === 7209078) { // vn
+              // vertex normals
+              skipMandatoryWhitespace();
+              const x = readFloat();
+              skipMandatoryWhitespace();
+              const y = readFloat();
+              skipMandatoryWhitespace();
+              const z = readFloat();
+              if (!inNorEnabled) {
+                enableInNor();
+              }
+              inNor.push(x, y, z);
+
+            } else if (c01 === 6553675) { // Kd
+              // diffuse color
+              skipMandatoryWhitespace();
+              const r = readFloat();
+              skipMandatoryWhitespace();
+              const g = readFloat();
+              skipMandatoryWhitespace();
+              const b = readFloat();
+              if (error) break decode;
+              materialLast.r = r;
+              materialLast.g = g;
+              materialLast.b = b;
+              if (!outRGBAEnabled && (r < 1 || g < 1 || b < 1)) {
+                enableOutRGBA();
+              }
+
+            } else if (c01 === 7471188) { // Tr
+              // transparency
+              skipMandatoryWhitespace();
+              const tr = readFloat();
+              if (error) break decode;
+              materialLast.a = 1 - tr;
+              if (!outRGBAEnabled && tr > 0) {
+                enableOutRGBA();
+              }
+
+            }
+          }  else if (opLen === 6) {
+            const c01 = str.charCodeAt(opStart+0) | (str.charCodeAt(opStart+1) << 16);
+            const c23 = str.charCodeAt(opStart+2) | (str.charCodeAt(opStart+3) << 16);
+            const c45 = str.charCodeAt(opStart+4) | (str.charCodeAt(opStart+5) << 16);
+            if (c01 === 6619246 && c23 === 7143543 && c45 === 7078004) { // newmtl
+              if (!hasMore()) {
+                materialLast = materialWriteNoop;
+                break decode;
+              }
+              const nameStart = i;
+              skipUntilWhitespace();
+              const name = str.slice(nameStart, i);
+              materialCount++;
+              materialLast = {id:materialCount, r:1, g:1, b:1, a:1};
+              materials.set(name, materialLast);
+
+            } else if (c01 === 7536757 && c23 === 7143525 && c45 === 7078004) { // usemtl
+              if (!hasMore()) {
+                materialUsed = materialDefault;
+                materialUsedId = materialUsed.id;
+                break decode;
+              }
+              const nameStart = i;
+              skipUntilWhitespace();
+              const name = str.slice(nameStart, i);
+              materialUsed = materials.get(name) ?? materialDefault;
+              materialUsedId = materialUsed.id;
+
+            }
+          }
+        }
+        skipToNextLine();
       }
-      for(let i=0; i<dataArr.length; i++) {
-        const arr = dataArr[i];
-        if (arr[0] == "v") {
-          vertPos.push(arr.slice(1).map(Number));
-        }
-        if (arr[0] == "vt") {
-          vertUV.push([+arr[1], +arr[2]]);
-        }
-        if (arr[0] == "f") {
-          this.addPoly(arr.slice(1).map(e => e.split("/").map(Number)), materials[materialUsed]);
-        }
-        if (arr[0] == "usemtl") {
-          materialUsed = materials[arr[1]] ? arr[1] : " ";
-        }
-        if (arr[0] == "newmtl") {
-          materialLast = arr[1];
-          materials[materialLast] = [1,1,1,1];
-        }
-        if (arr[0] == "Kd") {
-          const color = materials[materialLast];
-          color[0] = +arr[1];
-          color[1] = +arr[2];
-          color[2] = +arr[3];
-        }
-        if (arr[0] == "d") {
-          const color = materials[materialLast];
-          color[3] = +arr[1];
-        }
-        if (arr[0] == "Tr") {
-          const color = materials[materialLast];
-          color[3] = 1 - arr[1];
-        }
-      }
-      if (this.output.uv.length/2 !== this.output.rgba.length/4) {
-        this.output.uv = null;
-      }
-    }
-    addPoly(vs, fallback) {
-      for(let i=2; i<vs.length; i++) {
-        this.addVertex(vs[  0][0], vs[  0][1], fallback);
-        this.addVertex(vs[i-1][0], vs[i-1][1], fallback);
-        this.addVertex(vs[  i][0], vs[  i][1], fallback);
-      }
-    }
-    addVertex(idx, idxUV, fallback) {
-      const v = this.vertPos[idx>0 ? idx : this.vertPos.length+idx];
-      this.output.xyz.push(v[0], v[1], v[2]);
-      this.output.rgba.push(v[3] ?? fallback[0] ?? 1, v[4] ?? fallback[1] ?? 1, v[5] ?? fallback[2] ?? 1, v[6] ?? fallback[3] ?? 1);
-      if (idxUV !== undefined) {
-        const u = this.vertUV[idxUV>0 ? idxUV : this.vertUV.length+idxUV];
-        this.output.uv.push(u[0], 1-u[1]);
-      }
+
+      this.output = {};
+      this.output.indices = outIndices;
+      this.output.xyz = outXYZ;
+      if (outRGBAEnabled) this.output.rgba = outRGBA;
+      if (outUVEnabled) this.output.uv = outUV;
+      if (outNorEnabled) this.output.normal = outNor;
     }
   }
   onmessage = (evt) => {
-    const {type, array, importMatrix} = evt.data;
+    const {id, type, string, importMatrix} = evt.data;
     let output = null;
+    const transfer = [];
     try {
       let model = null;
-      if (type == "obj mtl") model = new ObjModelImporter(array);
-      if (type == "off") model = new OffModelImporter(array);
-      if (!model) return;
+      if (type == "obj mtl") model = new ObjModelImporter(string);
+      if (type == "off") model = new OffModelImporter(string.split("\\n"));
+      if (!model) throw new Error("Unrecognized model type: "+type);
       output = model.output;
       if (output.xyz) {
         const xyz = output.xyz;
@@ -983,81 +1778,180 @@
           rgba[i] *= 255;
         }
       }
+
+      if (output.indices) output.indices = new Uint32Array(output.indices);
+      if (output.xyz) output.xyz = new Float32Array(output.xyz);
+      if (output.rgba) output.rgba = new Uint8Array(output.rgba);
+      if (output.normal) output.normal = new Float32Array(output.normal);
+      if (output.uv) output.uv = new Float32Array(output.uv);
+
+      if (output.indices) transfer.push(output.indices.buffer);
+      if (output.xyz) transfer.push(output.xyz.buffer);
+      if (output.rgba) transfer.push(output.rgba.buffer);
+      if (output.normal) transfer.push(output.normal.buffer);
+      if (output.uv) transfer.push(output.uv.buffer);
     } catch(e) {
       output = null;
       console.error(e);
     }
-    postMessage(output);
+    postMessage({ id, output: output }, transfer);
   }
   `;
   class ModelDecoder {
     constructor() {
       this.worker = null;
       this.timeout = -1;
-      this.resolveFn = null;
+      this.timeoutCreated = 0;
       this.queue = [];
-      this.timeLimit = 90000;
+      this.sent = new Map();
+      this.timeLimit = 90000; // 90 seconds
+      this.byteLimit = 33554432; // 32 MiB
+      this.fileLimit = 10; // 10 files
+      this.bytesInFlight = 0;
+      this.filesInFlight = 0;
+      this.fileId = 0;
       this.boundHandle = this.handle.bind(this);
+      this.boundOnWorkerTimeout = this.onWorkerTimeout.bind(this);
     }
-    decode(type, array, importMatrix) {
+    decode(type, string, importMatrix) {
+      const id = this.fileId++;
       return new Promise((resolve) => {
-        this.queue.push({ data: { type, array, importMatrix }, resolve });
-        this.tryMoveQueue();
+        this.queue.push({
+          send: { id, type, string, importMatrix },
+          keep: { id, resolve, size: string.length },
+        });
+        this.tryAdvanceQueue();
       });
     }
-    tryMoveQueue() {
-      if (this.busy) return;
-      if (this.queue.length == 0) return;
+    tryAdvanceQueue() {
+      while (true) {
+        if (this.queue.length == 0) return;
+        const item = this.queue[0];
+        if (this.filesInFlight + 1 > this.fileLimit) return;
+        if (
+          this.bytesInFlight + item.keep.size > this.byteLimit &&
+          this.filesInFlight > 0
+        )
+          return;
+        this.queue.shift();
+        this.sent.set(item.keep.id, item.keep);
+        this.recomputeInFlight();
+        this.send(item.send);
+        if (this.timeout === -1) {
+          this.timeout = setTimeout(this.boundOnWorkerTimeout, this.timeLimit);
+          this.timeoutCreated = performance.now();
+        }
+      }
+    }
+    handle(event) {
+      const item = this.sent.get(event.data.id);
+      if (item) {
+        this.sent.delete(event.data.id);
+        this.recomputeInFlight();
+        item.resolve(event.data.output);
+        this.tryAdvanceQueue();
+      }
+
+      // restart timer
+      // however, clearTimeout and setTimeout are surprizingly expensive
+      // so avoid doing it too much
+      const now = performance.now();
+      const needsTimerRunning = this.sent.size > 0;
+      const createdLongAgo = now - this.timeoutCreated > 1000;
+      if (this.timeout > -1) {
+        // timer is running
+        if (needsTimerRunning) {
+          // restart
+          if (createdLongAgo) {
+            // existing timer will trigger too early
+            clearTimeout(this.timeout);
+            this.timeout = setTimeout(
+              this.boundOnWorkerTimeout,
+              this.timeLimit
+            );
+            this.timeoutCreated = now;
+          } else {
+            // existing timer is good enough
+            // nothing to do
+          }
+        } else {
+          // stop
+          clearTimeout(this.timeout);
+          this.timeout = -1;
+          this.timeoutCreated = 0;
+        }
+      } else {
+        // timer isn't running
+        if (needsTimerRunning) {
+          // start
+          this.timeout = setTimeout(this.boundOnWorkerTimeout, this.timeLimit);
+          this.timeoutCreated = now;
+        } else {
+          // no timer running, no timer needed
+          // nothing to do
+        }
+      }
+    }
+    recomputeInFlight() {
+      let filesInFlight = 0;
+      let bytesInFlight = 0;
+      for (const [_id, item] of this.sent) {
+        filesInFlight += 1;
+        bytesInFlight += item.size;
+      }
+      this.filesInFlight = filesInFlight;
+      this.bytesInFlight = bytesInFlight;
+    }
+    clear() {
+      this.clearQueue();
+      this.clearSent();
+    }
+    destroy() {
+      this.clearQueue();
+      this.clearSent();
+      this.destroyWorker();
+    }
+    clearQueue() {
+      for (const item of this.queue) {
+        item.resolve(null);
+      }
+      this.queue = [];
+    }
+    clearSent() {
+      for (const [_id, item] of this.sent) {
+        item.resolve(null);
+      }
+      this.sent.clear();
+      this.recomputeInFlight();
+      if (this.timeout !== -1) {
+        clearTimeout(this.timeout);
+        this.timeout = -1;
+        this.timeoutCreated = 0;
+      }
+    }
+    destroyWorker() {
+      if (this.worker) {
+        this.worker.removeEventListener("message", this.boundHandle);
+        this.worker.terminate();
+        this.worker = null;
+      }
+    }
+    send(data) {
       if (!this.worker) {
         this.worker = new Worker(
           `data:text/javascript;base64,${btoa(workerSrc)}`
         );
         this.worker.addEventListener("message", this.boundHandle);
       }
-      const { data, resolve } = this.queue.shift();
-      this.resolveFn = resolve;
-      this.busy = true;
       this.worker.postMessage(data);
-      this.timeout = setTimeout(this.restartWorker.bind(this), this.timeLimit);
     }
-    handle(output) {
-      if (this.timeout !== -1) {
-        clearTimeout(this.timeout);
-        this.timeout = -1;
-      }
-      this.resolveFn(output.data);
-      this.resolveFn = null;
-      this.busy = false;
-      this.tryMoveQueue();
-    }
-    clear() {
-      for (const { resolve } of this.queue) {
-        resolve(null);
-      }
-      this.queue = [];
-    }
-    destroy() {
-      this.clear();
-      this.destroyWorker();
-    }
-    destroyWorker() {
-      if (this.resolveFn) {
-        this.resolveFn(null);
-        this.resolveFn = null;
-      }
-      if (this.worker) {
-        this.worker.removeEventListener("message", this.boundHandle);
-        this.worker.terminate();
-        this.worker = null;
-        this.busy = false;
-      }
-    }
-    restartWorker() {
+    onWorkerTimeout() {
       console.warn(
         "Simple3D: Worker took too long to decode the model and was terminated"
       );
+      this.clearSent(); // yes, those will be lost, but if they are restared, it'd probably get stuck again
       this.destroyWorker();
-      this.tryMoveQueue();
+      this.tryAdvanceQueue();
     }
   }
   class SimpleSkin extends Scratch.vm.renderer.exports.Skin {
@@ -1178,6 +2072,11 @@
         skin.updateContent(canvas);
         canvasDirty = false;
       }
+      if (tmpArrayBufferMaxLength * 2 < tmpArrayBuffer.byteLength) {
+        tmpArrayBuffer = new ArrayBuffer(tmpArrayBufferMaxLength);
+        //console.log("shrunk to ", tmpArrayBufferMaxLength);
+      }
+      tmpArrayBufferMaxLength = 0;
     };
     publicApi.redraw();
   }
@@ -1198,6 +2097,16 @@
     }
     publicApi.redraw = null;
   }
+  let Locations = {
+    a_position: 0,
+    a_color: 1,
+    a_uv: 2,
+    a_index: 3,
+    a_weight: 4,
+    a_instanceTransform: 5,
+    a_instanceColor: 9,
+    a_instanceUV: 10,
+  };
   let vshSrc = `
 #ifdef MSAA_CENTROID
 #define INTERPOLATION centroid
@@ -1212,48 +2121,48 @@
 
 precision highp float;
 
-in vec4 a_position;
+layout (location=${Locations.a_position}) in vec4 a_position;
 #ifdef COLORS
-in vec4 a_color;
+layout (location=${Locations.a_color}) in vec4 a_color;
 #endif
 #ifdef TEXTURES
 #if TEXTURES == 2
-in vec2 a_uv;
+layout (location=${Locations.a_uv}) in vec2 a_uv;
 #elif TEXTURES == 3
-in vec3 a_uv;
+layout (location=${Locations.a_uv}) in vec3 a_uv;
 #endif
 #endif
 #ifdef SKINNING
 #if SKINNING == 1
-in float a_index;
+layout (location=${Locations.a_index}) in float a_index;
 #elif SKINNING == 2
-in vec2 a_index;
-in vec2 a_weight;
+layout (location=${Locations.a_index}) in vec2 a_index;
+layout (location=${Locations.a_weight}) in vec2 a_weight;
 #elif SKINNING == 3
-in vec3 a_index;
-in vec3 a_weight;
+layout (location=${Locations.a_index}) in vec3 a_index;
+layout (location=${Locations.a_weight}) in vec3 a_weight;
 #elif SKINNING == 4
-in vec4 a_index;
-in vec4 a_weight;
+layout (location=${Locations.a_index}) in vec4 a_index;
+layout (location=${Locations.a_weight}) in vec4 a_weight;
 #endif
 #endif
 #ifdef INSTANCE_POS
-in vec3 a_instanceTransform;
+layout (location=${Locations.a_instanceTransform}) in vec3 a_instanceTransform;
 #endif
 #ifdef INSTANCE_POS_SCALE
-in vec4 a_instanceTransform;
+layout (location=${Locations.a_instanceTransform}) in vec4 a_instanceTransform;
 #endif
 #ifdef INSTANCE_MATRIX
-in mat4 a_instanceTransform;
+layout (location=${Locations.a_instanceTransform}) in mat4 a_instanceTransform;
 #endif
 #ifdef INSTANCE_COLOR
-in vec4 a_instanceColor;
+layout (location=${Locations.a_instanceColor}) in vec4 a_instanceColor;
 #endif
 #ifdef INSTANCE_UV
-in vec2 a_instanceUV;
+layout (location=${Locations.a_instanceUV}) in vec2 a_instanceUV;
 #endif
 #ifdef INSTANCE_UVS
-in vec4 a_instanceUV;
+layout (location=${Locations.a_instanceUV}) in vec4 a_instanceUV;
 #endif
 
 INTERPOLATION out vec4 v_color;
@@ -1266,17 +2175,26 @@ INTERPOLATION out vec3 v_uv;
 #endif
 INTERPOLATION out vec3 v_viewpos;
 
-uniform mat4 u_projection;
-uniform mat4 u_view;
-uniform mat4 u_model;
+uniform Global {
+  highp mat4 u_projection;
+  highp mat4 u_view;
+  highp mat4 u_model;
+  highp vec4 u_color_mul;
+  highp vec4 u_color_add;
+  highp vec3 u_fog_color;
+  highp float u_fog_dist_min;
+  highp vec3 u_fog_position;
+  highp float u_fog_dist_diff;
+};
+#ifdef UV_OFFSET
+uniform vec2 u_uvOffset;
+#endif
 #ifdef BONE_COUNT
 uniform mat4 u_bones[BONE_COUNT];
 #endif
 #ifdef POINT_SIZE
 uniform float u_point_size;
 #endif
-uniform vec2 u_uvOffset;
-uniform vec3 u_fog_position;
 
 void main() {
   vec4 pos = a_position;
@@ -1410,11 +2328,21 @@ uniform sampler2D u_texture;
 uniform samplerCube u_texture;
 #endif
 #endif
-uniform vec4 u_color_mul;
-uniform vec4 u_color_add;
-uniform vec3 u_fog_color;
-uniform vec2 u_fog_dist;
+
+uniform Global {
+  highp mat4 u_projection;
+  highp mat4 u_view;
+  highp mat4 u_model;
+  highp vec4 u_color_mul;
+  highp vec4 u_color_add;
+  highp vec3 u_fog_color;
+  highp float u_fog_dist_min;
+  highp vec3 u_fog_position;
+  highp float u_fog_dist_diff;
+};
+#ifdef ALPHATEST
 uniform float u_alpha_threshold;
+#endif
 
 void main() {
 #ifdef TEXTURES
@@ -1434,7 +2362,7 @@ void main() {
 #endif
   color = color * u_color_mul + u_color_add;
 #ifdef FOG
-  float fog = (length(v_viewpos) - u_fog_dist.x) / u_fog_dist.y;
+  float fog = (length(v_viewpos) - u_fog_dist_min) / u_fog_dist_diff;
   color.rgb = mix(color.rgb, u_fog_color, clamp(fog, 0.0, 1.0));
 #endif
   color.a = clamp(color.a, 0.0, 1.0);
@@ -1483,30 +2411,37 @@ void main() {
       return {};
     }
     gl.useProgram(program);
+    usedProgram = program;
     const aloc = {};
     const numAttribs = gl.getProgramParameter(program, gl.ACTIVE_ATTRIBUTES);
     for (let i = 0; i < numAttribs; i++) {
       const info = gl.getActiveAttrib(program, i);
       aloc[info.name.split("[")[0]] = gl.getAttribLocation(program, info.name);
     }
+    const uval = {};
     const uloc = {};
     const numUniforms = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < numUniforms; i++) {
       const info = gl.getActiveUniform(program, i);
       uloc[info.name.split("[")[0]] = gl.getUniformLocation(program, info.name);
+      uval[info.name.split("[")[0]] = 0;
     }
-    return { program, aloc, uloc };
+    return { program, aloc, uloc, uval };
   }
   class ProgramManager {
     constructor() {
       this.programs = {};
     }
-    get(flags) {
-      const key = flags.join("-");
-      let program = this.programs[key];
-      if (program) return program;
-      program = compileProgram(flags);
-      this.programs[key] = program;
+    get(flagsString) {
+      return this.programs[flagsString];
+    }
+    create(flagsString, flagsArray) {
+      const program = compileProgram(flagsArray);
+      this.programs[flagsString] = program;
+      if (program.program) {
+        const globalIndex = gl.getUniformBlockIndex(program.program, "Global");
+        gl.uniformBlockBinding(program.program, globalIndex, 0);
+      }
       return program;
     }
     clear() {
@@ -1518,8 +2453,9 @@ void main() {
       this.programs = {};
     }
   }
-  function getDefaultTexture() {
+  function getFallbackTexture() {
     const texture = gl.createTexture();
+    boundTexture = undefined;
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
@@ -1530,6 +2466,7 @@ void main() {
     image.src =
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAABg2lDQ1BJQ0MgcHJvZmlsZQAAKJF9kT1Iw1AUhU9TpUUqDnYQcchQneyiIo61FYpQIdQKrTqYvPQPmjQkKS6OgmvBwZ/FqoOLs64OroIg+APi7OCk6CIl3pcUWsT44PI+znvncN99gNCqMc3qSwCabpvZdFLMF1bF0CsEhAGqmMwsY16SMvBdX/cI8P0uzrP87/25BtWixYCASJxghmkTbxDPbtoG533iKKvIKvE58aRJDRI/cl3x+I1z2WWBZ0bNXDZFHCUWyz2s9DCrmBrxDHFM1XTKF/Ieq5y3OGu1Buv0yV8YKeory1ynGkMai1iCBBEKGqiiBhtx2nVSLGTpPOnjH3X9ErkUclXByLGAOjTIrh/8D37P1ipNT3lJkSTQ/+I4H+NAaBdoNx3n+9hx2idA8Bm40rv+eguY+yS92dViR8DQNnBx3dWUPeByBxh5MmRTdqUglVAqAe9n9E0FYPgWGFjz5tY5x+kDkKNZZW6Ag0NgokzZ6z7vDvfO7d87nfn9ACRZcoedT/mXAAAAGFBMVEVtbW11dXVtbf+EhIT/bW2goKBt/21t//8Qh6V7AAAACXBIWXMAABhMAAAYdAGfqEAgAAAAB3RJTUUH6AIIAA4YBFj9GAAAABl0RVh0Q29tbWVudABDcmVhdGVkIHdpdGggR0lNUFeBDhcAAABjSURBVAjXPctBDkAwFIThqdey91ygnIAoa9EzcIBGLyDS69MW/26+ZIAvZYwhZkbpNy/saKGOyUjmFeQ2J5Z+SUJNFi+TfK+/uKJCtENbhT2gYO7UNT+ie03nfoLqV4os4X/dFf0TKILDS0AAAAAASUVORK5CYII=";
     image.onload = function () {
+      boundTexture = undefined;
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texImage2D(
         gl.TEXTURE_2D,
@@ -1541,6 +2478,40 @@ void main() {
       );
     };
     return texture;
+  }
+  function createGlobalUniformBuffer() {
+    const vec4Size = 4 * 4;
+    const mat4Size = vec4Size * 4;
+    const blockSize = mat4Size * 3 + vec4Size * 4;
+    const uboBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.UNIFORM_BUFFER, uboBuffer);
+    gl.bufferData(gl.UNIFORM_BUFFER, blockSize, gl.STREAM_DRAW);
+    gl.bindBuffer(gl.UNIFORM_BUFFER, null);
+    gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, uboBuffer);
+    return uboBuffer;
+  }
+  function updateGlobal(array, start) {
+    globalArray.set(array, start);
+    globalMin = Math.min(globalMin, start);
+    globalMax = Math.max(globalMax, start + array.length);
+  }
+  function updateTintUBO() {
+    globalArray.set(colorMultiplier, 48); // 16 * 3 = 48
+    globalArray.set(colorAdder, 52); // 48 + 4 = 52
+    globalMin = Math.min(globalMin, 48);
+    globalMax = Math.max(globalMax, 56); // 48 + 4 + 4 = 56
+  }
+  function updateFogUBO() {
+    globalArray[56 + 0] = fogColor[0]; // 16 * 3 + 8 = 56
+    globalArray[56 + 1] = fogColor[1];
+    globalArray[56 + 2] = fogColor[2];
+    globalArray[56 + 3] = fogDistance[0];
+    globalArray[56 + 4] = fogPosition[0];
+    globalArray[56 + 5] = fogPosition[1];
+    globalArray[56 + 6] = fogPosition[2];
+    globalArray[56 + 7] = fogDistance[1];
+    globalMin = Math.min(globalMin, 56);
+    globalMax = Math.max(globalMax, 64);
   }
   // requireNonPackagedRuntime by LilyMakesThings
   function requireNonPackagedRuntime(blockName) {
@@ -1557,7 +2528,7 @@ void main() {
    * - loops were unrolled
    * - Cast.toNumber was replaced with unary plus
    */
-  function compact(target, names, typedArray, scale = 1) {
+  function compact(target, names, typedArray, scale = 1, makeNew = false) {
     const lists = names.map((name) =>
       target.lookupVariableByNameAndType(name, "list")
     );
@@ -1565,7 +2536,22 @@ void main() {
     const targetLength = lists[0].value.length;
     const listCount = lists.length;
     if (lists.find((list) => list.value.length !== targetLength)) return null;
-    const value = new typedArray(targetLength * listCount);
+    const length = targetLength * listCount;
+    const byteLength = length * typedArray.BYTES_PER_ELEMENT;
+    let value;
+    if (makeNew) {
+      value = new typedArray(length);
+    } else {
+      if (tmpArrayBuffer.byteLength >= byteLength) {
+        value = new typedArray(tmpArrayBuffer, 0, length);
+      } else {
+        value = new typedArray(length);
+        tmpArrayBuffer = value.buffer;
+        //console.log("expanded to ", byteLength);
+      }
+    }
+    if (byteLength > tmpArrayBufferMaxLength)
+      tmpArrayBufferMaxLength = byteLength;
     if (scale !== 1) {
       if (listCount == 1) {
         const list0 = lists[0].value;
@@ -1687,41 +2673,6 @@ void main() {
     }
     return new typedArray(value);
   }
-  function uploadBuffer(
-    mesh,
-    name,
-    value,
-    size,
-    type,
-    target = gl.ARRAY_BUFFER
-  ) {
-    if (!mesh || !value) return;
-    if (value.length % size !== 0) return;
-    if (mesh.uploadOffset < 0) {
-      const buffer =
-        mesh.myBuffers[name] ?? (mesh.myBuffers[name] = new Buffer(type));
-      gl.bindBuffer(target, buffer.buffer);
-      gl.bufferData(target, value, mesh.uploadUsage);
-      buffer.size = size;
-      buffer.length = value.length / size;
-      buffer.bytesPerEl = value.BYTES_PER_ELEMENT;
-      mesh.update();
-    } else {
-      const buffer = mesh.myBuffers[name];
-      if (
-        !buffer ||
-        buffer.size !== size ||
-        mesh.uploadOffset * size + value.length > buffer.length * size
-      )
-        return;
-      gl.bindBuffer(target, buffer.buffer);
-      gl.bufferSubData(
-        target,
-        mesh.uploadOffset * size * value.BYTES_PER_ELEMENT,
-        value
-      );
-    }
-  }
   function chunkArray(array, size) {
     const chunkedArray = [];
     for (let i = 0; i < array.length; i += size) {
@@ -1746,10 +2697,11 @@ void main() {
     ext_md = gl.getExtension("WEBGL_multi_draw") || new MultiDrawPolyfill(gl);
     gl.enable(gl.DEPTH_TEST);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    texture = getDefaultTexture();
+    fallbackTexture = getFallbackTexture();
+    globalUniformBuffer = createGlobalUniformBuffer();
   }
   function disposeGlContext() {
-    gl.deleteTexture(texture);
+    gl.deleteTexture(fallbackTexture);
     canvas = null;
     gl = null;
   }
@@ -1834,6 +2786,25 @@ void main() {
     }
   }
 
+  function updateGlobalFlags() {
+    const flags = [];
+    if (fogEnabled) {
+      flags.push("FOG");
+      if (fogSpace == "view space") flags.push("FOG_IN_VIEW_SPACE");
+      if (fogSpace == "world space") flags.push("FOG_IN_WORLD_SPACE");
+      if (fogSpace == "model space") flags.push("FOG_IN_MODEL_SPACE");
+      if (fogPositionEnabled) flags.push("FOG_POS");
+    }
+    globalFlagsArray = flags;
+    globalFlagsString = flags.join("|");
+  }
+  async function releaseImageSource(override = null) {
+    const imgSrc = override ?? imageSourceSync ?? (await imageSource);
+    if (imgSrc && imgSrc.data instanceof ImageBitmap) {
+      imgSrc.data.close();
+    }
+  }
+
   if (!Scratch.extensions.unsandboxed)
     throw new Error("Simple 3D extension must be run unsandboxed");
 
@@ -1845,6 +2816,8 @@ void main() {
   const runtime = vm.runtime;
 
   const extensionId = "xeltallivSimple3D";
+  let tmpArrayBuffer = new ArrayBuffer(0);
+  let tmpArrayBufferMaxLength = 0;
   let lastContextOptions = {};
   let canvasDirty = true;
   let canvas;
@@ -1852,27 +2825,112 @@ void main() {
   let ext_af;
   let ext_smi;
   let ext_md;
-  let texture;
+  let fallbackTexture;
+  let globalUniformBuffer;
+  let usedProgram;
+  let boundTexture;
+  let boundVao;
+  let depthWrite = false;
+  let globalArray = new Float32Array(64);
+  let globalMin = 0;
+  let globalMax = 0;
   initGlContext();
-  // prettier-ignore
-  const Blendings = {
-    "overwrite color (fastest for opaque)": [false],
-    "default": [true, gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.FUNC_ADD],
-    "default behind": [true, gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.FUNC_ADD],
-    "additive": [true, gl.ONE, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_ADD],
-    "subtractive": [true, gl.ONE, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_REVERSE_SUBTRACT],
-    "multiply": [true, gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA, gl.FUNC_ADD],
-    "invert": [true, gl.ONE_MINUS_DST_COLOR, gl.ONE_MINUS_SRC_COLOR, gl.ZERO, gl.ONE, gl.FUNC_ADD],
-    "invisible": [true, gl.ZERO, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_ADD],
-    "mask": [true, gl.ZERO, gl.SRC_ALPHA, gl.ZERO, gl.SRC_ALPHA, gl.FUNC_ADD],
-    "erase": [true, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA, gl.FUNC_ADD],
-  };
-  // prettier-ignore
-  const Cullings = {
-    "nothing": [false],
-    "back faces": [true, gl.BACK],
-    "front faces": [true, gl.FRONT],
-  };
+
+  const Blendings = {};
+  function blending(
+    name,
+    enabled,
+    srcRGB,
+    dstRGB,
+    srcAlpha,
+    dstAlpha,
+    equation
+  ) {
+    Blendings[name] = {
+      name,
+      enabled,
+      srcRGB,
+      dstRGB,
+      srcAlpha,
+      dstAlpha,
+      equation,
+    };
+  }
+  blending("overwrite color (fastest for opaque)", false, 0, 0, 0, 0, 0);
+  blending(
+    "default",
+    true,
+    gl.ONE,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.ONE,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.FUNC_ADD
+  );
+  blending(
+    "default behind",
+    true,
+    gl.ONE_MINUS_DST_ALPHA,
+    gl.ONE,
+    gl.ONE_MINUS_DST_ALPHA,
+    gl.ONE,
+    gl.FUNC_ADD
+  );
+  blending("additive", true, gl.ONE, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_ADD);
+  blending(
+    "subtractive",
+    true,
+    gl.ONE,
+    gl.ONE,
+    gl.ZERO,
+    gl.ONE,
+    gl.FUNC_REVERSE_SUBTRACT
+  );
+  blending(
+    "multiply",
+    true,
+    gl.DST_COLOR,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.DST_COLOR,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.FUNC_ADD
+  );
+  blending(
+    "invert",
+    true,
+    gl.ONE_MINUS_DST_COLOR,
+    gl.ONE_MINUS_SRC_COLOR,
+    gl.ZERO,
+    gl.ONE,
+    gl.FUNC_ADD
+  );
+  blending("invisible", true, gl.ZERO, gl.ONE, gl.ZERO, gl.ONE, gl.FUNC_ADD);
+  blending(
+    "mask",
+    true,
+    gl.ZERO,
+    gl.SRC_ALPHA,
+    gl.ZERO,
+    gl.SRC_ALPHA,
+    gl.FUNC_ADD
+  );
+  blending(
+    "erase",
+    true,
+    gl.ZERO,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.ZERO,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.FUNC_ADD
+  );
+
+  const Cullings = {};
+  function culling(name, enabled, face) {
+    Cullings[name] = { name, enabled, face };
+  }
+  culling("nothing", false, 0);
+  culling("back faces", true, gl.BACK);
+  culling("front faces", true, gl.FRONT);
+
   // prettier-ignore
   const DepthTests = {
     "nothing": gl.NEVER,
@@ -1900,6 +2958,13 @@ void main() {
     "depth": gl.DEPTH_BUFFER_BIT,
     "color and depth": gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT,
   };
+  const BytesPerElToGlType = [
+    0,
+    gl.UNSIGNED_BYTE,
+    gl.UNSIGNED_SHORT,
+    0,
+    gl.UNSIGNED_INT,
+  ];
   const meshes = new Map();
   const programs = new ProgramManager();
   const modelDecoder = new ModelDecoder();
@@ -1914,6 +2979,7 @@ void main() {
 
   let currentRenderTarget;
   let transforms;
+  let transformsUsed;
   let transformed;
   let selectedTransform;
   let colorMultiplier;
@@ -1922,13 +2988,15 @@ void main() {
   let fogDistance;
   let fogEnabled;
   let fogPosition;
+  let fogPositionEnabled;
   let fogSpace;
+  let globalFlagsArray;
+  let globalFlagsString;
   let imageSource;
   let imageSourceSync;
   let currentBlending;
-  let currentBlendingProps;
   let currentCulling;
-  let currentCullingProps;
+  let currentLineWidth;
   let lastTextMeasurement;
   let canvasNativeSize;
   let canvasResolution;
@@ -1972,22 +3040,46 @@ void main() {
       import: m4.identity(),
       custom: m4.identity(),
     };
+    transformsUsed = {
+      modelToWorld: null,
+      worldToView: null,
+      viewToProjected: null,
+    };
     transformed = [0, 0, 0, 0];
     selectedTransform = "viewToProjected";
     colorMultiplier = [1, 1, 1, 1];
     colorAdder = [0, 0, 0, 0];
+    updateTintUBO();
     fogColor = [1, 1, 1];
     fogDistance = [10, 90];
     fogEnabled = false;
-    fogPosition = null;
+    fogPosition = [0, 0, 0];
+    fogPositionEnabled = false;
     fogSpace = "view space";
+    updateFogUBO();
+    globalFlagsArray = [];
+    globalFlagsString = "";
+    releaseImageSource();
     imageSource = null;
     imageSourceSync = null;
-    currentBlending = "unset";
-    currentBlendingProps = [null, null, null, null, null, null];
-    currentCulling = 0;
-    currentCullingProps = [null, null];
+    currentBlending = Blendings.default;
+    currentCulling = Cullings.nothing;
+    currentLineWidth = 1;
+    usedProgram = null;
+    boundTexture = null;
+    boundVao = null;
+    gl.bindVertexArray(null);
     lastTextMeasurement = null;
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(
+      currentBlending.srcRGB,
+      currentBlending.dstRGB,
+      currentBlending.srcAlpha,
+      currentBlending.dstAlpha
+    );
+    gl.blendEquation(currentBlending.equation);
+    gl.disable(gl.CULL_FACE);
+    gl.lineWidth(1);
     canvasDirty = true;
     renderer.dirty = true;
     runtime.requestRedraw();
@@ -2050,7 +3142,7 @@ void main() {
       },
       def: function ({ LAYERS }) {
         if (!hasOwn(ClearLayers, LAYERS)) return;
-        if (gl.getParameter(gl.DEPTH_WRITEMASK)) {
+        if (depthWrite || (ClearLayers[LAYERS] & gl.DEPTH_BUFFER_BIT) === 0) {
           gl.clear(ClearLayers[LAYERS]);
         } else {
           gl.depthMask(true);
@@ -2196,7 +3288,7 @@ void main() {
         for (let otherMesh of parentMeshes) {
           otherMesh.dependants.add(mesh);
         }
-        mesh.update();
+        mesh.update(Update_all);
       },
     },
     {
@@ -2241,7 +3333,7 @@ void main() {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compactIndices(target, INDICES);
         if (!mesh || !value) return;
-        uploadBuffer(mesh, "indices", value, 1, -1, gl.ELEMENT_ARRAY_BUFFER);
+        mesh.uploadBuffer("indices", value, 1, -1, gl.ELEMENT_ARRAY_BUFFER);
       },
     },
     {
@@ -2265,7 +3357,8 @@ void main() {
       def: function ({ NAME, X, Y }, { target }) {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [X, Y], Float32Array);
-        uploadBuffer(mesh, "position", value, 2, 0);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer("position", value, 2, 0);
       },
     },
     {
@@ -2293,7 +3386,8 @@ void main() {
       def: function ({ NAME, X, Y, Z }, { target }) {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [X, Y, Z], Float32Array);
-        uploadBuffer(mesh, "position", value, 3, 0);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer("position", value, 3, 0);
       },
     },
     {
@@ -2321,7 +3415,8 @@ void main() {
       def: function ({ NAME, R, G, B }, { target }) {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [R, G, B], Uint8Array);
-        uploadBuffer(mesh, "colors", value, 3, 0);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer("colors", value, 3, 0);
       },
     },
     {
@@ -2353,7 +3448,8 @@ void main() {
       def: function ({ NAME, R, G, B, A }, { target }) {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [R, G, B, A], Uint8Array);
-        uploadBuffer(mesh, "colors", value, 4, 0);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer("colors", value, 4, 0);
       },
     },
     {
@@ -2378,7 +3474,7 @@ void main() {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [U, V], Float32Array);
         if (!mesh || !value) return;
-        uploadBuffer(mesh, "texCoords", value, 2, 0);
+        mesh.uploadBuffer("texCoords", value, 2, 0);
       },
     },
     {
@@ -2411,12 +3507,15 @@ void main() {
           Cast.toString(WRAP) == "repeat" ? gl.REPEAT : gl.CLAMP_TO_EDGE;
         const filter =
           Cast.toString(FILTER) == "blurred" ? gl.LINEAR : gl.NEAREST;
-        let textureObj =
-          mesh.myData.texture ?? (mesh.myData.texture = new Texture2D(mesh));
+        let textureObj = mesh.myData.texture;
+        if (!textureObj) {
+          textureObj = new Texture2D(mesh);
+          mesh.myData.texture = textureObj;
+          mesh.update(Update_flags);
+        }
         if (!(textureObj instanceof Texture2D)) return;
         textureObj.main.loading = true;
         textureObj.main.failedToLoad = false;
-        mesh.update();
         const onData = function (data) {
           if (data == null || mesh.destroyed || textureObj.destroyed) {
             textureObj.main.loading = false;
@@ -2465,7 +3564,8 @@ void main() {
       def: function ({ NAME, U, V, W }, { target }) {
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [U, V, W], Float32Array);
-        uploadBuffer(mesh, "texCoords", value, 3, 0);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer("texCoords", value, 3, 0);
       },
     },
     {
@@ -2502,8 +3602,12 @@ void main() {
           Cast.toString(WRAP) == "repeat" ? gl.REPEAT : gl.CLAMP_TO_EDGE;
         const filter =
           Cast.toString(FILTER) == "blurred" ? gl.LINEAR : gl.NEAREST;
-        let textureObj =
-          mesh.myData.texture ?? (mesh.myData.texture = new TextureCube(mesh));
+        let textureObj = mesh.myData.texture;
+        if (!textureObj) {
+          textureObj = new TextureCube(mesh);
+          mesh.myData.texture = textureObj;
+          mesh.update(Update_flags);
+        }
         if (!(textureObj instanceof TextureCube)) return;
         const lookup = {
           "X+": "xpos",
@@ -2516,7 +3620,6 @@ void main() {
         if (!hasOwn(lookup, SIDE)) return;
         textureObj[lookup[SIDE]].loading = true;
         textureObj[lookup[SIDE]].failedToLoad = false;
-        mesh.update();
         const onData = function (data) {
           if (data == null || mesh.destroyed || textureObj.destroyed) {
             textureObj[lookup[SIDE]].loading = false;
@@ -2621,7 +3724,7 @@ void main() {
           valueW;
         if (!mesh || !valueI || valueI.length % COUNT > 0) return;
         if (COUNT > 1) {
-          valueW = compact(target, [WEIGHTS], Uint16Array, 65535);
+          valueW = compact(target, [WEIGHTS], Uint16Array, 65535, true);
           if (
             !valueW ||
             valueW.length % COUNT > 0 ||
@@ -2629,13 +3732,11 @@ void main() {
           )
             return;
         }
-        uploadBuffer(mesh, "boneIndices", valueI, COUNT, 0);
+        mesh.uploadBuffer("boneIndices", valueI, COUNT, 0);
         if (COUNT > 1) {
-          uploadBuffer(mesh, "boneWeights", valueW, COUNT, 0);
+          mesh.uploadBuffer("boneWeights", valueW, COUNT, 0);
         } else if (mesh.myBuffers.boneWeights) {
-          mesh.myBuffers.boneWeights.destroy();
-          delete mesh.myBuffers.boneWeights;
-          mesh.update();
+          mesh.deleteBuffer("boneWeights");
         }
       },
     },
@@ -2704,7 +3805,7 @@ void main() {
         } else {
           myData.bonesDiff = myData.bonesCurrRaw;
         }
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -2760,7 +3861,8 @@ void main() {
         if (!bufferName) return;
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [SRCLIST], type);
-        uploadBuffer(mesh, bufferName, value, size, 0);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer(bufferName, value, size, 0);
       },
     },
     {
@@ -2826,7 +3928,8 @@ void main() {
         if (!bufferName) return;
         const mesh = meshes.get(Cast.toString(NAME));
         const value = compact(target, [SRCLIST], type);
-        uploadBuffer(mesh, bufferName, value, size, 1);
+        if (!mesh || !value) return;
+        mesh.uploadBuffer(bufferName, value, size, 1);
       },
     },
     {
@@ -2896,21 +3999,22 @@ void main() {
           if (!mesh || !list) return;
           let output = await modelDecoder.decode(
             FILETYPE,
-            list.value.slice(),
+            list.value.join("\n"),
             transforms.import
           );
           if (!output || mesh.destroyed) return;
+          if (output.indices) {
+            const eab = gl.ELEMENT_ARRAY_BUFFER;
+            mesh.uploadBuffer("indices", output.indices, 1, -1, eab);
+          }
           if (output.xyz) {
-            const value = new Float32Array(output.xyz);
-            uploadBuffer(mesh, "position", value, 3, 0);
+            mesh.uploadBuffer("position", output.xyz, 3, 0);
           }
           if (output.rgba) {
-            const value = new Uint8Array(output.rgba);
-            uploadBuffer(mesh, "colors", value, 4, 0);
+            mesh.uploadBuffer("colors", output.rgba, 4, 0);
           }
           if (output.uv) {
-            const value = new Float32Array(output.uv);
-            uploadBuffer(mesh, "texCoords", value, 2, 0);
+            mesh.uploadBuffer("texCoords", output.uv, 2, 0);
           }
         })();
       },
@@ -2937,7 +4041,7 @@ void main() {
         mesh.myData.primitives = Primitives[primitivesName];
         mesh.myData.primitivesName = primitivesName;
         mesh.myData.primitivesSize = mesh.myData.primitivesSize || 1;
-        mesh.update();
+        mesh.update(Update_flagsAndDrawFn);
       },
     },
     {
@@ -2958,7 +4062,7 @@ void main() {
         const mesh = meshes.get(Cast.toString(NAME));
         if (!mesh) return;
         mesh.myData.primitivesSize = Math.max(1, Cast.toNumber(SIZE));
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -2981,8 +4085,8 @@ void main() {
         const blending = Cast.toString(BLENDING);
         if (!mesh) return;
         if (!hasOwn(Blendings, blending)) return;
-        mesh.myData.blending = blending;
-        mesh.update();
+        mesh.myData.blending = Blendings[blending];
+        mesh.update(Update_nothing);
       },
     },
     {
@@ -3004,8 +4108,8 @@ void main() {
         const culling = Cast.toString(CULLING);
         if (!mesh) return;
         if (!hasOwn(Cullings, culling)) return;
-        mesh.myData.culling = culling;
-        mesh.update();
+        mesh.myData.culling = Cullings[culling];
+        mesh.update(Update_nothing);
       },
     },
     {
@@ -3034,7 +4138,7 @@ void main() {
         if (!mesh) return;
         mesh.myData.alphaTest = alphaTest;
         mesh.myData.makeOpaque = makeOpaque;
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -3056,7 +4160,7 @@ void main() {
         const billboarding = Cast.toBoolean(BILLBOARDING);
         if (!mesh) return;
         mesh.myData.billboarding = billboarding;
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -3079,7 +4183,7 @@ void main() {
         const useCentroid = Cast.toBoolean(USECENTROID);
         if (!mesh) return;
         mesh.myData.interpolation = useCentroid ? "MSAA_CENTROID" : "";
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -3104,7 +4208,7 @@ void main() {
           mesh.myData.interpolation = "MSAA_CENTROID";
         if (MODE === "separately for each sample" && ext_smi)
           mesh.myData.interpolation = "MSAA_SAMPLE";
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -3131,7 +4235,7 @@ void main() {
         const end = Math.max(0, Math.floor(Cast.toNumber(END)));
         if (!mesh) return;
         mesh.myData.drawRange = [start, Math.max(0, end - start)];
-        mesh.update();
+        mesh.update(Update_drawFn);
       },
     },
     {
@@ -3165,7 +4269,7 @@ void main() {
         );
         const lengths = ends.map((x, i) => Math.max(0, ends[i] - starts[i]));
         mesh.myData.drawRanges = [starts, lengths];
-        mesh.update();
+        mesh.update(Update_drawFn);
       },
     },
     {
@@ -3188,7 +4292,7 @@ void main() {
         if (end < 1) end = Infinity;
         if (!mesh) return;
         mesh.myData.maxInstances = end;
-        mesh.update();
+        mesh.update(Update_drawFn);
       },
     },
     {
@@ -3211,7 +4315,7 @@ void main() {
         const mesh = meshes.get(Cast.toString(NAME));
         if (!mesh) return;
         mesh.myData.uvOffset = [Cast.toNumber(U), Cast.toNumber(V)];
-        mesh.update();
+        mesh.update(Update_flags);
       },
     },
     {
@@ -3225,506 +4329,145 @@ void main() {
         },
       },
       def: function ({ NAME }, util) {
-        NAME = Cast.toString(NAME);
-        const mesh = meshes.get(NAME);
+        const mesh = meshes.get(Cast.toString(NAME));
         if (!mesh) return;
-        if (!currentRenderTarget.checkIfValid()) return;
-        if (currentRenderTarget.getMesh() == mesh) return;
-        if (!mesh.buffers.position) return;
+        if (!currentRenderTarget.checkIfValid()) return; // this check is trivial, so no need to cache it
+        if (currentRenderTarget.getMesh() === mesh) return;
+        if (mesh.lengthsDirty) mesh.checkLengths();
+        if (mesh.flagsDirty) mesh.updateFlags();
+        if (mesh.drawFnDirty) mesh.updateDrawFn();
+        if (mesh.vaoDirty) mesh.createVao();
+        if (mesh.lengthsMismatch) return;
 
-        // TODO: only recompute this after one or more buffers were changed
-        let length = -1;
-        let lengthIns = -1;
-        for (const name in mesh.buffers) {
-          const buffer = mesh.buffers[name];
-          if (buffer.type == 0) {
-            if (length == -1) length = buffer.length;
-            else if (length !== buffer.length) return;
-          } else if (buffer.type == 1) {
-            if (lengthIns == -1) lengthIns = buffer.length;
-            else if (lengthIns !== buffer.length) return;
-          }
-        }
-        if (length == -1) return;
+        const buffers = mesh.buffers,
+          data = mesh.data,
+          primitives = data.primitives ?? 4;
 
-        // TODO: keep list of per mesh flags, list of global flags, and simply concatenate them here
-        let flags = [];
-        if (mesh.buffers.colors) flags.push("COLORS");
-        if (mesh.buffers.texCoords)
-          flags.push(`TEXTURES ${mesh.buffers.texCoords.size}`);
-        if (fogEnabled) {
-          flags.push("FOG");
-          if (fogSpace == "view space") flags.push("FOG_IN_VIEW_SPACE");
-          if (fogSpace == "world space") flags.push("FOG_IN_WORLD_SPACE");
-          if (fogSpace == "model space") flags.push("FOG_IN_MODEL_SPACE");
-          if (fogPosition) flags.push("FOG_POS");
-        }
-        if (mesh.buffers.boneIndices && mesh.data.bonesDiff) {
-          flags.push(`SKINNING ${mesh.buffers.boneIndices.size}`);
-          flags.push(`BONE_COUNT ${mesh.data.bonesDiff.length / 16}`);
-        }
-        if (mesh.data.interpolation) flags.push(mesh.data.interpolation);
-        if (mesh.data.alphaTest > 0) flags.push("ALPHATEST");
-        if (mesh.data.makeOpaque) flags.push("MAKE_OPAQUE");
-        if (mesh.data.billboarding) flags.push("BILLBOARD");
-        if (mesh.data.uvOffset) flags.push("UV_OFFSET");
-        if (mesh.data.primitives === gl.POINTS) flags.push("POINT_SIZE");
-        if (mesh.buffers.instanceTransforms) {
-          flags.push("INSTANCING");
-          if (mesh.buffers.instanceTransforms.size <= 3)
-            flags.push("INSTANCE_POS");
-          if (mesh.buffers.instanceTransforms.size == 4)
-            flags.push("INSTANCE_POS_SCALE");
-          if (mesh.buffers.instanceTransforms.size == 16)
-            flags.push("INSTANCE_MATRIX");
-        }
-        if (mesh.buffers.instanceColors) flags.push("INSTANCE_COLOR");
-        if (mesh.buffers.instanceUVOffsets)
-          flags.push(
-            mesh.buffers.instanceUVOffsets.size == 4
-              ? "INSTANCE_UVS"
-              : "INSTANCE_UV"
+        let program = programs.get(globalFlagsString + "|" + mesh.flagsString);
+        if (!program)
+          program = programs.create(
+            globalFlagsString + "|" + mesh.flagsString,
+            [...globalFlagsArray, ...mesh.flagsArray]
           );
-        const program = programs.get(flags);
         if (!program.program) return;
-        gl.useProgram(program.program);
 
-        // TODO: replace the following slow monstrosity with fast VAOs
-        if (mesh.buffers.indices) {
-          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.buffers.indices.buffer);
-        }
-
-        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.position.buffer);
-        gl.enableVertexAttribArray(program.aloc.a_position);
-        gl.vertexAttribPointer(
-          program.aloc.a_position,
-          mesh.buffers.position.size,
-          gl.FLOAT,
-          false,
-          0,
-          0
-        );
-
-        if (mesh.buffers.colors) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.colors.buffer);
-          gl.enableVertexAttribArray(program.aloc.a_color);
-          gl.vertexAttribPointer(
-            program.aloc.a_color,
-            mesh.buffers.colors.size,
-            gl.UNSIGNED_BYTE,
-            true,
-            0,
-            0
-          );
-        }
-        if (mesh.buffers.texCoords) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.texCoords.buffer);
-          gl.enableVertexAttribArray(program.aloc.a_uv);
-          gl.vertexAttribPointer(
-            program.aloc.a_uv,
-            mesh.buffers.texCoords.size,
-            gl.FLOAT,
-            false,
-            0,
-            0
-          );
-        }
-        if (mesh.buffers.boneIndices && program.aloc.a_index !== undefined) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.boneIndices.buffer);
-          gl.enableVertexAttribArray(program.aloc.a_index);
-          gl.vertexAttribPointer(
-            program.aloc.a_index,
-            mesh.buffers.boneIndices.size,
-            gl.BYTE,
-            false,
-            0,
-            0
-          );
-        }
-        if (mesh.buffers.boneWeights && program.aloc.a_weight !== undefined) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.boneWeights.buffer);
-          gl.enableVertexAttribArray(program.aloc.a_weight);
-          gl.vertexAttribPointer(
-            program.aloc.a_weight,
-            mesh.buffers.boneWeights.size,
-            gl.UNSIGNED_SHORT,
-            true,
-            0,
-            0
-          );
-        }
-        if (mesh.buffers.instanceTransforms) {
-          gl.bindBuffer(
-            gl.ARRAY_BUFFER,
-            mesh.buffers.instanceTransforms.buffer
-          );
-          if (mesh.buffers.instanceTransforms.size == 16) {
-            gl.enableVertexAttribArray(program.aloc.a_instanceTransform);
-            gl.enableVertexAttribArray(program.aloc.a_instanceTransform + 1);
-            gl.enableVertexAttribArray(program.aloc.a_instanceTransform + 2);
-            gl.enableVertexAttribArray(program.aloc.a_instanceTransform + 3);
-            gl.vertexAttribPointer(
-              program.aloc.a_instanceTransform,
-              4,
-              gl.FLOAT,
-              false,
-              64,
-              0
-            );
-            gl.vertexAttribPointer(
-              program.aloc.a_instanceTransform + 1,
-              4,
-              gl.FLOAT,
-              false,
-              64,
-              16
-            );
-            gl.vertexAttribPointer(
-              program.aloc.a_instanceTransform + 2,
-              4,
-              gl.FLOAT,
-              false,
-              64,
-              32
-            );
-            gl.vertexAttribPointer(
-              program.aloc.a_instanceTransform + 3,
-              4,
-              gl.FLOAT,
-              false,
-              64,
-              48
-            );
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform, 1);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform + 1, 1);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform + 2, 1);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform + 3, 1);
-          } else {
-            gl.enableVertexAttribArray(program.aloc.a_instanceTransform);
-            gl.vertexAttribPointer(
-              program.aloc.a_instanceTransform,
-              mesh.buffers.instanceTransforms.size,
-              gl.FLOAT,
-              false,
-              0,
-              0
-            );
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform, 1);
-          }
-        }
-        if (mesh.buffers.instanceColors) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.instanceColors.buffer);
-          gl.enableVertexAttribArray(program.aloc.a_instanceColor);
-          gl.vertexAttribPointer(
-            program.aloc.a_instanceColor,
-            mesh.buffers.instanceColors.size,
-            gl.FLOAT,
-            false,
-            0,
-            0
-          );
-          gl.vertexAttribDivisor(program.aloc.a_instanceColor, 1);
-        }
-        if (mesh.buffers.instanceUVOffsets) {
-          gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffers.instanceUVOffsets.buffer);
-          gl.enableVertexAttribArray(program.aloc.a_instanceUV);
-          gl.vertexAttribPointer(
-            program.aloc.a_instanceUV,
-            mesh.buffers.instanceUVOffsets.size,
-            gl.FLOAT,
-            false,
-            0,
-            0
-          );
-          gl.vertexAttribDivisor(program.aloc.a_instanceUV, 1);
+        if (boundVao !== mesh.vao) {
+          gl.bindVertexArray(mesh.vao);
+          boundVao = mesh.vao;
         }
 
-        const blending = mesh.data.blending ?? "default";
+        if (usedProgram !== program.program) {
+          gl.useProgram(program.program);
+          usedProgram = program.program;
+        }
+
+        const blending = data.blending ?? Blendings.default;
         if (blending !== currentBlending) {
-          currentBlending = blending;
-          const props = Blendings[blending];
-          if (props[0] !== currentBlendingProps[0]) {
-            if (props[0]) gl.enable(gl.BLEND);
-            else gl.disable(gl.BLEND);
-            currentBlendingProps[0] = props[0];
-          }
-          if (props[0]) {
-            gl.blendFuncSeparate(props[1], props[2], props[3], props[4]);
-            if (props[5] !== currentBlendingProps[5]) {
-              gl.blendEquation(props[5]);
-              currentBlendingProps[5] = props[5];
-            }
-          }
-        }
-        const culling = mesh.data.culling ?? "nothing";
-        if (culling !== currentCulling) {
-          currentCulling = culling;
-          const props = Cullings[culling];
-          if (props[0] !== currentCullingProps[0]) {
-            if (props[0]) gl.enable(gl.CULL_FACE);
-            else gl.disable(gl.CULL_FACE);
-            currentCullingProps[0] = props[0];
-          }
-          if (props[0]) {
-            if (props[1] !== currentCullingProps[1]) {
-              gl.cullFace(props[1]);
-              currentCullingProps[1] = props[1];
-            }
-          }
-        }
-
-        if (mesh.buffers.texCoords) {
-          gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(
-            mesh.data.texture?.target ?? gl.TEXTURE_2D,
-            mesh.data.texture?.texture ?? texture
-          );
-          gl.uniform1i(program.uloc.u_texture, 0);
-        }
-
-        gl.uniform4fv(program.uloc.u_color_mul, colorMultiplier);
-        gl.uniform4fv(program.uloc.u_color_add, colorAdder);
-        if (fogEnabled) {
-          gl.uniform3fv(program.uloc.u_fog_color, fogColor);
-          gl.uniform2fv(program.uloc.u_fog_dist, fogDistance);
-          if (fogPosition)
-            gl.uniform3fv(program.uloc.u_fog_position, fogPosition);
-        }
-        if (mesh.data.alphaTest > 0) {
-          gl.uniform1f(program.uloc.u_alpha_threshold, mesh.data.alphaTest);
-        }
-        if (
-          mesh.data.primitives === gl.LINES ||
-          mesh.data.primitives === gl.LINE_STRIP ||
-          mesh.data.primitives === gl.LINE_LOOP
-        ) {
-          gl.lineWidth(mesh.data.primitivesSize);
-        }
-        if (mesh.data.primitives === gl.POINTS) {
-          gl.uniform1f(program.uloc.u_point_size, mesh.data.primitivesSize);
-        }
-
-        if (mesh.data.bonesDiff) {
-          gl.uniformMatrix4fv(program.uloc.u_bones, false, mesh.data.bonesDiff);
-        }
-        if (mesh.data.uvOffset) {
-          gl.uniform2fv(program.uloc.u_uvOffset, mesh.data.uvOffset);
-        }
-
-        gl.uniformMatrix4fv(
-          program.uloc.u_projection,
-          false,
-          transforms.viewToProjected
-        );
-        gl.uniformMatrix4fv(program.uloc.u_view, false, transforms.worldToView);
-        gl.uniformMatrix4fv(
-          program.uloc.u_model,
-          false,
-          transforms.modelToWorld
-        );
-
-        if (
-          mesh.data.drawRanges &&
-          mesh.data.drawRanges[0].length == mesh.data.drawRanges[1].length
-        ) {
-          const multiDrawCount = mesh.data.drawRanges[0].length;
-          let starts = [];
-          let amounts = [];
-          for (let i = 0; i < multiDrawCount; i++) {
-            const drStart = mesh.data.drawRanges[0][i];
-            const drAmount = mesh.data.drawRanges[1][i];
-            const amountMax = mesh.buffers.indices
-              ? mesh.buffers.indices.length
-              : length;
-            const size = mesh.buffers.indices
-              ? mesh.buffers.indices.bytesPerEl
-              : 1;
-            const start = drStart * size;
-            const end = Math.min(drStart + drAmount, amountMax);
-            const amount = end - drStart;
-            starts.push(start);
-            amounts.push(amount);
-          }
-          if (mesh.buffers.instanceTransforms) {
-            let instanceCount = mesh.buffers.instanceTransforms.length;
-            if (
-              mesh.data.maxInstances &&
-              instanceCount > mesh.data.maxInstances
-            ) {
-              instanceCount = mesh.data.maxInstances;
-            }
-            if (mesh.buffers.indices) {
-              const indexTypes = [
-                null,
-                gl.UNSIGNED_BYTE,
-                gl.UNSIGNED_SHORT,
-                null,
-                gl.UNSIGNED_INT,
-              ];
-              ext_md.multiDrawElementsInstancedWEBGL(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                amounts,
-                0,
-                indexTypes[mesh.buffers.indices.bytesPerEl],
-                starts,
-                0,
-                new Float32Array(multiDrawCount).fill(instanceCount),
-                0,
-                multiDrawCount
-              );
-            } else {
-              ext_md.multiDrawArraysInstancedWEBGL(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                starts,
-                0,
-                amounts,
-                0,
-                new Float32Array(multiDrawCount).fill(instanceCount),
-                0,
-                multiDrawCount
-              );
-            }
-          } else {
-            if (mesh.buffers.indices) {
-              const indexTypes = [
-                null,
-                gl.UNSIGNED_BYTE,
-                gl.UNSIGNED_SHORT,
-                null,
-                gl.UNSIGNED_INT,
-              ];
-              ext_md.multiDrawElementsWEBGL(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                amounts,
-                0,
-                indexTypes[mesh.buffers.indices.bytesPerEl],
-                starts,
-                0,
-                multiDrawCount
-              );
-            } else {
-              ext_md.multiDrawArraysWEBGL(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                starts,
-                0,
-                amounts,
-                0,
-                multiDrawCount
-              );
-            }
-          }
-        } else {
-          let start = 0;
-          let amount = mesh.buffers.indices
-            ? mesh.buffers.indices.length
-            : length;
-          if (mesh.data.drawRange) {
-            const size = mesh.buffers.indices
-              ? mesh.buffers.indices.bytesPerEl
-              : 1;
-            start = mesh.data.drawRange[0] * size;
-            const end = Math.min(
-              mesh.data.drawRange[0] + mesh.data.drawRange[1],
-              amount
+          if (blending.enabled) {
+            if (!currentBlending.enabled) gl.enable(gl.BLEND);
+            gl.blendFuncSeparate(
+              blending.srcRGB,
+              blending.dstRGB,
+              blending.srcAlpha,
+              blending.dstAlpha
             );
-            amount = end - mesh.data.drawRange[0];
+            if (blending.equation !== currentBlending.equation)
+              gl.blendEquation(blending.equation);
+          } else if (currentBlending.enabled) {
+            gl.disable(gl.BLEND);
           }
-          if (mesh.buffers.instanceTransforms) {
-            let instanceCount = mesh.buffers.instanceTransforms.length;
-            if (
-              mesh.data.maxInstances &&
-              instanceCount > mesh.data.maxInstances
-            ) {
-              instanceCount = mesh.data.maxInstances;
+          currentBlending = blending;
+        }
+        // culling doesn't matter for points and lines
+        if (primitives > 3) {
+          const culling = data.culling ?? Cullings.nothing;
+          if (culling !== currentCulling) {
+            if (culling.enabled) {
+              if (!currentCulling.enabled) gl.enable(gl.CULL_FACE);
+              gl.cullFace(culling.face);
+            } else if (currentCulling.enabled) {
+              gl.disable(gl.CULL_FACE);
             }
-            if (mesh.buffers.indices) {
-              const indexTypes = [
-                null,
-                gl.UNSIGNED_BYTE,
-                gl.UNSIGNED_SHORT,
-                null,
-                gl.UNSIGNED_INT,
-              ];
-              gl.drawElementsInstanced(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                amount,
-                indexTypes[mesh.buffers.indices.bytesPerEl],
-                start,
-                instanceCount
-              );
-            } else {
-              gl.drawArraysInstanced(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                start,
-                amount,
-                instanceCount
-              );
-            }
-          } else {
-            if (mesh.buffers.indices) {
-              const indexTypes = [
-                null,
-                gl.UNSIGNED_BYTE,
-                gl.UNSIGNED_SHORT,
-                null,
-                gl.UNSIGNED_INT,
-              ];
-              gl.drawElements(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                amount,
-                indexTypes[mesh.buffers.indices.bytesPerEl],
-                start
-              );
-            } else {
-              gl.drawArrays(
-                mesh.data.primitives ?? gl.TRIANGLES,
-                start,
-                amount
-              );
-            }
+            currentCulling = culling;
           }
         }
+
+        if (buffers.texCoords && data.texture !== boundTexture) {
+          //gl.activeTexture(gl.TEXTURE0);
+          if (data.texture) {
+            boundTexture = data.texture;
+            gl.bindTexture(data.texture.target, data.texture.texture);
+          } else {
+            boundTexture = undefined;
+            gl.bindTexture(gl.TEXTURE_2D, fallbackTexture);
+          }
+          //gl.uniform1i(program.uloc.u_texture, 0);
+        }
+
+        if (
+          data.alphaTest > 0 &&
+          program.uval.u_alpha_threshold !== data.alphaTest
+        ) {
+          program.uval.u_alpha_threshold = data.alphaTest;
+          gl.uniform1f(program.uloc.u_alpha_threshold, data.alphaTest);
+        }
+        if (
+          primitives > 0 &&
+          primitives < 4 &&
+          currentLineWidth !== data.primitivesSize
+        ) {
+          gl.lineWidth(data.primitivesSize);
+          currentLineWidth = data.primitivesSize;
+        }
+        if (
+          primitives === 0 &&
+          program.uval.u_point_size !== data.primitivesSize
+        ) {
+          gl.uniform1f(program.uloc.u_point_size, data.primitivesSize);
+          program.uval.u_point_size = data.primitivesSize;
+        }
+
+        if (data.bonesDiff) {
+          gl.uniformMatrix4fv(program.uloc.u_bones, false, data.bonesDiff);
+        }
+        if (data.uvOffset) {
+          gl.uniform2fv(program.uloc.u_uvOffset, data.uvOffset);
+        }
+
+        //gl.bindBuffer(gl.UNIFORM_BUFFER, globalUniformBuffer); // must always be bound
+        if (transforms.viewToProjected !== transformsUsed.viewToProjected) {
+          transformsUsed.viewToProjected = transforms.viewToProjected;
+          updateGlobal(transforms.viewToProjected, 0);
+        }
+        if (transforms.worldToView !== transformsUsed.worldToView) {
+          transformsUsed.worldToView = transforms.worldToView;
+          updateGlobal(transforms.worldToView, 16);
+        }
+        if (transforms.modelToWorld !== transformsUsed.modelToWorld) {
+          transformsUsed.modelToWorld = transforms.modelToWorld;
+          updateGlobal(transforms.modelToWorld, 32);
+        }
+
+        if (globalMin < globalMax) {
+          //Broken on macOS, and doesn't provide much of performance benefit anyways
+          //gl.bufferSubData(
+          //  gl.UNIFORM_BUFFER,
+          //  globalMin * 4,
+          //  globalArray,
+          //  globalMin,
+          //  globalMax - globalMin
+          //);
+          gl.bufferData(gl.UNIFORM_BUFFER, globalArray, gl.STREAM_DRAW);
+          globalMin = globalArray.length;
+          globalMax = 0;
+        }
+
+        mesh.drawFn();
 
         if (currentRenderTarget === canvasRenderTarget) {
           canvasDirty = true; // Telling extension to update texture
           renderer.dirty = true; // Telling renderer to redraw the screen
           runtime.requestRedraw(); // Telling sequencer to yield in loops
-        }
-
-        if (mesh.buffers.colors) {
-          gl.disableVertexAttribArray(program.aloc.a_color);
-        }
-        if (mesh.buffers.texCoords) {
-          gl.disableVertexAttribArray(program.aloc.a_uv);
-        }
-        if (mesh.buffers.boneIndices && program.aloc.a_index !== undefined) {
-          gl.disableVertexAttribArray(program.aloc.a_index);
-        }
-        if (mesh.buffers.boneWeights && program.aloc.a_weight !== undefined) {
-          gl.disableVertexAttribArray(program.aloc.a_weight);
-        }
-        if (mesh.buffers.instanceTransforms) {
-          if (mesh.buffers.instanceTransforms.size == 16) {
-            gl.disableVertexAttribArray(program.aloc.a_instanceTransform);
-            gl.disableVertexAttribArray(program.aloc.a_instanceTransform + 1);
-            gl.disableVertexAttribArray(program.aloc.a_instanceTransform + 2);
-            gl.disableVertexAttribArray(program.aloc.a_instanceTransform + 3);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform, 0);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform + 1, 0);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform + 2, 0);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform + 3, 0);
-          } else {
-            gl.disableVertexAttribArray(program.aloc.a_instanceTransform);
-            gl.vertexAttribDivisor(program.aloc.a_instanceTransform, 0);
-          }
-        }
-        if (mesh.buffers.instanceColors) {
-          gl.disableVertexAttribArray(program.aloc.a_instanceColor);
-          gl.vertexAttribDivisor(program.aloc.a_instanceColor, 0);
-        }
-        if (mesh.buffers.instanceUVOffsets) {
-          gl.disableVertexAttribArray(program.aloc.a_instanceUV);
-          gl.vertexAttribDivisor(program.aloc.a_instanceUV, 0);
         }
       },
     },
@@ -3743,6 +4486,7 @@ void main() {
         },
       },
       def: function ({ TEXURL }, { target }) {
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           Scratch.canFetch(TEXURL)
@@ -3789,6 +4533,7 @@ void main() {
         },
       },
       def: function ({ NAME }, { target }) {
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           if (!requireNonPackagedRuntime("texture from costume")) {
@@ -3801,20 +4546,49 @@ void main() {
             return;
           }
           const costume = target.sprite.costumes[costumeIndex];
-          // eslint-disable-next-line extension/check-can-fetch
-          const img = new Image();
-          img.src = costume.asset.encodeDataURI();
-          img.onload = function () {
-            // This takes time, so no imageSourceSync
-            resolve({
-              width: img.width,
-              height: img.height,
-              data: img,
+          // was roughly 4x faster in benchmarks
+          if (
+            costume.asset.assetType.contentType === "image/png" &&
+            window.createImageBitmap
+          ) {
+            const blob = new Blob([costume.asset.data], {
+              type: costume.asset.assetType.contentType,
             });
-          };
-          img.onerror = function () {
-            resolve(null);
-          };
+            createImageBitmap(blob, {
+              imageOrientation: "none",
+              premultiplyAlpha: "premultiply",
+            })
+              .then((imageBitmap) => {
+                resolve({
+                  width: imageBitmap.width,
+                  height: imageBitmap.height,
+                  data: imageBitmap,
+                });
+              })
+              .catch(() => {
+                resolve(null);
+              });
+          } else {
+            const blob = new Blob([costume.asset.data], {
+              type: costume.asset.assetType.contentType,
+            });
+            const url = URL.createObjectURL(blob);
+            // eslint-disable-next-line extension/check-can-fetch
+            const img = new Image();
+            img.src = url;
+            img.onload = function () {
+              URL.revokeObjectURL(url);
+              resolve({
+                width: img.width,
+                height: img.height,
+                data: img,
+              });
+            };
+            img.onerror = function () {
+              URL.revokeObjectURL(url);
+              resolve(null);
+            };
+          }
         });
         return "[texture data]";
       },
@@ -3841,6 +4615,7 @@ void main() {
         TEXT = Cast.toString(TEXT);
         FONT = Cast.toString(FONT);
         COLOR = Cast.toRgbColorObject(COLOR);
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           const canv = document.createElement("canvas");
@@ -3896,6 +4671,7 @@ void main() {
         BORDERSIZE = Cast.toNumber(BORDERSIZE);
         BORDERCOLOR = Cast.toRgbColorObject(BORDERCOLOR);
         const BORDERSIZECEIL = Math.ceil(BORDERSIZE);
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           const canv = document.createElement("canvas");
@@ -3959,6 +4735,7 @@ void main() {
       },
       def: function ({ NAME, POS, WIDTH, HEIGHT }, { target }) {
         let retStatus = "[texture data]";
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           const width = Cast.toNumber(WIDTH);
@@ -4023,6 +4800,7 @@ void main() {
       },
       def: function ({ WIDTH, HEIGHT }, { target }) {
         let retStatus = "[texture data]";
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           const width = Cast.toNumber(WIDTH);
@@ -4059,6 +4837,7 @@ void main() {
       },
       def: function ({ NAME }, { target }) {
         let retStatus = "[texture data]";
+        releaseImageSource();
         imageSourceSync = null;
         imageSource = new Promise((resolve, reject) => {
           if (!runtime.ext_lmsVideo) {
@@ -4917,6 +5696,7 @@ void main() {
         ];
         if (OPERATION == "multiplier") colorMultiplier = color;
         if (OPERATION == "adder") colorAdder = color;
+        updateTintUBO();
       },
     },
     {
@@ -4931,6 +5711,8 @@ void main() {
       },
       def: function ({ STATE }) {
         fogEnabled = Cast.toBoolean(STATE);
+        updateGlobalFlags();
+        updateFogUBO();
       },
     },
     {
@@ -4957,6 +5739,7 @@ void main() {
           Cast.toNumber(GREEN),
           Cast.toNumber(BLUE),
         ];
+        updateFogUBO();
       },
     },
     {
@@ -4977,6 +5760,7 @@ void main() {
         NEAR = Cast.toNumber(NEAR);
         FAR = Cast.toNumber(FAR);
         fogDistance = [NEAR, FAR - NEAR];
+        updateFogUBO();
       },
     },
     {
@@ -5005,8 +5789,10 @@ void main() {
       def: function ({ SPACE, X, Y, Z }) {
         fogSpace = Cast.toString(SPACE);
         fogPosition = [Cast.toNumber(X), Cast.toNumber(Y), Cast.toNumber(Z)];
-        if (fogPosition[0] == 0 && fogPosition[1] == 0 && fogPosition[2] == 0)
-          fogPosition = null;
+        fogPositionEnabled =
+          fogPosition[0] !== 0 || fogPosition[1] !== 0 || fogPosition[2] !== 0;
+        updateGlobalFlags();
+        updateFogUBO();
       },
     },
     {
@@ -5587,7 +6373,6 @@ void main() {
       meshes,
       programs,
       modelDecoder,
-      uploadBuffer,
       getFshSrc: () => fshSrc,
       setFshSrc: (src) => {
         fshSrc = src;
@@ -5610,9 +6395,46 @@ void main() {
       setWorkerSrc: (src) => {
         workerSrc = src;
       },
+      globalUniformBuffer,
       extInfo,
-      Extension,
-      Blendings,
+      m4,
+      compact,
+      compactIndices,
+      classes: {
+        Buffer,
+        RenderTarget,
+        CanvasRenderTarget,
+        Texture,
+        Texture2D,
+        TextureCube,
+        TextureSide,
+        ModelDecoder,
+        SimpleSkin,
+        ProgramManager,
+        Extension,
+      },
+      enums: {
+        Blendings,
+        Cullings,
+        DepthTests,
+        Primitives,
+        ClearLayers,
+      },
+      imageSource: {
+        releaseImageSource,
+        getImageSource() {
+          return imageSource;
+        },
+        setImageSource(t) {
+          imageSource = t;
+        },
+        getImageSourceSync() {
+          return imageSourceSync;
+        },
+        setImageSourceSync(t) {
+          imageSourceSync = t;
+        },
+      },
     };
   };
 
