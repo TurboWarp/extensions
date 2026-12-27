@@ -6408,6 +6408,7 @@ void main() {
         Texture2D,
         TextureCube,
         TextureSide,
+        Mesh,
         ModelDecoder,
         SimpleSkin,
         ProgramManager,
