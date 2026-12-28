@@ -17,17 +17,18 @@
 (function (Scratch) {
   "use strict";
   function funchangecase(text, format) {
+    text = Scratch.Cast.toString(text);
     if (format === "uppercase") {
-      return text.toString().toUpperCase();
+      return text.toUpperCase();
     } else if (format === "lowercase") {
-      return text.toString().toLowerCase();
+      return text.toLowerCase();
     } else if (format === "invert") {
       let x = "";
       for (let i = 0; i < text.length; i++) {
-        if (text.toString()[i] === text.toString()[i].toUpperCase()) {
-          x += text.toString()[i].toLowerCase();
+        if (text[i] === text[i].toUpperCase()) {
+          x += text[i].toLowerCase();
         } else {
-          x += text.toString()[i].toUpperCase();
+          x += text[i].toUpperCase();
         }
       }
       return x;
@@ -35,9 +36,9 @@
       let x = "";
       for (let i = 0; i < text.length; i++) {
         if (i == 0) {
-          x += text.toString()[i].toUpperCase();
+          x += text[i].toUpperCase();
         } else {
-          x += text.toString()[i];
+          x += text[i];
         }
       }
       return x;
@@ -45,14 +46,11 @@
       let x = "";
       for (let i = 0; i < text.length; i++) {
         if (i == 0) {
-          x += text.toString()[i].toUpperCase();
-        } else if (
-          text.toString()[i - 1].toLowerCase() ===
-          text.toString()[i - 1].toUpperCase()
-        ) {
-          x += text.toString()[i].toUpperCase();
+          x += text[i].toUpperCase();
+        } else if (text[i - 1].toLowerCase() === text[i - 1].toUpperCase()) {
+          x += text[i].toUpperCase();
         } else {
-          x += text.toString()[i];
+          x += text[i];
         }
       }
       return x;
@@ -61,24 +59,15 @@
       let mybool = true;
       for (let i = 0; i < text.length; i++) {
         if (mybool) {
-          x += text.toString()[i].toUpperCase();
-          if (
-            !(
-              text.toString()[i].toLowerCase() ===
-              text.toString()[i].toUpperCase()
-            )
-          ) {
+          x += text[i].toUpperCase();
+          if (!(text[i].toLowerCase() === text[i].toUpperCase())) {
             mybool = false;
           }
-        } else if (
-          text.toString()[i] == "." ||
-          text.toString()[i] == "!" ||
-          text.toString()[i] == "?"
-        ) {
-          x += text.toString()[i];
+        } else if (text[i] == "." || text[i] == "!" || text[i] == "?") {
+          x += text[i];
           mybool = true;
         } else {
-          x += text.toString()[i];
+          x += text[i];
         }
       }
       return x;
@@ -86,9 +75,9 @@
       let x = "";
       for (let i = 0; i < text.length; i++) {
         if (i == 0) {
-          x += text.toString()[i].toUpperCase();
+          x += text[i].toUpperCase();
         } else {
-          x += text.toString()[i].toLowerCase();
+          x += text[i].toLowerCase();
         }
       }
       return x;
@@ -96,14 +85,11 @@
       let x = "";
       for (let i = 0; i < text.length; i++) {
         if (i == 0) {
-          x += text.toString()[i].toUpperCase();
-        } else if (
-          text.toString()[i - 1].toLowerCase() ===
-          text.toString()[i - 1].toUpperCase()
-        ) {
-          x += text.toString()[i].toUpperCase();
+          x += text[i].toUpperCase();
+        } else if (text[i - 1].toLowerCase() === text[i - 1].toUpperCase()) {
+          x += text[i].toUpperCase();
         } else {
-          x += text.toString()[i].toLowerCase();
+          x += text[i].toLowerCase();
         }
       }
       return x;
@@ -112,24 +98,15 @@
       let mybool = true;
       for (let i = 0; i < text.length; i++) {
         if (mybool) {
-          x += text.toString()[i].toUpperCase();
-          if (
-            !(
-              text.toString()[i].toLowerCase() ===
-              text.toString()[i].toUpperCase()
-            )
-          ) {
+          x += text[i].toUpperCase();
+          if (!(text[i].toLowerCase() === text[i].toUpperCase())) {
             mybool = false;
           }
-        } else if (
-          text.toString()[i] == "." ||
-          text.toString()[i] == "!" ||
-          text.toString()[i] == "?"
-        ) {
-          x += text.toString()[i];
+        } else if (text[i] == "." || text[i] == "!" || text[i] == "?") {
+          x += text[i];
           mybool = true;
         } else {
-          x += text.toString()[i].toLowerCase();
+          x += text[i].toLowerCase();
         }
       }
       return x;
@@ -137,9 +114,9 @@
       let x = "";
       for (let i = 0; i < text.length; i++) {
         if (i % 2 == 0) {
-          x += text.toString()[i].toUpperCase();
+          x += text[i].toUpperCase();
         } else {
-          x += text.toString()[i].toLowerCase();
+          x += text[i].toLowerCase();
         }
       }
       return x;
@@ -147,9 +124,9 @@
       let x = "";
       for (let i = 0; i < text.length; i++) {
         if (i % 2 == 1) {
-          x += text.toString()[i].toUpperCase();
+          x += text[i].toUpperCase();
         } else {
-          x += text.toString()[i].toLowerCase();
+          x += text[i].toLowerCase();
         }
       }
       return x;
@@ -157,15 +134,13 @@
       let x = "";
       let noletters = 0;
       for (let i = 0; i < text.length; i++) {
-        if (
-          text.toString()[i].toUpperCase() === text.toString()[i].toLowerCase()
-        ) {
+        if (text[i].toUpperCase() === text[i].toLowerCase()) {
           noletters += 1;
-          x += text.toString()[i];
+          x += text[i];
         } else if ((i - noletters) % 2 == 0) {
-          x += text.toString()[i].toUpperCase();
+          x += text[i].toUpperCase();
         } else {
-          x += text.toString()[i].toLowerCase();
+          x += text[i].toLowerCase();
         }
       }
       return x;
@@ -173,15 +148,13 @@
       let x = "";
       let noletters = 0;
       for (let i = 0; i < text.length; i++) {
-        if (
-          text.toString()[i].toUpperCase() === text.toString()[i].toLowerCase()
-        ) {
+        if (text[i].toUpperCase() === text[i].toLowerCase()) {
           noletters += 1;
-          x += text.toString()[i];
+          x += text[i];
         } else if ((i - noletters) % 2 == 1) {
-          x += text.toString()[i].toUpperCase();
+          x += text[i].toUpperCase();
         } else {
-          x += text.toString()[i].toLowerCase();
+          x += text[i].toLowerCase();
         }
       }
       return x;
@@ -189,30 +162,26 @@
       let x = "";
       for (let i = 0; i < text.length; i++) {
         if (Math.random() < 0.5) {
-          x += text.toString()[i].toUpperCase();
+          x += text[i].toUpperCase();
         } else {
-          x += text.toString()[i].toLowerCase();
+          x += text[i].toLowerCase();
         }
       }
       return x;
     } else {
-      return text.toString();
+      return text;
     }
   }
 
   function fungetcase(args) {
+    const text = Scratch.Cast.toString(args.TEXT);
     var low = 0;
     var up = 0;
-    for (let i = 0; i < args.TEXT.length; i++) {
-      if (
-        args.TEXT.toString()[i].toLowerCase() ===
-        args.TEXT.toString()[i].toUpperCase()
-      ) {
+    for (let i = 0; i < text.length; i++) {
+      if (text[i].toLowerCase() === text[i].toUpperCase()) {
         low += 0;
         up += 0;
-      } else if (
-        args.TEXT.toString()[i].toLowerCase() === args.TEXT.toString()[i]
-      ) {
+      } else if (text[i].toLowerCase() === text[i]) {
         low += 1;
       } else {
         up += 1;
@@ -239,35 +208,38 @@
     getInfo() {
       return {
         id: "medericodertextcase",
-        name: "Text Case",
+        name: Scratch.translate("Text Case"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "strictlyequal",
             blockType: Scratch.BlockType.BOOLEAN,
+            // eslint-disable-next-line extension/should-translate
             text: "[TEXT1] ≡ [TEXT2]",
             arguments: {
               TEXT1: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: "Hello",
+                defaultValue: Scratch.translate("Hello"),
               },
               TEXT2: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: "hello",
+                defaultValue: Scratch.translate("hello"),
               },
             },
           },
           {
             opcode: "quasiequal",
             blockType: Scratch.BlockType.BOOLEAN,
+            // eslint-disable-next-line extension/should-translate
             text: "[TEXT1] ≈ [TEXT2]",
             arguments: {
               TEXT1: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: "Hello",
+                defaultValue: Scratch.translate("Hello"),
               },
               TEXT2: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: "hello",
+                defaultValue: Scratch.translate("hello"),
               },
             },
           },
@@ -275,11 +247,13 @@
           {
             opcode: "changecase",
             blockType: Scratch.BlockType.REPORTER,
-            text: "convert [TEXT] to case [FORMAT]",
+            text: Scratch.translate("convert [TEXT] to case [FORMAT]"),
             arguments: {
               TEXT: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: "Where is the apple? It is here!",
+                defaultValue: Scratch.translate(
+                  "Where is the apple? It is here!"
+                ),
               },
               FORMAT: {
                 type: Scratch.ArgumentType.STRING,
@@ -290,22 +264,22 @@
           {
             opcode: "getcase",
             blockType: Scratch.BlockType.REPORTER,
-            text: "get case from [TEXT]",
+            text: Scratch.translate("case from [TEXT]"),
             arguments: {
               TEXT: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: "hello world",
+                defaultValue: Scratch.translate("hello world"),
               },
             },
           },
           {
             opcode: "iscase",
             blockType: Scratch.BlockType.BOOLEAN,
-            text: "is [TEXT] [FORMAT]",
+            text: Scratch.translate("is [TEXT] [FORMAT]"),
             arguments: {
               TEXT: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: "hello world",
+                defaultValue: Scratch.translate("hello world"),
               },
               FORMAT: {
                 type: Scratch.ArgumentType.STRING,
@@ -317,11 +291,11 @@
           {
             opcode: "glitch",
             blockType: Scratch.BlockType.REPORTER,
-            text: "glitch [TEXT] level [PROBA]%",
+            text: Scratch.translate("glitch [TEXT] level [PROBA]%"),
             arguments: {
               TEXT: {
                 type: Scratch.ArgumentType.STRING,
-                defaultValue: "Hello",
+                defaultValue: Scratch.translate("Hello"),
               },
               PROBA: {
                 type: Scratch.ArgumentType.NUMBER,
@@ -334,21 +308,36 @@
           FORMAT_MENU: {
             acceptReporters: true,
             items: [
-              "uppercase",
-              "lowercase",
-              "invert",
-              "begin",
-              "begin words",
-              "begin sentences",
-              "begin only",
-              "begin words only",
-              "begin sentences only",
-              "1/2 up",
-              "1/2 low",
-              "1/2 up letters only",
-              "1/2 low letters only",
-              "random",
-              "identity",
+              { text: Scratch.translate("uppercase"), value: "uppercase" },
+              { text: Scratch.translate("lowercase"), value: "lowercase" },
+              { text: Scratch.translate("invert"), value: "invert" },
+              { text: Scratch.translate("begin"), value: "begin" },
+              { text: Scratch.translate("begin words"), value: "begin words" },
+              {
+                text: Scratch.translate("begin sentences"),
+                value: "begin sentences",
+              },
+              { text: Scratch.translate("begin only"), value: "begin only" },
+              {
+                text: Scratch.translate("begin words only"),
+                value: "begin words only",
+              },
+              {
+                text: Scratch.translate("begin sentences only"),
+                value: "begin sentences only",
+              },
+              { text: Scratch.translate("1/2 up"), value: "1/2 up" },
+              { text: Scratch.translate("1/2 low"), value: "1/2 low" },
+              {
+                text: Scratch.translate("1/2 up letters only"),
+                value: "1/2 up letters only",
+              },
+              {
+                text: Scratch.translate("1/2 low letters only"),
+                value: "1/2 low letters only",
+              },
+              { text: Scratch.translate("random"), value: "random" },
+              { text: Scratch.translate("identity"), value: "identity" },
             ],
           },
         },
@@ -367,7 +356,10 @@
       if (args.FORMAT == "random") {
         return fungetcase(args).includes("mixed");
       } else {
-        return args.TEXT.toString() === funchangecase(args.TEXT, args.FORMAT);
+        return (
+          Scratch.Cast.toString(args.TEXT) ===
+          funchangecase(args.TEXT, args.FORMAT)
+        );
       }
     }
 
@@ -377,18 +369,19 @@
 
     quasiequal(args) {
       return (
-        args.TEXT1.toString().toLowerCase() ===
-        args.TEXT2.toString().toLowerCase()
+        Scratch.Cast.toString(args.TEXT1).toLowerCase() ===
+        Scratch.Cast.toString(args.TEXT2).toLowerCase()
       );
     }
 
     glitch(args) {
+      const text = Scratch.Cast.toString(args.TEXT);
       var x = "";
-      for (let i = 0; i < args.TEXT.toString().length; i++) {
+      for (let i = 0; i < text.length; i++) {
         if (Math.random() * 100 < args.PROBA) {
-          x += funchangecase(args.TEXT.toString()[i], "invert");
+          x += funchangecase(text[i], "invert");
         } else {
-          x += args.TEXT.toString()[i];
+          x += text[i];
         }
       }
       return x;

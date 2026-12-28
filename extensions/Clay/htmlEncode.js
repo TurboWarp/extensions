@@ -1,7 +1,8 @@
 // Name: HTML Encode
-// ID: clayhtmlencode
+// ID: claytonhtmlencode
 // Description: Escape untrusted text to safely include in HTML.
-// By: ClaytonTDM
+// By: clay-rip
+// License: MIT
 
 (function (Scratch) {
   "use strict";
@@ -10,19 +11,20 @@
     getInfo() {
       return {
         id: "claytonhtmlencode",
-        name: "HTML Encode",
+        name: Scratch.translate("HTML Encode"),
+        externalCommunication: false,
         blocks: [
           {
             opcode: "encode",
             blockType: Scratch.BlockType.REPORTER,
-            text: "encode [text] as HTML-safe",
+            text: Scratch.translate("encode [text] as HTML-safe"),
             arguments: {
               text: {
                 type: Scratch.ArgumentType.STRING,
                 // don't use a script tag as the example here as the closing script
                 // tag might break things when this extension gets inlined in packed
                 // projects
-                defaultValue: "<h1>Hello!</h1>",
+                defaultValue: `<h1>${Scratch.translate("Hello!")}</h1>`,
               },
             },
           },
@@ -36,9 +38,9 @@
           case "&":
             return "&amp;";
           case '"':
-            return "&apos;";
-          case "'":
             return "&quot;";
+          case "'":
+            return "&apos;";
           case ">":
             return "&gt;";
           case "<":

@@ -1,6 +1,10 @@
 // Name: Clipboard
 // ID: clipboard
 // Description: Read and write from the system clipboard.
+// By: tomyo-code
+// By: AdamMady
+// By: NamelessCat <https://scratch.mit.edu/users/NamelessCat/>
+// License: Apache-2.0
 
 /*!
  * Copyright 2023 tomyo-code + AdamMady
@@ -30,6 +34,10 @@
 
   let lastPastedText = "";
 
+  Scratch.vm.runtime.on("RUNTIME_DISPOSED", () => {
+    lastPastedText = "";
+  });
+
   window.addEventListener("copy", (event) => {
     Scratch.vm.runtime.startHats("clipboard_whenCopied");
   });
@@ -40,11 +48,22 @@
     lastPastedText = pastedText;
   });
 
+  /**
+   * @param {string} text
+   */
+  const writeClipboard = (text) => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch((error) => {
+        console.warn("Could not write to clipboard", error);
+      });
+    }
+  };
+
   class Clipboard {
     getInfo() {
       return {
         id: "clipboard",
-        name: "Clipboard",
+        name: Scratch.translate("Clipboard"),
         blockIconURI: extensionicon,
         color1: "#008080",
         color2: "#006666",
@@ -52,20 +71,20 @@
           {
             opcode: "whenCopied",
             blockType: Scratch.BlockType.EVENT,
-            text: "when something is copied",
+            text: Scratch.translate("when something is copied"),
             isEdgeActivated: false,
           },
           {
             opcode: "whenPasted",
             blockType: Scratch.BlockType.EVENT,
-            text: "when something is pasted",
+            text: Scratch.translate("when something is pasted"),
             isEdgeActivated: false,
           },
           "---",
           {
             opcode: "setClipboard",
             blockType: Scratch.BlockType.COMMAND,
-            text: "copy to clipboard: [TEXT]",
+            text: Scratch.translate("copy to clipboard: [TEXT]"),
             arguments: {
               TEXT: {
                 type: Scratch.ArgumentType.STRING,
@@ -75,19 +94,19 @@
           {
             opcode: "resetClipboard",
             blockType: Scratch.BlockType.COMMAND,
-            text: "reset clipboard",
+            text: Scratch.translate("reset clipboard"),
           },
           "---",
           {
             opcode: "clipboard",
             blockType: Scratch.BlockType.REPORTER,
-            text: "clipboard",
+            text: Scratch.translate("clipboard"),
             disableMonitor: true,
           },
           {
             opcode: "getLastPastedText",
             blockType: Scratch.BlockType.REPORTER,
-            text: "last pasted text",
+            text: Scratch.translate("last pasted text"),
             disableMonitor: true,
           },
         ],
@@ -95,21 +114,25 @@
     }
 
     setClipboard(args) {
-      navigator.clipboard.writeText(args.TEXT);
+      writeClipboard(Scratch.Cast.toString(args.TEXT));
     }
 
     resetClipboard() {
-      navigator.clipboard.writeText("");
+      writeClipboard("");
     }
 
     clipboard() {
       if (navigator.clipboard && navigator.clipboard.readText) {
-        return Scratch.canReadClipboard().then((allowed) => {
-          if (allowed) {
-            return navigator.clipboard.readText();
-          }
-          return "";
-        });
+        return Scratch.canReadClipboard()
+          .then((allowed) => {
+            if (allowed) {
+              return navigator.clipboard.readText() ?? "";
+            }
+            return "";
+          })
+          .catch(() => {
+            return "";
+          });
       }
       return "";
     }
