@@ -2,12 +2,16 @@
 // ID: SPspotify
 // Description: Play songs and get metadata from Spotify.
 // By: SharkPool
+// License: MIT
 
-// Version 1.3.01
+// Version 1.4.0
 
 (function (Scratch) {
   "use strict";
-  if (!Scratch.extensions.unsandboxed) throw new Error("Spotify API must run unsandboxed");
+
+  if (!Scratch.extensions.unsandboxed) {
+    throw new Error("Spotify API must run unsandboxed");
+  }
 
   const menuIconURI =
 "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OTYgNTEyIj4KICA8cGF0aCBkPSJNMjQ4IDhDMTExLjEgOCAwIDExOS4xIDAgMjU2czExMS4xIDI0OCAyNDggMjQ4IDI0OC0xMTEuMSAyNDgtMjQ4UzM4NC45IDggMjQ4IDhaIiBmaWxsPSIjMWVkNzYwIi8+CiAgPHBhdGggZD0iTTQwNi42IDIzMS4xYy01LjIgMC04LjQtMS4zLTEyLjktMy45LTcxLjItNDIuNS0xOTguNS01Mi43LTI4MC45LTI5LjctMy42IDEtOC4xIDIuNi0xMi45IDIuNi0xMy4yIDAtMjMuMy0xMC4zLTIzLjMtMjMuNiAwLTEzLjYgOC40LTIxLjMgMTcuNC0yMy45IDM1LjItMTAuMyA3NC42LTE1LjIgMTE3LjUtMTUuMiA3MyAwIDE0OS41IDE1LjIgMjA1LjQgNDcuOCA3LjggNC41IDEyLjkgMTAuNyAxMi45IDIyLjYgMCAxMy42LTExIDIzLjMtMjMuMiAyMy4zem0tMzEgNzYuMmMtNS4yIDAtOC43LTIuMy0xMi4zLTQuMi02Mi41LTM3LTE1NS43LTUxLjktMjM4LjYtMjkuNC00LjggMS4zLTcuNCAyLjYtMTEuOSAyLjYtMTAuNyAwLTE5LjQtOC43LTE5LjQtMTkuNHM1LjItMTcuOCAxNS41LTIwLjdjMjcuOC03LjggNTYuMi0xMy42IDk3LjgtMTMuNiA2NC45IDAgMTI3LjYgMTYuMSAxNzcgNDUuNSA4LjEgNC44IDExLjMgMTEgMTEuMyAxOS43LS4xIDEwLjgtOC41IDE5LjUtMTkuNCAxOS41em0tMjYuOSA2NS42Yy00LjIgMC02LjgtMS4zLTEwLjctMy42LTYyLjQtMzcuNi0xMzUtMzkuMi0yMDYuNy0yNC41LTMuOSAxLTkgMi42LTExLjkgMi42LTkuNyAwLTE1LjgtNy43LTE1LjgtMTUuOCAwLTEwLjMgNi4xLTE1LjIgMTMuNi0xNi44IDgxLjktMTguMSAxNjUuNi0xNi41IDIzNyAyNi4yIDYuMSAzLjkgOS43IDcuNCA5LjcgMTYuNXMtNy4xIDE1LjQtMTUuMiAxNS40eiIvPgo8L3N2Zz4=";
@@ -18,76 +22,207 @@
   const Cast = Scratch.Cast;
   const runtime = Scratch.vm.runtime;
 
-  const SPOTIFY_API = "https://api.spotify.com/v1/";
-  const SPOTIFY_DB = "https://api-partner.spotify.com/pathfinder/v2/query";
-  const DB_HASH_OPERATION = "ae0e2958a4ab645b35ca19ac04d0495ae12d9c5d7b7286217674801a9aab281a";
   const SPOTIFY_EMBED = "https://open.spotify.com/embed/";
   const EMBED_REGEX = /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/;
-  const TOKEN_EXPIRES = 60 * 60 * 1000;
+  const SPOTIFY_DB = "https://api-partner.spotify.com/pathfinder/v2/query";
+  const ARTIST_HASH = "ae0e2958a4ab645b35ca19ac04d0495ae12d9c5d7b7286217674801a9aab281a";
 
-  /**
-   * To prevent server stress, we will cache fetch results.
-   */
+  const DEFAULT_URL = "https://open.spotify.com/track/1mCsF9Tw4AkIZOjvZbZZdT";
+  const DEFAULT_TRACK = "1mCsF9Tw4AkIZOjvZbZZdT";
+  const DEFAULT_ARTIST = "3bmFPbLMiLxtR9tFrTcKcP";
+  const DEFAULT_PLAYLIST = "49PAThhKRCCTXeydvq9uAp";
+  const DEFAULT_ALBUM = "7caQVORQsbBXFR20EFcm8n";
+
+  const ATTRIBUTES = {
+    track: [
+      { text: Scratch.translate("name"), value: "name" },
+      { text: Scratch.translate("artist"), value: "artist" },
+      { text: Scratch.translate("artist ID"), value: "artist ID" },
+      { text: Scratch.translate("cover"), value: "cover" },
+      { text: Scratch.translate("release date"), value: "release date" },
+      { text: Scratch.translate("length"), value: "length" },
+      { text: Scratch.translate("is explicit"), value: "is explicit" },
+    ],
+    artist: [
+      { text: Scratch.translate("name"), value: "name" },
+      { text: Scratch.translate("avatar"), value: "avatar" },
+      { text: Scratch.translate("followers"), value: "followers" },
+      { text: Scratch.translate("monthly listeners"), value: "monthly listeners" },
+      { text: Scratch.translate("biography"), value: "biography" },
+      { text: Scratch.translate("top songs"), value: "top songs" },
+    ],
+    playlist: [
+      { text: Scratch.translate("name"), value: "name" },
+      { text: Scratch.translate("creator"), value: "creator" },
+      { text: Scratch.translate("cover"), value: "cover" },
+      { text: Scratch.translate("song count"), value: "song count" },
+      { text: Scratch.translate("top songs"), value: "top songs" },
+    ],
+    album: [
+      { text: Scratch.translate("name"), value: "name" },
+      { text: Scratch.translate("artist"), value: "artist" },
+      { text: Scratch.translate("cover"), value: "cover" },
+      { text: Scratch.translate("release date"), value: "release date" },
+      { text: Scratch.translate("song count"), value: "song count" },
+      { text: Scratch.translate("top songs"), value: "top songs" },
+    ],
+  };
+
   const proxies = [
-    "https://reef-proxy.onrender.com/get?url=", // this is my proxy, managed by me.
+    "https://reef-proxy.onrender.com/get?url=", // This is my proxy, managed by me.
     "https://cors.mubilop.com/?url=", // @cicerorph's hosted proxy
   ];
 
+  /**
+   * To prevent server stress, we will cache fetch results.
+   * @type {Map<String, Promise<*>>}
+   */
   const SpotifyCache = new Map();
 
-  let accessToken = {
-    value: null,
-    expires: null,
-  };
+  // Certain artist stats aren't found in the embed, only Spotify's Database.
+  let token = null;
+  let tokenExpires = 0;
 
-  /**
-   * Caches a value into SpotifyCache.
-   * 
-   * @param key {String} Name ID of Cache
-   * @param value {*} Cached item
-   */
-  const setCache = function (key, value) {
-    SpotifyCache.set(key, value);
-  };
+  const scrapeEmbed = async (path, callback) => {
+    for (const proxy of proxies) {
+      try {
+        const response = await Scratch.fetch(proxy + SPOTIFY_EMBED + path);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-  /**
-   * Returns a value from SpotifyCache, if exists.
-   * 
-   * @param key {String} Name ID of Cache
-   * @returns Cached value if exists, otherwise null
-   */
-  const getFromCache = function (key) {
-    if (SpotifyCache.has(key)) {
-      return SpotifyCache.get(key);
+        const embedText = await response.text();
+        const match = embedText.match(EMBED_REGEX);
+        if (!match) continue;
+
+        const state = JSON.parse(match[1]).props?.pageProps?.state;
+        if (!state) continue;
+
+        const result = callback(state);
+        if (result) return result;
+      } catch (error) {
+        console.warn("Spotify embed request failed:", error);
+      }
     }
 
     return null;
   };
 
-  /**
-   * Generates an item for a block dropdown menu.
-   * 
-   * @param text {String} Text value of menu item
-   * @param value {String|undefined} Value of menu item, uses 'text' param if undefined
-   * @returns Menu item object
-   */
-  const genMenuItem = (text, value) => {
-    return {
-      text: Scratch.translate(text),
-      value: value ?? text
-    };
+  const getToken = async (forceNewToken) => {
+    if (!forceNewToken && token && Date.now() < tokenExpires - 60000) {
+      return token;
+    }
+
+    // Use a path we know will work.
+    const path = `track/${DEFAULT_TRACK}?_=${Date.now()}`;
+    const session = await scrapeEmbed(path, (state) => state.settings?.session);
+
+    token = session?.accessToken ?? null;
+    tokenExpires = session?.accessTokenExpirationTimestampMs ?? Date.now() + 600000;
+    return token;
+  };
+
+  const queryArtistDB = async (id, retry = true) => {
+    const bearer = await getToken(!retry);
+    if (!bearer) return null;
+
+    const response = await Scratch.fetch(SPOTIFY_DB, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${bearer}`,
+        "Content-Type": "application/json",
+        "accept-language": "en",
+      },
+      body: JSON.stringify({
+        variables: { uri: `spotify:artist:${id}`, locale: "", preReleaseV2: true },
+        operationName: "queryArtistOverview",
+        extensions: { persistedQuery: { version: 1, sha256Hash: ARTIST_HASH } },
+      }),
+    });
+    if (response.status === 401 && retry) return queryArtistDB(id, false);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+    const json = await response.json();
+    if (!json.data?.artistUnion) {
+      console.warn("Spotify artist query:", json.errors);
+    }
+
+    return json.data?.artistUnion ?? null;
+  };
+
+  const getEntityData = (type, id) => {
+    id = Cast.toString(id).trim();
+    if (!/^[A-Za-z0-9]+$/.test(id)) return Promise.resolve(null);
+
+    const path = `${type}/${id}`;
+    if (!SpotifyCache.has(path)) {
+      const entityPromise = scrapeEmbed(
+        path,
+        (state) => state.data?.entity
+      ).then((entity) => {
+        if (!entity) SpotifyCache.delete(path); // don't cache failures
+        return entity;
+      });
+
+      SpotifyCache.set(path, entityPromise);
+    }
+
+    return SpotifyCache.get(path);
+  };
+
+  const getArtistData = (id) => {
+    id = Cast.toString(id).trim();
+    if (!/^[A-Za-z0-9]+$/.test(id)) return Promise.resolve(null);
+
+    const key = `stats/${id}`;
+    if (!SpotifyCache.has(key)) {
+      const entityPromise = queryArtistDB(id)
+        .catch((error) => {
+          console.warn("Spotify artist query failed:", error);
+          return null;
+        })
+        .then((artist) => {
+          if (!artist) SpotifyCache.delete(key); // don't cache failures
+          return artist;
+        });
+
+      SpotifyCache.set(key, entityPromise);
+    }
+
+    return SpotifyCache.get(key);
+  };
+
+  // Specifically, artist biographies can embed html. Remove it.
+  const htmlToPlainText = (html) => {
+    if (!html) return "";
+
+    const withBreaks = html.replace(/<br\s*\/?>/gi, "\n");
+    return new DOMParser()
+      .parseFromString(withBreaks, "text/html")
+      .body.textContent.replace(/\uFEFF/g, "")
+      .replace(/\n\s*\n/g, "\n\n")
+      .trim();
+  };
+
+  const getIDFromUri = (uri) => {
+    uri = Cast.toString(uri);
+
+    if (!uri) return "";
+    else return uri.split(":")[2] ?? "";
   };
 
   class SPspotify {
     constructor() {
-      this.audioNode = runtime.audioEngine.inputNode;
-      this.gainNode = this.audioNode.context.createGain();
-      this.gainNode.gain.value = 1;
-      this.gainNode.connect(this.audioNode);
-      runtime.on("PROJECT_STOP_ALL", () => this.stopAll());
-      runtime.on("RUNTIME_DISPOSED", () => SpotifyCache.clear());
+      this.context = runtime.audioEngine.inputNode.context;
+      this.gainNode = this.context.createGain();
+      this.gainNode.connect(runtime.audioEngine.inputNode);
 
-      this.playerInstances = [];
+      this.previewPlayers = new Set();
+      this.previewPlayerId = 0;
+
+      runtime.on("PROJECT_STOP_ALL", () => this.stopAll());
+      runtime.on("RUNTIME_DISPOSED", () => {
+        this.stopAll();
+        SpotifyCache.clear();
+      });
     }
     getInfo() {
       return {
@@ -107,28 +242,31 @@
           {
             opcode: "getID",
             blockType: Scratch.BlockType.REPORTER,
-            text: Scratch.translate("get special ID from [URL]"),
+            text: Scratch.translate("get ID from [URL]"),
             arguments: {
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: "https://open.spotify.com" }
+              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_URL }
             }
           },
           {
             opcode: "isThingID",
             blockType: Scratch.BlockType.BOOLEAN,
-            text: Scratch.translate("is [URL] a [THING]?"),
+            text: Scratch.translate("is [URL] a [THING] ?"),
             arguments: {
               THING: { type: Scratch.ArgumentType.STRING, menu: "TYPES" },
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: "https://open.spotify.com" }
+              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_URL }
             }
           },
-          { blockType: Scratch.BlockType.LABEL, text: Scratch.translate("Songs") },
+          {
+            blockType: Scratch.BlockType.LABEL,
+            text: Scratch.translate("Songs"),
+          },
           {
             opcode: "getSongAtt",
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate("get [THING] from song ID [URL]"),
             arguments: {
               THING: { type: Scratch.ArgumentType.STRING, menu: "SONG_ATTS" },
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: "1mCsF9Tw4AkIZOjvZbZZdT" }
+              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_TRACK }
             }
           },
           "---",
@@ -137,7 +275,7 @@
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate("get song preview from ID [URL]"),
             arguments: {
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: "1mCsF9Tw4AkIZOjvZbZZdT" }
+              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_TRACK }
             }
           },
           {
@@ -145,7 +283,7 @@
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate("play song preview from ID [URL]"),
             arguments: {
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: "1mCsF9Tw4AkIZOjvZbZZdT" }
+              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_TRACK }
             }
           },
           {
@@ -153,24 +291,30 @@
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate("stop all songs")
           },
-          { blockType: Scratch.BlockType.LABEL, text: Scratch.translate("Artists") },
+          {
+            blockType: Scratch.BlockType.LABEL,
+            text: Scratch.translate("Artists"),
+          },
           {
             opcode: "getArtistAtt",
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate("get [THING] from artist ID [URL]"),
             arguments: {
               THING: { type: Scratch.ArgumentType.STRING, menu: "ARTIST_ATTS" },
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: "3bmFPbLMiLxtR9tFrTcKcP" }
+              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_ARTIST }
             }
           },
-          { blockType: Scratch.BlockType.LABEL, text: Scratch.translate("Playlists & Albums") },
+          {
+            blockType: Scratch.BlockType.LABEL,
+            text: Scratch.translate("Playlists & Albums"),
+          },
           {
             opcode: "getPlaylistAtt",
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate("get [THING] from playlist ID [URL]"),
             arguments: {
               THING: { type: Scratch.ArgumentType.STRING, menu: "PLAYLIST_ATTS" },
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: "49PAThhKRCCTXeydvq9uAp" }
+              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_PLAYLIST }
             }
           },
           {
@@ -179,7 +323,7 @@
             text: Scratch.translate("get [THING] from album ID [URL]"),
             arguments: {
               THING: { type: Scratch.ArgumentType.STRING, menu: "ALBUM_ATTS" },
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: "7caQVORQsbBXFR20EFcm8n" }
+              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_ALBUM }
             }
           }
         ],
@@ -187,463 +331,260 @@
           TYPES: {
             acceptReporters: true,
             items: [
-              genMenuItem("song"),
-              genMenuItem("artist"),
-              genMenuItem("playlist"),
-              genMenuItem("album")
-            ]
+              { text: Scratch.translate("song"), value: "song" },
+              { text: Scratch.translate("artist"), value: "artist" },
+              { text: Scratch.translate("playlist"), value: "playlist" },
+              { text: Scratch.translate("album"), value: "album" },
+            ],
           },
           SONG_ATTS: {
             acceptReporters: true,
-            items: [
-              genMenuItem("name"),
-              genMenuItem("artist"),
-              genMenuItem("artist ID"),
-              genMenuItem("cover"),
-              genMenuItem("release date"),
-              genMenuItem("popularity"),
-              genMenuItem("length"),
-              genMenuItem("is explicit")
-            ]
+            items: ATTRIBUTES.track,
           },
           ARTIST_ATTS: {
             acceptReporters: true,
-            items: [
-              genMenuItem("name"),
-              genMenuItem("avatar"),
-              genMenuItem("followers"),
-              genMenuItem("popularity"),
-              genMenuItem("genres"),
-              genMenuItem("biography"),
-              genMenuItem("monthly listeners"),
-              genMenuItem("top songs"),
-            ]
+            items: ATTRIBUTES.artist,
           },
           PLAYLIST_ATTS: {
             acceptReporters: true,
-            items: [
-              genMenuItem("name"),
-              genMenuItem("creator"),
-              genMenuItem("cover"),
-              genMenuItem("description"),
-              genMenuItem("followers"),
-              genMenuItem("song count"),
-              genMenuItem("top songs"),
-            ]
+            items: ATTRIBUTES.playlist,
           },
           ALBUM_ATTS: {
             acceptReporters: true,
-            items: [
-              genMenuItem("name"),
-              genMenuItem("artist"),
-              genMenuItem("artist ID"),
-              genMenuItem("cover"),
-              genMenuItem("release date"),
-              genMenuItem("popularity"),
-              genMenuItem("genres"),
-              genMenuItem("song count"),
-              genMenuItem("top songs"),
-            ]
-          }
+            items: ATTRIBUTES.album,
+          },
         },
       };
     }
 
     // Helper Funcs
     disclaimer() {
-      const overlay = document.createElement("div");
-      overlay.setAttribute("style", "position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); z-index: 9998;");
-
-      const container = document.createElement("div");
-      container.id = "disclaimer-container";
-      container.setAttribute("style", "position: fixed; width: 250px; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9999; border: 5px outset #1db954; border-radius: 15px; padding: 10px; background-color: #18191A; color: white; font-family: arial;");
-
-      const closeBtn = document.createElement("button");
-      closeBtn.textContent = "Close";
-      closeBtn.setAttribute("style", "font-weight: bold; display: block; margin: auto; border: 3px solid #106e31; border-radius: 15px; padding: 10px; width: 100px; background-color: #1db954; color: white;");
-      closeBtn.addEventListener("click", () => overlay.remove());
-
-      const image = document.createElement("img");
-      image.src = menuIconURI;
-      image.setAttribute("style", "width: 50px; margin-right: 10px; margin-bottom: -15px; display: inline-block;");
-
-      const title = document.createElement("h2");
-      title.textContent = "Disclaimer";
-      title.setAttribute("style", "margin-bottom: 10px; text-align: center; color: white; display: inline-block;");
-
-      const disclaimTxt = document.createElement("p");
-      disclaimTxt.innerHTML = "Spotify only allows 30-second previews of songs.<br><br>It is against their Terms of Service to download and play full songs for commercial use.";
-      disclaimTxt.setAttribute("style", "text-align: center; color: white;");
-
-      const contentContain = document.createElement("div");
-      contentContain.style.textAlign = "center";
-      contentContain.append(image, title, disclaimTxt);
-      container.append(contentContain, closeBtn);
-      overlay.append(container);
-      document.body.append(overlay);
+      alert([
+        Scratch.translate("Spotify's Guidelines only allows 30-second previews of songs."),
+        Scratch.translate("It is against their Terms of Service to download and play full songs for commercial use outside Spotify."),
+      ].join("\n\n"));
     }
 
-    async _newAccessToken(type, id) {
-      const now = Date.now();
-      if (accessToken.expires > now) {
-        return accessToken.value;
-      }
-
-      const data = await this._scrapeEmbed(type, id);
-      if (data) {
-        accessToken.expires = now + TOKEN_EXPIRES;
-        accessToken.value = data.settings.session.accessToken;
-        return accessToken.value;
-      }
-
-      return null;
-    }
-
-    async _fetchFromSpotify(type, id, opt_extraParams) {
-      const endpoint = `${type}s/${id}` + (opt_extraParams?.urlPath ?? "");
-
-      const cached = getFromCache(endpoint);
-      if (cached) return cached;
-
+    _parseURL(value) {
       try {
-        const token = await this._newAccessToken(type, id);
-        if (!token) return null;
-
-        const response = await Scratch.fetch(SPOTIFY_API + endpoint, {
-          method: "GET",
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "Content-Type": "application/json"
-          }
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP error! Status: ${response.status}`);
+        const url = new URL(Cast.toString(value));
+        if (url.hostname === "open.spotify.com") {
+          // skip locale segments such as /intl-de/
+          return url.pathname.split("/").filter((p) => p && !p.startsWith("intl-"));
         }
+      } catch {}
 
-        const data = await response.json();
-        setCache(endpoint, data);
-        return data;
-      } catch (error) {
-        console.warn("Failed to fetch from Spotify:", error);
-        return null;
-      }
+      return [];
     }
 
-    async _fetchFromSpotifyDB(operation, type, id) {
-      const endpoint = "query/" + type + id;
+    _getAttribute(type, value) {
+      const validAtts = ATTRIBUTES[type];
+      const name = Cast.toString(value)
+        .replace(/^top (5|30) songs$/, "top songs");
 
-      const cached = getFromCache(endpoint);
-      if (cached) return cached;
-
-      try {
-        const token = await this._newAccessToken(type, id);
-        if (!token) return null;
-
-        const response = await Scratch.fetch(SPOTIFY_DB, {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "Content-Type": "application/json",
-            "accept-language": "en"
-          },
-          body: JSON.stringify({
-            variables: {
-              uri: `spotify:${type}:${id}`,
-              preReleaseV2: true
-            },
-            operationName: operation,
-            extensions: {
-              persistedQuery: {
-                version: 1,
-                sha256Hash: DB_HASH_OPERATION
-              }
-            }
-          })
-        });
-
-        if (!response.ok) {
-          throw new Error(`HTTP error! Status: ${response.status}`);
-        }
-
-        const data = await response.json();
-        setCache(endpoint, data.data);
-        return data.data;
-      } catch (error) {
-        console.warn("Failed to fetch from Spotify DB:", error);
-        return null;
-      }
+      const found = validAtts.find((a) => a.value === name || a.text === name);
+      if (!found) return null;
+      else return found.value;
     }
 
-    async _scrapeEmbed(type, id) {
-      const endpoint = `${type}/${id}`;
+    _findEntityImg(entity) {
+      // prioritize largest image
+      const images = entity.visualIdentity?.image ?? entity.coverArt?.sources ?? [];
+      const width = (image) => image.maxWidth ?? image.width ?? 0;
 
-      const cached = getFromCache(endpoint);
-      if (cached) return cached;
-
-      // try each proxy in the array, falling back to the next one if it fails
-      for (const proxy of proxies) {
-        try {
-          const response = await Scratch.fetch(`${proxy}${SPOTIFY_EMBED}${endpoint}`);
-          if (!response.ok) {
-            throw new Error(`HTTP error! Status: ${response.status}`);
-          }
-
-          const embed = await response.text();
-          const dataMatch = embed.match(EMBED_REGEX);
-          if (dataMatch) {
-            const embedData = JSON.parse(dataMatch[1]);
-            const targetData = embedData.props.pageProps.state;
-            setCache(endpoint, targetData);
-            return targetData;
-          }
-        } catch (error) {
-          console.warn("Failed to fetch from Spotify:", error);
-        }
-      }
-
-      return null;
+      return [...images].sort((a, b) => width(b) - width(a))[0]?.url ?? "";
     }
 
-    async _getTrackAudioBuffer(url) {
-      const response = await Scratch.fetch(url);
-      if (!response.ok) return null;
+    _formatTopSongs(entity) {
+      // Top song 'tracks' are missing properties that would make them cacheable as a track.
+      // This would safe some fetch requests, but we cant do it. Instead, just return what
+      // we know about the top song track as its own.
+      const tracks = entity.trackList ?? [];
 
-      const arrayBuffer = await response.arrayBuffer();
-      try {
-        const buffer = await runtime.audioEngine.inputNode.context.decodeAudioData(arrayBuffer);
-        return buffer;
-      } catch {
-        return null;
-      }
+      return tracks.map((track) => {
+        return {
+          id: getIDFromUri(track.uri),
+          name: track.title,
+          artist: track.subtitle,
+          duration: track.duration,
+          isExplicit: track.isExplicit,
+          previewURL: track?.audioPreview?.url ?? "",
+        };
+      });
     }
 
     // Block Funcs
     getID(args) {
-      try {
-        const url = new URL(Cast.toString(args.URL));
-        if (url.host.includes("spotify.com")) {
-          const path = url.pathname.split("/");
-          return path[2];
-        }
-      } catch {}
-
-      return "";
+      return this._parseURL(args.URL)[1] ?? "";
     }
 
+    /*
+      Excuse poor opcode name here, this was done years ago.
+      Checks if a given ID is a track/playlist/etc.
+    */
     isThingID(args) {
-      if (args.THING === "song") args.THING = "track";
+      let type = Cast.toString(args.THING).toLowerCase();
+      if (type === "song") {
+        type = "track";
+      }
 
-      try {
-        const url = new URL(Cast.toString(args.URL));
-        if (url.host.includes("spotify.com")) {
-          const path = url.pathname.split("/");
-          return path[1] === args.THING;
-        }
-      } catch {}
-
-      return false;
+      return this._parseURL(args.URL)[0] === type;
     }
 
     async getSongAtt(args) {
-      const trackData = await this._fetchFromSpotify("track", args.URL);
-      if (!trackData) {
-        console.warn("No track data!");
-        return "";
-      }
+      const attribute = this._getAttribute("track", args.THING);
+      if (!attribute) return "";
 
-      switch (Cast.toString(args.THING)) {
+      const track = await getEntityData("track", args.URL);
+      if (!track) return "";
+
+      switch (attribute) {
         case "name":
-          return trackData.name;
+          return track.name ?? track.title ?? "";
         case "artist":
-          return trackData.artists[0].name;
+          return track.artists?.[0]?.name ?? track.subtitle ?? "";
         case "artist ID":
-          return trackData.artists[0].id;
+          return getIDFromUri(track.artists?.[0]?.uri ?? track.relatedEntityUri);
         case "cover":
-          return trackData.album.images[0].url;
+          return this._findEntityImg(track);
         case "release date":
-          return trackData.album.release_date;
+          return track.releaseDate?.isoString?.slice(0, 10) ?? "";
         case "length":
-          return trackData.duration_ms;
-        case "listens":
-        case "popularity":
-          return trackData.popularity + "%";
+          return track.duration ?? "";
         case "is explicit":
-          return trackData.explicit;
+          return track.isExplicit ?? "";
         default:
           return "";
       }
     }
 
-    async getSongURL(args) {
-      const embedData = await this._scrapeEmbed("track", args.URL);
-      if (embedData) {
-        return embedData.data.entity.audioPreview?.url || "";
-      } else {
-        console.warn("No track data!");
-        return "";
-      }
-    }
-
-    async playSongURL(args) {
-      const url = await this.getSongURL(args);
-      const buffer = await this._getTrackAudioBuffer(url);
-      if (!buffer) {
-        console.warn("Couldn't decode AudioBuffer");
-        return;
-      }
-
-      const node = this.audioNode.context.createBufferSource();
-      node.buffer = buffer;
-      node.connect(this.gainNode);
-      node.start(0);
-      this.playerInstances.push(node);
-    }
-
-    stopAll() {
-      for (let i = this.playerInstances.length - 1; i >= 0; i--) {
-        try {
-          this.playerInstances[i].disconnect(this.gainNode);
-          this.playerInstances.pop();
-        } catch {}
-      }
-    }
-
     async getArtistAtt(args) {
-      const attribute = Cast.toString(args.THING);
+      const attribute = this._getAttribute("artist", args.THING);
+      if (!attribute) return "";
 
-      let artistData;
-      let urlPath;
-      switch (attribute) {
-        case "biography":
-        case "monthly listeners":
-          artistData = await this._fetchFromSpotifyDB(
-            "queryArtistOverview", "artist", args.URL
-          );
+      // These stats aren't in the embed, so they come from the database
+      if (["followers", "monthly listeners", "biography"].includes(attribute)) {
+        const stats = await getArtistData(args.URL);
+        if (!stats) return "";
 
-          break;
-        case "top 5 songs":
-        case "top songs":
-          urlPath = "/top-tracks";
-          break;
-        default:
-          artistData = await this._fetchFromSpotify(
-            "artist", args.URL, { urlPath }
-          );
-      }
-
-      if (!artistData) {
-        console.warn("No artist data!");
-        return "";
-      }
-
-      switch (attribute) {
-        case "artist":
-        case "name":
-          return artistData.name;
-        case "avatar":
-          return artistData.images[0].url;
-        case "followers":
-          return artistData.followers.total;
-        case "popularity":
-          return artistData.popularity + "%";
-        case "genres": 
-          return JSON.stringify(artistData.genres);
-        case "biography":
-          return artistData.artistUnion.profile.biography.text;
-        case "monthly listeners":
-          return artistData.artistUnion.stats.monthlyListeners;
-        case "top 5 songs":
-        case "top songs": {
-          const popularTracks = artistData.tracks.map((track) => {
-            setCache(`tracks/${track.id}`, track); // we can also cache these tracks.
-            return track.id;
-          });
-
-          return JSON.stringify(popularTracks);
+        switch (attribute) {
+          case "followers":
+            return stats.stats?.followers ?? "";
+          case "monthly listeners":
+            return stats.stats?.monthlyListeners ?? "";
+          case "biography":
+            return htmlToPlainText(stats.profile?.biography?.text);
         }
+      }
+
+      const artist = await getEntityData("artist", args.URL);
+      if (!artist) return "";
+
+      switch (attribute) {
+        case "name":
+          return artist.name ?? artist.title ?? "";
+        case "avatar":
+          return this._findEntityImg(artist);
+        case "top songs":
+          return JSON.stringify(this._formatTopSongs(artist));
         default:
           return "";
       }
     }
 
     async getPlaylistAtt(args) {
-      const playlistData = await this._fetchFromSpotify("playlist", args.URL);
-      if (!playlistData) {
-        console.warn("No playlist data!");
-        return "";
-      }
+      const attribute = this._getAttribute("playlist", args.THING);
+      if (!attribute) return "";
 
-      switch (Cast.toString(args.THING)) {
+      const playlist = await getEntityData("playlist", args.URL);
+      if (!playlist) return "";
+
+      switch (attribute) {
         case "name":
-          return playlistData.name;
+          return playlist.name ?? playlist.title ?? "";
         case "creator":
-          return playlistData.owner.display_name;
+          return playlist.subtitle ?? "";
         case "cover":
-          return playlistData.images[0].url;
-        case "description":
-          return playlistData.description;
-        case "followers":
-          return playlistData.followers.total;
+          return this._findEntityImg(playlist);
         case "song count":
-          return playlistData.tracks.total;
-        case "top 30 songs":
-        case "top songs": {
-          const playlistItems = playlistData.tracks.items;
-          const cleansedTracks = playlistItems.map(item => {
-            setCache(`tracks/${item.track.id}`, item.track); // we can also cache these tracks.
-
-            return {
-              date_added: item.added_at,
-              id: item.track.id
-            };
-          });
-
-          return JSON.stringify(cleansedTracks);
-        }
+          return playlist.trackList?.length ?? "";
+        case "top songs":
+          return JSON.stringify(this._formatTopSongs(playlist));
         default:
           return "";
       }
     }
 
     async getAlbumAtt(args) {
-      const albumData = await this._fetchFromSpotify("album", args.URL);
-      if (!albumData) {
-        console.warn("No album data!");
-        return "";
-      }
+      const attribute = this._getAttribute("album", args.THING);
+      if (!attribute) return "";
 
-      switch (Cast.toString(args.THING)) {
+      const album = await getEntityData("album", args.URL);
+      if (!album) return "";
+
+      switch (attribute) {
         case "name":
-          return albumData.name;
+          return album.name ?? album.title ?? "";
         case "artist":
-          return albumData.artists[0].name;
-        case "artist ID":
-          return albumData.artists[0].id;
+          return album.artists?.[0]?.name ?? album.subtitle ?? "";
         case "cover":
-          return albumData.images[0].url;
+          return this._findEntityImg(album);
         case "release date":
-          return albumData.release_date;
-        case "popularity":
-          return albumData.popularity + "%";
-        case "genres":
-          return JSON.stringify(albumData.genres);
+          return album.releaseDate?.isoString?.slice(0, 10) ?? "";
         case "song count":
-          return albumData.total_tracks;
-        case "top 30 songs":
-        case "top songs": {
-          const albumItems = albumData.tracks.items;
-          const cleansedTracks = albumItems.map(track => {
-            setCache(`tracks/${track.id}`, track); // we can also cache these tracks.
-
-            return track.id;
-          });
-
-          return JSON.stringify(cleansedTracks);
-        }
+          return album.trackList?.length ?? "";
+        case "top songs":
+          return JSON.stringify(this._formatTopSongs(album));
         default:
           return "";
       }
+    }
+
+    async getSongURL(args) {
+      const track = await getEntityData("track", args.URL);
+
+      return track?.audioPreview?.url ?? "";
+    }
+
+    async playSongURL(args) {
+      try {
+        const previewPlayerId = this.previewPlayerId;
+        const url = await this.getSongURL(args);
+        if (!url) return;
+
+        const response = await Scratch.fetch(url);
+        if (!response.ok) return;
+
+        const arrayBuffer = await response.arrayBuffer();
+        const buffer = await this.context.decodeAudioData(arrayBuffer);
+        if (previewPlayerId !== this.previewPlayerId) {
+          // Stopped while loading.
+          return;
+        }
+
+        const node = this.context.createBufferSource();
+        node.buffer = buffer;
+        node.connect(this.gainNode);
+        node.onended = () => {
+          node.disconnect();
+          this.previewPlayers.delete(node);
+        };
+
+        this.previewPlayers.add(node);
+        node.start();
+      } catch (error) {
+        console.warn("Couldn't play preview:", error);
+      }
+    }
+
+    stopAll() {
+      this.previewPlayerId++;
+      for (const node of this.previewPlayers) {
+        node.stop();
+        node.disconnect();
+      }
+
+      this.previewPlayers.clear();
     }
   }
 
