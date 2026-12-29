@@ -14,10 +14,10 @@
   }
 
   const menuIconURI =
-"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OTYgNTEyIj4KICA8cGF0aCBkPSJNMjQ4IDhDMTExLjEgOCAwIDExOS4xIDAgMjU2czExMS4xIDI0OCAyNDggMjQ4IDI0OC0xMTEuMSAyNDgtMjQ4UzM4NC45IDggMjQ4IDhaIiBmaWxsPSIjMWVkNzYwIi8+CiAgPHBhdGggZD0iTTQwNi42IDIzMS4xYy01LjIgMC04LjQtMS4zLTEyLjktMy45LTcxLjItNDIuNS0xOTguNS01Mi43LTI4MC45LTI5LjctMy42IDEtOC4xIDIuNi0xMi45IDIuNi0xMy4yIDAtMjMuMy0xMC4zLTIzLjMtMjMuNiAwLTEzLjYgOC40LTIxLjMgMTcuNC0yMy45IDM1LjItMTAuMyA3NC42LTE1LjIgMTE3LjUtMTUuMiA3MyAwIDE0OS41IDE1LjIgMjA1LjQgNDcuOCA3LjggNC41IDEyLjkgMTAuNyAxMi45IDIyLjYgMCAxMy42LTExIDIzLjMtMjMuMiAyMy4zem0tMzEgNzYuMmMtNS4yIDAtOC43LTIuMy0xMi4zLTQuMi02Mi41LTM3LTE1NS43LTUxLjktMjM4LjYtMjkuNC00LjggMS4zLTcuNCAyLjYtMTEuOSAyLjYtMTAuNyAwLTE5LjQtOC43LTE5LjQtMTkuNHM1LjItMTcuOCAxNS41LTIwLjdjMjcuOC03LjggNTYuMi0xMy42IDk3LjgtMTMuNiA2NC45IDAgMTI3LjYgMTYuMSAxNzcgNDUuNSA4LjEgNC44IDExLjMgMTEgMTEuMyAxOS43LS4xIDEwLjgtOC41IDE5LjUtMTkuNCAxOS41em0tMjYuOSA2NS42Yy00LjIgMC02LjgtMS4zLTEwLjctMy42LTYyLjQtMzcuNi0xMzUtMzkuMi0yMDYuNy0yNC41LTMuOSAxLTkgMi42LTExLjkgMi42LTkuNyAwLTE1LjgtNy43LTE1LjgtMTUuOCAwLTEwLjMgNi4xLTE1LjIgMTMuNi0xNi44IDgxLjktMTguMSAxNjUuNi0xNi41IDIzNyAyNi4yIDYuMSAzLjkgOS43IDcuNCA5LjcgMTYuNXMtNy4xIDE1LjQtMTUuMiAxNS40eiIvPgo8L3N2Zz4=";
+    "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OTYgNTEyIj4KICA8cGF0aCBkPSJNMjQ4IDhDMTExLjEgOCAwIDExOS4xIDAgMjU2czExMS4xIDI0OCAyNDggMjQ4IDI0OC0xMTEuMSAyNDgtMjQ4UzM4NC45IDggMjQ4IDhaIiBmaWxsPSIjMWVkNzYwIi8+CiAgPHBhdGggZD0iTTQwNi42IDIzMS4xYy01LjIgMC04LjQtMS4zLTEyLjktMy45LTcxLjItNDIuNS0xOTguNS01Mi43LTI4MC45LTI5LjctMy42IDEtOC4xIDIuNi0xMi45IDIuNi0xMy4yIDAtMjMuMy0xMC4zLTIzLjMtMjMuNiAwLTEzLjYgOC40LTIxLjMgMTcuNC0yMy45IDM1LjItMTAuMyA3NC42LTE1LjIgMTE3LjUtMTUuMiA3MyAwIDE0OS41IDE1LjIgMjA1LjQgNDcuOCA3LjggNC41IDEyLjkgMTAuNyAxMi45IDIyLjYgMCAxMy42LTExIDIzLjMtMjMuMiAyMy4zem0tMzEgNzYuMmMtNS4yIDAtOC43LTIuMy0xMi4zLTQuMi02Mi41LTM3LTE1NS43LTUxLjktMjM4LjYtMjkuNC00LjggMS4zLTcuNCAyLjYtMTEuOSAyLjYtMTAuNyAwLTE5LjQtOC43LTE5LjQtMTkuNHM1LjItMTcuOCAxNS41LTIwLjdjMjcuOC03LjggNTYuMi0xMy42IDk3LjgtMTMuNiA2NC45IDAgMTI3LjYgMTYuMSAxNzcgNDUuNSA4LjEgNC44IDExLjMgMTEgMTEuMyAxOS43LS4xIDEwLjgtOC41IDE5LjUtMTkuNCAxOS41em0tMjYuOSA2NS42Yy00LjIgMC02LjgtMS4zLTEwLjctMy42LTYyLjQtMzcuNi0xMzUtMzkuMi0yMDYuNy0yNC41LTMuOSAxLTkgMi42LTExLjkgMi42LTkuNyAwLTE1LjgtNy43LTE1LjgtMTUuOCAwLTEwLjMgNi4xLTE1LjIgMTMuNi0xNi44IDgxLjktMTguMSAxNjUuNi0xNi41IDIzNyAyNi4yIDYuMSAzLjkgOS43IDcuNCA5LjcgMTYuNXMtNy4xIDE1LjQtMTUuMiAxNS40eiIvPgo8L3N2Zz4=";
 
   const blockIconURI =
-"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTExLjk5MSIgY2xpcC1ydWxlPSJldmVub2RkIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGltYWdlLXJlbmRlcmluZz0ib3B0aW1pemVRdWFsaXR5IiB0ZXh0LXJlbmRlcmluZz0iZ2VvbWV0cmljUHJlY2lzaW9uIiBzaGFwZS1yZW5kZXJpbmc9Imdlb21ldHJpY1ByZWNpc2lvbiI+PHBhdGggZD0iTTI1NS45OTguMDAzQzExNC42MTYuMDAzIDAgMTE0LjYxNiAwIDI1NS45OTdjMCAxNDEuMzg1IDExNC42MTYgMjU1Ljk5NCAyNTUuOTk4IDI1NS45OTRDMzk3LjM5NSA1MTEuOTkxIDUxMiAzOTcuMzg2IDUxMiAyNTUuOTk3IDUxMiAxMTQuNjI0IDM5Ny4zOTUuMDE1IDI1NS45OTQuMDE1bC4wMDQtLjAxNXYuMDAzem0xMTcuNCAzNjkuMjJjLTQuNTg1IDcuNTE5LTE0LjQyNyA5LjkwOC0yMS45NDkgNS4yODgtNjAuMTA0LTM2LjcxNC0xMzUuNzcxLTQ1LjAyNy0yMjQuODgyLTI0LjY2OC04LjU4NyAxLjk1NC0xNy4xNDYtMy40MjUtMTkuMTA0LTEyLjAxNS0xLjk2Ny04LjU5MSAzLjM5NC0xNy4xNSAxMi4wMDMtMTkuMTA0IDk3LjUxOC0yMi4yOCAxODEuMTY0LTEyLjY4OCAyNDguNjQ1IDI4LjU1IDcuNTIyIDQuNjE2IDkuOTA3IDE0LjQyNyA1LjI4OCAyMS45NWwtLjAwMS0uMDAxem0zMS4zMzUtNjkuNzAzYy01Ljc3OSA5LjM4OS0xOC4wNjcgMTIuMzUzLTI3LjQ1MiA2LjU3OC02OC44MTMtNDIuMjk4LTE3My43MDMtNTQuNTQ4LTI1NS4wOTYtMjkuODM3LTEwLjU1NiAzLjE4Ny0yMS43MDQtMi43NjEtMjQuOTA2LTEzLjI5OC0zLjE4LTEwLjU1NiAyLjc3Mi0yMS42OCAxMy4zMDktMjQuODkxIDkyLjk3MS0yOC4yMDggMjA4LjU1MS0xNC41NDYgMjg3LjU3NCAzNC4wMTUgOS4zODUgNS43NzkgMTIuMzUgMTguMDY3IDYuNTc1IDI3LjQ0MXYtLjAwNGwtLjAwNC0uMDA0em0yLjY5Mi03Mi41ODRjLTgyLjUxMS00OS4wMDYtMjE4LjYzNS01My41MS0yOTcuNDA5LTI5LjYwMy0xMi42NDkgMy44MzctMjYuMDI3LTMuMzAyLTI5Ljg2LTE1Ljk1NS0zLjgzMi0xMi42NTYgMy4zMDMtMjYuMDIzIDE1Ljk2LTI5Ljg2NyA5MC40MjgtMjcuNDUyIDI0MC43NTMtMjIuMTQ5IDMzNS43NDcgMzQuMjQ1IDExLjQwMSA2Ljc1NCAxNS4xMzMgMjEuNDQ2IDguMzc1IDMyLjgwOS02LjcyOCAxMS4zNzgtMjEuNDYyIDE1LjEzLTMyLjgwMiA4LjM3MWgtLjAxMXoiIGZpbGwtcnVsZT0ibm9uemVybyIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==";
+    "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTExLjk5MSIgY2xpcC1ydWxlPSJldmVub2RkIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGltYWdlLXJlbmRlcmluZz0ib3B0aW1pemVRdWFsaXR5IiB0ZXh0LXJlbmRlcmluZz0iZ2VvbWV0cmljUHJlY2lzaW9uIiBzaGFwZS1yZW5kZXJpbmc9Imdlb21ldHJpY1ByZWNpc2lvbiI+PHBhdGggZD0iTTI1NS45OTguMDAzQzExNC42MTYuMDAzIDAgMTE0LjYxNiAwIDI1NS45OTdjMCAxNDEuMzg1IDExNC42MTYgMjU1Ljk5NCAyNTUuOTk4IDI1NS45OTRDMzk3LjM5NSA1MTEuOTkxIDUxMiAzOTcuMzg2IDUxMiAyNTUuOTk3IDUxMiAxMTQuNjI0IDM5Ny4zOTUuMDE1IDI1NS45OTQuMDE1bC4wMDQtLjAxNXYuMDAzem0xMTcuNCAzNjkuMjJjLTQuNTg1IDcuNTE5LTE0LjQyNyA5LjkwOC0yMS45NDkgNS4yODgtNjAuMTA0LTM2LjcxNC0xMzUuNzcxLTQ1LjAyNy0yMjQuODgyLTI0LjY2OC04LjU4NyAxLjk1NC0xNy4xNDYtMy40MjUtMTkuMTA0LTEyLjAxNS0xLjk2Ny04LjU5MSAzLjM5NC0xNy4xNSAxMi4wMDMtMTkuMTA0IDk3LjUxOC0yMi4yOCAxODEuMTY0LTEyLjY4OCAyNDguNjQ1IDI4LjU1IDcuNTIyIDQuNjE2IDkuOTA3IDE0LjQyNyA1LjI4OCAyMS45NWwtLjAwMS0uMDAxem0zMS4zMzUtNjkuNzAzYy01Ljc3OSA5LjM4OS0xOC4wNjcgMTIuMzUzLTI3LjQ1MiA2LjU3OC02OC44MTMtNDIuMjk4LTE3My43MDMtNTQuNTQ4LTI1NS4wOTYtMjkuODM3LTEwLjU1NiAzLjE4Ny0yMS43MDQtMi43NjEtMjQuOTA2LTEzLjI5OC0zLjE4LTEwLjU1NiAyLjc3Mi0yMS42OCAxMy4zMDktMjQuODkxIDkyLjk3MS0yOC4yMDggMjA4LjU1MS0xNC41NDYgMjg3LjU3NCAzNC4wMTUgOS4zODUgNS43NzkgMTIuMzUgMTguMDY3IDYuNTc1IDI3LjQ0MXYtLjAwNGwtLjAwNC0uMDA0em0yLjY5Mi03Mi41ODRjLTgyLjUxMS00OS4wMDYtMjE4LjYzNS01My41MS0yOTcuNDA5LTI5LjYwMy0xMi42NDkgMy44MzctMjYuMDI3LTMuMzAyLTI5Ljg2LTE1Ljk1NS0zLjgzMi0xMi42NTYgMy4zMDMtMjYuMDIzIDE1Ljk2LTI5Ljg2NyA5MC40MjgtMjcuNDUyIDI0MC43NTMtMjIuMTQ5IDMzNS43NDcgMzQuMjQ1IDExLjQwMSA2Ljc1NCAxNS4xMzMgMjEuNDQ2IDguMzc1IDMyLjgwOS02LjcyOCAxMS4zNzgtMjEuNDYyIDE1LjEzLTMyLjgwMiA4LjM3MWgtLjAxMXoiIGZpbGwtcnVsZT0ibm9uemVybyIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==";
 
   const Cast = Scratch.Cast;
   const runtime = Scratch.vm.runtime;
@@ -25,7 +25,8 @@
   const SPOTIFY_EMBED = "https://open.spotify.com/embed/";
   const EMBED_REGEX = /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/;
   const SPOTIFY_DB = "https://api-partner.spotify.com/pathfinder/v2/query";
-  const ARTIST_HASH = "ae0e2958a4ab645b35ca19ac04d0495ae12d9c5d7b7286217674801a9aab281a";
+  const ARTIST_HASH =
+    "ae0e2958a4ab645b35ca19ac04d0495ae12d9c5d7b7286217674801a9aab281a";
 
   const DEFAULT_URL = "https://open.spotify.com/track/1mCsF9Tw4AkIZOjvZbZZdT";
   const DEFAULT_TRACK = "1mCsF9Tw4AkIZOjvZbZZdT";
@@ -47,7 +48,10 @@
       { text: Scratch.translate("name"), value: "name" },
       { text: Scratch.translate("avatar"), value: "avatar" },
       { text: Scratch.translate("followers"), value: "followers" },
-      { text: Scratch.translate("monthly listeners"), value: "monthly listeners" },
+      {
+        text: Scratch.translate("monthly listeners"),
+        value: "monthly listeners",
+      },
       { text: Scratch.translate("biography"), value: "biography" },
       { text: Scratch.translate("top songs"), value: "top songs" },
     ],
@@ -116,7 +120,8 @@
     const session = await scrapeEmbed(path, (state) => state.settings?.session);
 
     token = session?.accessToken ?? null;
-    tokenExpires = session?.accessTokenExpirationTimestampMs ?? Date.now() + 600000;
+    tokenExpires =
+      session?.accessTokenExpirationTimestampMs ?? Date.now() + 600000;
     return token;
   };
 
@@ -127,12 +132,16 @@
     const response = await Scratch.fetch(SPOTIFY_DB, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${bearer}`,
+        Authorization: `Bearer ${bearer}`,
         "Content-Type": "application/json",
         "accept-language": "en",
       },
       body: JSON.stringify({
-        variables: { uri: `spotify:artist:${id}`, locale: "", preReleaseV2: true },
+        variables: {
+          uri: `spotify:artist:${id}`,
+          locale: "",
+          preReleaseV2: true,
+        },
         operationName: "queryArtistOverview",
         extensions: { persistedQuery: { version: 1, sha256Hash: ARTIST_HASH } },
       }),
@@ -237,15 +246,18 @@
           {
             func: "disclaimer",
             blockType: Scratch.BlockType.BUTTON,
-            text: Scratch.translate("Song Disclaimer")
+            text: Scratch.translate("Song Disclaimer"),
           },
           {
             opcode: "getID",
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate("get ID from [URL]"),
             arguments: {
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_URL }
-            }
+              URL: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: DEFAULT_URL,
+              },
+            },
           },
           {
             opcode: "isThingID",
@@ -253,8 +265,11 @@
             text: Scratch.translate("is [URL] a [THING] ?"),
             arguments: {
               THING: { type: Scratch.ArgumentType.STRING, menu: "TYPES" },
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_URL }
-            }
+              URL: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: DEFAULT_URL,
+              },
+            },
           },
           {
             blockType: Scratch.BlockType.LABEL,
@@ -266,8 +281,11 @@
             text: Scratch.translate("get [THING] from song ID [URL]"),
             arguments: {
               THING: { type: Scratch.ArgumentType.STRING, menu: "SONG_ATTS" },
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_TRACK }
-            }
+              URL: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: DEFAULT_TRACK,
+              },
+            },
           },
           "---",
           {
@@ -275,21 +293,27 @@
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate("get song preview from ID [URL]"),
             arguments: {
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_TRACK }
-            }
+              URL: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: DEFAULT_TRACK,
+              },
+            },
           },
           {
             opcode: "playSongURL",
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate("play song preview from ID [URL]"),
             arguments: {
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_TRACK }
-            }
+              URL: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: DEFAULT_TRACK,
+              },
+            },
           },
           {
             opcode: "stopAll",
             blockType: Scratch.BlockType.COMMAND,
-            text: Scratch.translate("stop all songs")
+            text: Scratch.translate("stop all songs"),
           },
           {
             blockType: Scratch.BlockType.LABEL,
@@ -301,8 +325,11 @@
             text: Scratch.translate("get [THING] from artist ID [URL]"),
             arguments: {
               THING: { type: Scratch.ArgumentType.STRING, menu: "ARTIST_ATTS" },
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_ARTIST }
-            }
+              URL: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: DEFAULT_ARTIST,
+              },
+            },
           },
           {
             blockType: Scratch.BlockType.LABEL,
@@ -313,9 +340,15 @@
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate("get [THING] from playlist ID [URL]"),
             arguments: {
-              THING: { type: Scratch.ArgumentType.STRING, menu: "PLAYLIST_ATTS" },
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_PLAYLIST }
-            }
+              THING: {
+                type: Scratch.ArgumentType.STRING,
+                menu: "PLAYLIST_ATTS",
+              },
+              URL: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: DEFAULT_PLAYLIST,
+              },
+            },
           },
           {
             opcode: "getAlbumAtt",
@@ -323,9 +356,12 @@
             text: Scratch.translate("get [THING] from album ID [URL]"),
             arguments: {
               THING: { type: Scratch.ArgumentType.STRING, menu: "ALBUM_ATTS" },
-              URL: { type: Scratch.ArgumentType.STRING, defaultValue: DEFAULT_ALBUM }
-            }
-          }
+              URL: {
+                type: Scratch.ArgumentType.STRING,
+                defaultValue: DEFAULT_ALBUM,
+              },
+            },
+          },
         ],
         menus: {
           TYPES: {
@@ -359,10 +395,16 @@
 
     // Helper Funcs
     disclaimer() {
-      alert([
-        Scratch.translate("Spotify's Guidelines only allows 30-second previews of songs."),
-        Scratch.translate("It is against their Terms of Service to download and play full songs for commercial use outside Spotify."),
-      ].join("\n\n"));
+      alert(
+        [
+          Scratch.translate(
+            "Spotify's Guidelines only allows 30-second previews of songs."
+          ),
+          Scratch.translate(
+            "It is against their Terms of Service to download and play full songs for commercial use outside Spotify."
+          ),
+        ].join("\n\n")
+      );
     }
 
     _parseURL(value) {
@@ -370,7 +412,9 @@
         const url = new URL(Cast.toString(value));
         if (url.hostname === "open.spotify.com") {
           // skip locale segments such as /intl-de/
-          return url.pathname.split("/").filter((p) => p && !p.startsWith("intl-"));
+          return url.pathname
+            .split("/")
+            .filter((p) => p && !p.startsWith("intl-"));
         }
       } catch {}
 
@@ -379,8 +423,10 @@
 
     _getAttribute(type, value) {
       const validAtts = ATTRIBUTES[type];
-      const name = Cast.toString(value)
-        .replace(/^top (5|30) songs$/, "top songs");
+      const name = Cast.toString(value).replace(
+        /^top (5|30) songs$/,
+        "top songs"
+      );
 
       const found = validAtts.find((a) => a.value === name || a.text === name);
       if (!found) return null;
@@ -389,7 +435,8 @@
 
     _findEntityImg(entity) {
       // prioritize largest image
-      const images = entity.visualIdentity?.image ?? entity.coverArt?.sources ?? [];
+      const images =
+        entity.visualIdentity?.image ?? entity.coverArt?.sources ?? [];
       const width = (image) => image.maxWidth ?? image.width ?? 0;
 
       return [...images].sort((a, b) => width(b) - width(a))[0]?.url ?? "";
@@ -444,7 +491,9 @@
         case "artist":
           return track.artists?.[0]?.name ?? track.subtitle ?? "";
         case "artist ID":
-          return getIDFromUri(track.artists?.[0]?.uri ?? track.relatedEntityUri);
+          return getIDFromUri(
+            track.artists?.[0]?.uri ?? track.relatedEntityUri
+          );
         case "cover":
           return this._findEntityImg(track);
         case "release date":
