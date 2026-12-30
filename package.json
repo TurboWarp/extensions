@@ -12,7 +12,7 @@
   "scripts": {
     "start": "node development/server.js",
     "dev": "node development/server.js",
-    "build": "node development/build-production.js",
+    "build-production": "node development/build-production.js",
     "validate": "node development/validate.js",
     "lint": "eslint development extensions --max-warnings=0",
     "format": "prettier . --write",
