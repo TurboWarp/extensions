@@ -280,7 +280,7 @@
       const optionsDiv = document.createElement("div");
       optionsDiv.setAttribute(
         "style",
-        "overflow-y: scroll; height: calc(100% - 1px);"
+        "overflow-y: auto; height: calc(100% - 1px);"
       );
       element.appendChild(optionsDiv);
 
