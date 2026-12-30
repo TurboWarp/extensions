@@ -378,7 +378,7 @@ set [my mesh] colors RGB [listR v] [listG v] [listB v] :: sensing
 set [my mesh] colors RGBA [listR v] [listG v] [listB v] [listA v] :: sensing
 ```
 Used to upload vertex colors (as red, green, blue and alpha) into the mesh.
-Values mush be integers in range between 0 and 255.
+Values must be integers in range between 0 and 255.
 
 ---
 ```scratch

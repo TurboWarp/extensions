@@ -87,7 +87,7 @@
      */
     constructor() {
       /** @type {Record<string, WebSocketInfo>} */
-      this.instances = {};
+      this.instances = Object.create(null);
 
       runtime.on("targetWasRemoved", (target) => {
         const instance = this.instances[target.id];

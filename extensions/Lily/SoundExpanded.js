@@ -603,6 +603,7 @@
       if (args.TARGET === "_stage_") target = runtime.getTargetForStage();
       const effects = target.soundEffects;
       if (!effects) return 0;
+      if (!Object.prototype.hasOwnProperty.call(effects, args.EFFECT)) return 0;
       return effects[args.EFFECT];
     }
 

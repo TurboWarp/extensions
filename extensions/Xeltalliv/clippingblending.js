@@ -182,7 +182,7 @@
       const mc = proto.makeClone;
       proto.makeClone = function () {
         const newTarget = mc.call(this);
-        if (this.clipbox || this.blendMode) {
+        if (newTarget && (this.clipbox || this.blendMode)) {
           newTarget.clipbox = this.clipbox
             ? Object.assign({}, this.clipbox)
             : null;

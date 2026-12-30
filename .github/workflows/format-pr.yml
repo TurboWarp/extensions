@@ -90,6 +90,8 @@ jobs:
         with:
           name: comment-format-untrusted-artifact
           path: extensions
+      - name: Delete nested git repositories
+        run: find extensions -name .git -prune -exec rm -rf {} +
       - name: Commit and push
         run: |
           # It wouldn't be hard to include the branch name in the comments, but that is untrusted input so it

@@ -65,13 +65,13 @@
 
   //Get game data
   let gameData = {
-    medals: {},
-    scoreBoards: {},
-    saveSlots: {},
+    medals: Object.create(null),
+    scoreBoards: Object.create(null),
+    saveSlots: Object.create(null),
   };
 
   const quickParseData = (data) => {
-    const returned = {};
+    const returned = Object.create(null);
 
     //assign each item to a place in the object;
     for (let item in data) {
@@ -322,15 +322,24 @@
   const renderer = Scratch.vm.renderer;
   const isPackaged = typeof scaffolding !== "undefined";
 
-  const originifyJson = (inObject) => {
-    return JSON.parse(JSON.stringify(inObject));
+  const copyMonitors = (monitors) => {
+    const copy = Object.create(null);
+    if (monitors && typeof monitors === "object") {
+      for (const key of Object.keys(monitors)) {
+        const monitor = monitors[key];
+        if (monitor && typeof monitor === "object") {
+          copy[key] = JSON.parse(JSON.stringify(monitor));
+        }
+      }
+    }
+    return copy;
   };
 
   ("use strict");
   class NewgroundsAPI {
     constructor() {
-      this.monitors = {};
-      this.serializedMonitors = {};
+      this.monitors = Object.create(null);
+      this.serializedMonitors = Object.create(null);
 
       this.setupSaving();
       Scratch.vm.runtime.on("PROJECT_LOADED", () => {
@@ -348,20 +357,18 @@
 
         this.deserialize = (serialized) => {
           let deserializedData = JSON.parse(serialized);
-          this.monitors = deserializedData.monitors;
-          this.serializedMonitors = deserializedData.monitors;
+          this.monitors = copyMonitors(deserializedData.monitors);
+          this.serializedMonitors = copyMonitors(deserializedData.monitors);
         };
       } else {
         //Storage flip flop
         if (!runtime.extensionStorage["NGIO"])
           runtime.extensionStorage["NGIO"] = new Object({ monitors: {} });
 
-        this.serializedMonitors = originifyJson(
+        this.serializedMonitors = copyMonitors(
           runtime.extensionStorage["NGIO"].monitors
         );
-        this.monitors = originifyJson(
-          runtime.extensionStorage["NGIO"].monitors
-        );
+        this.monitors = copyMonitors(runtime.extensionStorage["NGIO"].monitors);
       }
     }
 
@@ -1594,6 +1601,8 @@
         if (datType == "MedalScore") {
           return NGIO.medalScore || 0;
         } else {
+          if (!Object.prototype.hasOwnProperty.call(userDat, datType))
+            return "";
           return userDat[datType] || "";
         }
       } else {

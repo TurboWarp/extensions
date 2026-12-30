@@ -166,7 +166,8 @@
     }
     randomRange(min, max) {
       const isDecimal =
-        min.toString().includes(".") || max.toString().includes(".");
+        Scratch.Cast.toString(min).includes(".") ||
+        Scratch.Cast.toString(max).includes(".");
 
       min = Scratch.Cast.toNumber(min) || 0;
       max = Scratch.Cast.toNumber(max) || 0;

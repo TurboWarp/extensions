@@ -2563,7 +2563,7 @@ Other various small fixes
     }
 
     offsetStamp({ Anchor }) {
-      stampOffset = Anchor.split(",");
+      stampOffset = Scratch.Cast.toString(Anchor).split(",");
     }
 
     setCoordSpace({ space }) {
@@ -2680,12 +2680,12 @@ Other various small fixes
       if (!textures.hasOwnProperty(url)) {
         textures[url] = loadImageAndCreateTextureInfo(url, true);
       }
-      var pointsarray = trianglepoints.split(",");
+      var pointsarray = Scratch.Cast.toString(trianglepoints).split(",");
       var pointslen = pointsarray.length;
       for (var i = 0; i < pointslen; i++) {
         pointsarray[i] = pointsarray[i] * scalemultiplyer;
       }
-      var uvarray = triangleuvs.split(",");
+      var uvarray = Scratch.Cast.toString(triangleuvs).split(",");
       drawTexturedTri(textures[url].texture, pointsarray, uvarray);
     }
 
