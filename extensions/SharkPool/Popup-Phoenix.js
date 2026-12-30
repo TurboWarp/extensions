@@ -4,7 +4,7 @@
 // By: SharkPool
 // License: MIT
 
-// Version V.1.0.2
+// Version V.1.0.21
 
 (function (Scratch) {
   "use strict";
@@ -114,6 +114,7 @@
 
   const liveNodes = {
     labels: new Map(),
+    inputs: new Map(),
     buttons: new Map(),
     rows: new Map(),
   };
@@ -409,6 +410,7 @@
         "box-shadow": "#000 0px 0px 5px",
         border: "1px none #000",
         "border-radius": "5px",
+        overflow: "auto",
       };
     } else if (type === "label") {
       styleStorage.labels[id] = {
@@ -663,6 +665,7 @@
           recentData.options
         ).DOMelement;
         item.DOMelement = element;
+        track("inputs", recentData.id, element.firstChild);
       } else if (item.type === "buttonRow") {
         element = renderButtonRow(item.data, track);
       }
@@ -711,24 +714,15 @@
   };
 
   const updateBoxVisuals = (id, type) => {
-    if (type === "labels" || type === "buttons") {
-      const nodes = liveNodes[type].get(id);
-      if (!nodes) return;
+    const css = compileStyles(id, type.slice(0, -1));
 
-      const css = compileStyles(id, type.slice(0, type.length - 1));
-      nodes.forEach((node) => node.setAttribute("style", css));
+    if (type === "popups") {
+      const panel = elementStorage.popups[id]?.DOMelement?.firstChild;
+      panel?.setAttribute("style", css);
       return;
     }
 
-    const boxInfo = elementStorage[type][id];
-    if (!boxInfo || !boxInfo.DOMelement) return;
-
-    const element =
-      type === "buttons" ? boxInfo.DOMelement : boxInfo.DOMelement.firstChild;
-    element.setAttribute(
-      "style",
-      compileStyles(id, type.slice(0, type.length - 1))
-    );
+    liveNodes[type].get(id)?.forEach((node) => node.setAttribute("style", css));
   };
 
   genDefaultBox(translatedInputs.popup, false);
@@ -1513,7 +1507,7 @@
 
     genStyleList() {
       return [
-        { text: Scratch.translate("background color"), value: "background" },
+        { text: Scratch.translate("background"), value: "background" },
         { text: Scratch.translate("text color"), value: "color" },
         { text: Scratch.translate("accent color"), value: "accent-color" },
         { text: Scratch.translate("margins"), value: "margin" },
@@ -1522,6 +1516,10 @@
         { text: Scratch.translate("height"), value: "height" },
         { text: Scratch.translate("border radius"), value: "border-radius" },
         { text: Scratch.translate("input highlight"), value: "outline" },
+        { text: Scratch.translate("minimum width"), value: "min-width" },
+        { text: Scratch.translate("minimum height"), value: "min-height" },
+        { text: Scratch.translate("maximum width"), value: "max-width" },
+        { text: Scratch.translate("maximum height"), value: "max-height" },
       ];
     }
 
@@ -1825,10 +1823,8 @@
     }
 
     focusInput(args) {
-      const input = elementStorage.inputs[Cast.toString(args.ID)];
-      if (input) {
-        input.DOMelement.firstChild.focus();
-      }
+      const nodes = liveNodes.inputs.get(Cast.toString(args.ID));
+      nodes?.forEach((node) => node.focus());
     }
 
     setPopupTarget(args) {
@@ -1913,13 +1909,13 @@
         this.getElementPath(Cast.toString(args.ELEMENT), true, true) + "s";
       const styles = styleStorage[path][id] ?? genDefaultStyles(id, path);
       const isValidStyle = this.genStyleList().findIndex(
-        (i) => i.value === param
+        (i) => i.value === param || i.text === param
       );
       if (isValidStyle === -1) return;
 
       if (!param.includes("color") && param !== "background") {
         const UNITLESS = /^-?(?:\d+\.?\d*|\.\d+)$/;
-        if (param === "width" || param === "height") {
+        if (param.includes("width") || param.includes("height")) {
           // allow users to input things like "auto" while still adding "px" to numbers
           value = UNITLESS.test(value) ? `${value}px` : value;
         } else {
