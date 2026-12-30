@@ -12166,7 +12166,7 @@
   // const uid_seq = 0;
   // let ujidSeq = 0;
 
-  const prevPos = {};
+  const prevPos = Object.create(null);
 
   const draggedIds = new Set();
 
@@ -12174,9 +12174,9 @@
    * Active b2Body/s in the world.
    * @type {Object.<string,*>}
    */
-  const bodies = {};
+  const bodies = Object.create(null);
   // const joints = {};
-  const pinned = {}; // Map of IDs to pinned joints
+  const pinned = Object.create(null); // Map of IDs to pinned joints
   /**
    * The runtime instantiating this block package.
    * @type {Array}

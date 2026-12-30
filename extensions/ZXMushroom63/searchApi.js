@@ -220,27 +220,33 @@
     }
 
     searchparam({ ID }) {
-      return new URLSearchParams(location.search).get(ID.toString()) || "";
+      return (
+        new URLSearchParams(location.search).get(Scratch.Cast.toString(ID)) ||
+        ""
+      );
     }
 
     occurencesofsearchparam({ ID }) {
       return (
-        new URLSearchParams(location.search).getAll(ID.toString()).length || 0
+        new URLSearchParams(location.search).getAll(Scratch.Cast.toString(ID))
+          .length || 0
       );
     }
 
     indexedsearchparam({ ID, I }) {
       return (
-        new URLSearchParams(location.search).getAll(ID.toString())[
+        new URLSearchParams(location.search).getAll(Scratch.Cast.toString(ID))[
           parseInt(I) - 1
         ] || ""
       );
     }
 
     setsearchparam({ ID, VAL }) {
-      return withSetPermission(ID.toString(), VAL.toString(), () => {
+      const name = Scratch.Cast.toString(ID);
+      const value = Scratch.Cast.toString(VAL);
+      return withSetPermission(name, value, () => {
         var s = new URLSearchParams(location.search);
-        s.set(ID.toString(), VAL.toString());
+        s.set(name, value);
         history.replaceState("", "", "?" + s.toString());
       });
     }
@@ -253,28 +259,31 @@
 
     deletesearchparam({ ID }) {
       var s = new URLSearchParams(location.search);
-      s.delete(ID.toString());
+      s.delete(Scratch.Cast.toString(ID));
       history.replaceState("", "", "?" + s.toString());
     }
 
     appendsearchparam({ ID, VAL }) {
-      return withSetPermission(ID.toString(), VAL.toString(), () => {
+      const name = Scratch.Cast.toString(ID);
+      const value = Scratch.Cast.toString(VAL);
+      return withSetPermission(name, value, () => {
         var s = new URLSearchParams(location.search);
-        s.append(ID.toString(), VAL.toString());
+        s.append(name, value);
         history.replaceState("", "", "?" + s.toString());
       });
     }
 
     hassearchparam({ ID }) {
       var s = new URLSearchParams(location.search);
-      return s.has(ID.toString()) || false;
+      return s.has(Scratch.Cast.toString(ID)) || false;
     }
 
     searchparamatindex({ PARAM, I }) {
       var index = parseInt(I) - 1 || 0;
       index = Math.max(0, index);
       var s = new URLSearchParams(location.search);
-      var values = PARAM.toString() === "value" ? s.values() : s.keys();
+      var values =
+        Scratch.Cast.toString(PARAM) === "value" ? s.values() : s.keys();
       var i = 0;
       for (const value of values) {
         if (i === index) {

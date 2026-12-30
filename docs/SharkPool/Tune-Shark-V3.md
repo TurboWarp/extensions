@@ -86,6 +86,13 @@ This block controls all loaded sounds. You can:
 Toggling this operator on will cause Tune Shark sounds to stop when the green flag or stop sign is clicked.
 
 ```scratch
+⚙️ toggle stop sound before playing to [on v] ::#666666
+```
+
+Toggling this operator will cause an already playing sound to stop when a start sound block is used.
+This is the same behavior as the vanilla sound category.
+
+```scratch
 ⚙️ toggle sound [MySound] overlapping [on v] ::#666666
 ```
 

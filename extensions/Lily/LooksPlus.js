@@ -617,8 +617,8 @@
 
     replaceColors(args, util) {
       const svg = Scratch.Cast.toString(args.SVG);
-      const color1 = args.COLOR1;
-      const color2 = args.COLOR2;
+      const color1 = Scratch.Cast.toString(args.COLOR1);
+      const color2 = Scratch.Cast.toString(args.COLOR2);
       try {
         return svg.replace(new RegExp(color1, "gi"), color2);
       } catch (e) {

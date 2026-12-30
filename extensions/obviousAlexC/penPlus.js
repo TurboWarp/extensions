@@ -430,13 +430,13 @@
     extensionVersion = "7.1.9";
 
     //?Stores our attributes
-    triangleAttributesOfAllSprites = {};
-    squareAttributesOfAllSprites = {};
+    triangleAttributesOfAllSprites = Object.create(null);
+    squareAttributesOfAllSprites = Object.create(null);
 
-    penPlusCostumeLibrary = {};
-    penPlusCubemap = {};
+    penPlusCostumeLibrary = Object.create(null);
+    penPlusCubemap = Object.create(null);
 
-    listCache = {};
+    listCache = Object.create(null);
 
     attributeEditors = {
       triangle: (targetId, attribute, value, wholeTri, offset) => {
@@ -1104,7 +1104,7 @@
       const attributeDat = shaderDat.info.attribSetters;
       const attributes = Object.keys(attributeDat);
 
-      const bufferInitilizer = {};
+      const bufferInitilizer = Object.create(null);
 
       //Loop through every attribute and add the appropriate data.
       attributes.forEach((attributeKey) => {
@@ -1274,13 +1274,23 @@
             shader.projectData.vertShader,
             shader.projectData.fragShader,
           ]),
-          uniformDat: {},
-          uniformDec: {},
-          attribDat: {},
+          uniformDat: Object.create(null),
+          uniformDec: Object.create(null),
+          attribDat: Object.create(null),
         };
 
         this._createAttributedatForShader(shaderKey);
       });
+    }
+
+    _copyShaders(shaders) {
+      const copy = Object.create(null);
+      if (shaders && typeof shaders === "object") {
+        Object.keys(shaders).forEach((shaderKey) => {
+          copy[shaderKey] = shaders[shaderKey];
+        });
+      }
+      return copy;
     }
 
     //So I can track and fix potentially extension breaking problems
@@ -1309,16 +1319,19 @@
 
         parentExtension.deserialize = (serialized) => {
           let deserializedData = JSON.parse(serialized);
-          this.programs = {};
+          parentExtension.programs = Object.create(null);
           if (deserializedData.version) {
-            parentExtension.shaders = deserializedData.shaders;
+            parentExtension.shaders = parentExtension._copyShaders(
+              deserializedData.shaders
+            );
             parentExtension.prefixes = deserializedData.prefixes;
 
             if (parentExtension.extensionVersion != deserializedData.version) {
               parentExtension._updateRelevantInfo(deserializedData);
             }
           } else {
-            parentExtension.shaders = deserializedData || {};
+            parentExtension.shaders =
+              parentExtension._copyShaders(deserializedData);
             parentExtension._updateRelevantInfo(deserializedData);
           }
           parentExtension._parseProjectShaders();
@@ -1329,7 +1342,7 @@
           return parentExtension.shaders;
         };
       } else {
-        this.programs = {};
+        parentExtension.programs = Object.create(null);
         let oldVersion = "6.5.3";
         if (!runtime.extensionStorage["penP"]) {
           runtime.extensionStorage["penP"] = Object.create(null);
@@ -1346,6 +1359,10 @@
           runtime.extensionStorage["penP"].version =
             parentExtension.extensionVersion;
         }
+
+        runtime.extensionStorage["penP"].shaders = parentExtension._copyShaders(
+          runtime.extensionStorage["penP"].shaders
+        );
 
         //For some reason tw saving just doesn't work lol
         parentExtension.shaders = runtime.extensionStorage["penP"].shaders;
@@ -1376,9 +1393,9 @@
 
       this.programs[name] = {
         info: twgl.createProgramInfo(gl, [data.vertShader, data.fragShader]),
-        uniformDat: {},
-        uniformDec: {},
-        attribDat: {},
+        uniformDat: Object.create(null),
+        uniformDec: Object.create(null),
+        attribDat: Object.create(null),
       };
 
       //Dispatch events for addons to catch.
@@ -3352,8 +3369,14 @@
           return `#${r}${g}${b}${a}`;
         }
 
-        default:
+        case "color":
+        case "saturation":
+        case "brightness":
+        case "transparency":
           return curTarget["_customState"]["Scratch.pen"][HSV];
+
+        default:
+          return "";
       }
     }
     drawDot({ x, y }, util) {
@@ -4057,7 +4080,9 @@
       //Just a simple thing to allow for pen drawing
       const costIndex = this.penPlusCostumeLibrary[costume];
       if (costIndex) {
-        return costIndex[dimension] || "";
+        if (dimension == "width") return costIndex.width || "";
+        if (dimension == "height") return costIndex.height || "";
+        return "";
       }
     }
 
@@ -4674,28 +4699,24 @@
       return this.programs[shader].uniformDat[uniformName];
     }
 
-    getVec2InShader({ component, uniformName, shader }) {
+    _getVecComponent(shader, uniformName, component) {
       if (!this.programs[shader]) return 0;
       if (this._isUniformArray(shader, uniformName)) return 0;
-      if (!this.programs[shader].uniformDat[uniformName]) return 0;
-      if (!this.programs[shader].uniformDat[uniformName][component]) return 0;
-      return this.programs[shader].uniformDat[uniformName][component];
+      const value = this.programs[shader].uniformDat[uniformName];
+      if (!Array.isArray(value)) return 0;
+      return value[Scratch.Cast.toNumber(component)] || 0;
+    }
+
+    getVec2InShader({ component, uniformName, shader }) {
+      return this._getVecComponent(shader, uniformName, component);
     }
 
     getVec3InShader({ component, uniformName, shader }) {
-      if (!this.programs[shader]) return 0;
-      if (this._isUniformArray(shader, uniformName)) return 0;
-      if (!this.programs[shader].uniformDat[uniformName]) return 0;
-      if (!this.programs[shader].uniformDat[uniformName][component]) return 0;
-      return this.programs[shader].uniformDat[uniformName][component];
+      return this._getVecComponent(shader, uniformName, component);
     }
 
     getVec4InShader({ component, uniformName, shader }) {
-      if (!this.programs[shader]) return 0;
-      if (this._isUniformArray(shader, uniformName)) return 0;
-      if (!this.programs[shader].uniformDat[uniformName]) return 0;
-      if (!this.programs[shader].uniformDat[uniformName][component]) return 0;
-      return this.programs[shader].uniformDat[uniformName][component];
+      return this._getVecComponent(shader, uniformName, component);
     }
 
     getMatrixInShader({ uniformName, shader }) {
@@ -5810,7 +5831,7 @@
 
       const listOBJ = listREF.value;
       if (!listOBJ) return { successful: false };
-      let merged = {};
+      let merged = Object.create(null);
 
       const stringified = JSON.stringify(listOBJ);
       if (this.listCache[refinedID].prev != stringified) {
