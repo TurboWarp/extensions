@@ -904,12 +904,12 @@ Locale can be confusing to some users, so accurate documentation should help exp
           newLangOption
         );
 
-        langSelection.value = viewedLanguage;
+        langSelection.value = viewedLanguage || "";
       };
 
       refillSelection();
 
-      langSelection.value = viewedLanguage;
+      langSelection.value = viewedLanguage || "";
       langIndicator.append(langSelection);
       modalBody?.append(langIndicator);
 
@@ -1049,7 +1049,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
             let translationSpan = document.createElement("span");
 
             translationSpan.textContent =
-              sourceTranslations?.[languageCode] || "";
+              sourceTranslations?.[languageCode || ""] || "";
 
             translationSpan.contentEditable = "true";
 
@@ -1066,10 +1066,14 @@ Locale can be confusing to some users, so accurate documentation should help exp
               if (
                 !Object.prototype.hasOwnProperty.call(
                   localeObject,
-                  languageCode
+                  languageCode || ""
                 )
               )
-                Reflect.set(localeObject, languageCode, Object.create(null));
+                Reflect.set(
+                  localeObject,
+                  languageCode || "",
+                  Object.create(null)
+                );
 
               if (
                 translationSpan.textContent.length > 0 &&
@@ -1149,7 +1153,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
         );
 
         if (!languageCode) {
-          langSelection.value = viewedLanguage;
+          langSelection.value = viewedLanguage || "";
 
           return;
         }
@@ -1161,7 +1165,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
             })
           );
 
-          langSelection.value = viewedLanguage;
+          langSelection.value = viewedLanguage || "";
 
           return;
         }
@@ -1465,6 +1469,7 @@ Locale can be confusing to some users, so accurate documentation should help exp
           error: error.message,
         });
 
+        // @ts-ignore
         if (throwErrorOnFail) return error.message;
         if (isSpecial && lang != config.specialFallback) {
           return this.translate({
