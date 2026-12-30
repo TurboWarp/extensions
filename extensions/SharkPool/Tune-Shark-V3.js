@@ -4,12 +4,14 @@
 // By: SharkPool
 // License: MIT AND LGPL-3.0
 
-// Version V.3.5.23
+// Version V.3.5.3
 
 (async function (Scratch) {
   "use strict";
-  if (!Scratch.extensions.unsandboxed)
+
+  if (!Scratch.extensions.unsandboxed) {
     throw new Error(Scratch.translate("Tune Shark V3 must be run unsandboxed"));
+  }
 
   const menuIconURI =
     "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDIuMTg1IiBoZWlnaHQ9IjEwMi4xODUiIHZpZXdCb3g9IjAgMCAxMDIuMTg1IDEwMi4xODUiPjxnIHN0cm9rZS1taXRlcmxpbWl0PSIxMCI+PHBhdGggZD0iTTAgNTEuMDkzQzAgMjIuODc1IDIyLjg3NSAwIDUxLjA5MyAwczUxLjA5MyAyMi44NzUgNTEuMDkzIDUxLjA5My0yMi44NzUgNTEuMDkzLTUxLjA5MyA1MS4wOTNTMCA3OS4zMTEgMCA1MS4wOTMiIGZpbGw9IiM0MDQwNDAiLz48cGF0aCBkPSJNNC44NiA1MS4wOTNjMC0yNS41MzQgMjAuNy00Ni4yMzMgNDYuMjMzLTQ2LjIzMyAyNS41MzQgMCA0Ni4yMzMgMjAuNyA0Ni4yMzMgNDYuMjMzIDAgMjUuNTM0LTIwLjcgNDYuMjMzLTQ2LjIzMyA0Ni4yMzMtMjUuNTM0IDAtNDYuMjMzLTIwLjctNDYuMjMzLTQ2LjIzMyIgZmlsbD0iIzY2NiIvPjxwYXRoIGQ9Ik03Mi44MzcgODYuNjQzdi0uMDAzYy0xLjI1NCAyLjUzNi00LjY2OCAzLjkzNS04LjI2NCAzLjE5Ny00LjExOC0uODQ0LTYuOTE1LTQuMTctNi4yNDYtNy40MjguNjY4LTMuMjYgNC41NDgtNS4yMTYgOC42NjYtNC4zNzEgMS44NzUuMzg0IDMuNDc0IDEuMjg0IDQuNiAyLjQ1N2w2LjY4My0xNC4xNzhjLTEwLjU2Ni00LjEzNS0xOS43Ni01LjA5Ni0xOS43Ni01LjA5NmwtOC45ODcgMTkuMDYxYy0uOTY2IDIuOTI3LTQuNjM2IDQuNjIyLTguNTIgMy44MjYtNC4xMTctLjg0NC02LjkxNC00LjE3LTYuMjQ2LTcuNDMuNjY5LTMuMjU4IDQuNTQ4LTUuMjE0IDguNjY3LTQuMzcgMS45MS4zOTEgMy41MzYgMS4zMTcgNC42NjQgMi41MjJsMTIuMDM1LTI1LjUwN3MxMy41MzIuMjM2IDI2Ljk0NyA3LjExNHoiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJtMjguMzA5IDMwLjgzMSA0LjA0MyAyMy42ODQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0ic3F1YXJlIi8+PHBhdGggZD0iTTM0LjAzMyA1NS4yMTljMS4zOCAyLjYwNi0uNzcyIDYuMDQtNC44MDggNy42Ny00LjAzNyAxLjYzLTguNDI5LjgzNy05LjgxLTEuNzctMS4zOC0yLjYwNi43NzItNi4wNCA0LjgwOS03LjY3IDQuMDM2LTEuNjI5IDguNDI4LS44MzcgOS44MDkgMS43N20tNy45NS0yNy4wNjhzOS43MDUtMS43MDQgMTIuMzYzIDIuNzdjMi4zNzUgNCAuMDcxIDguNjk1LjIxMiAxMC4xMjguMTQgMS40MzMgMi4xNzUgMS4xMDkgMi4xNzUgMS4xMDlsLS4wMTQgMS42NzRzLTIuODY0LjY2OS0zLjQxMi0xLjMyYy0uNTQ3LTEuOTg4LS41Ni01Ljk3OC0yLjgyMy04LjIyNy0yLjI2NS0yLjI1LTcuNTM3LS43NTktNy41MzctLjc1OSIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik02MC40MzYgMzUuMzcxYy0uMzMzIDIuMTE4LTIuMzUzIDMuMzA5LTQuMTg5IDQuMDAyLTEuNjUuNzI2LTMuNTUgMS4wMDgtNS4yNzYuMzctMS42MzEtLjM4MS0zLjE4OC0xLjgwNy0yLjk5NC0zLjU5OC4xNTQtMi4wODUgMS44OTYtMy44MjIgMy44NDItNC40MDUgMS45NC0uNzk5IDQuMjUzLS43MyA2LjEwNS4yNi45MTMuNDIxIDIuMTg5LTE0LjE0MiAzLjAzNS0yMC41ODMuMS0uNjQyIDIuNTg0LS40NyAyLjUxMy4xNTEgMCAwLTEuODU0IDE1LjUyMi0zLjAzNiAyMy44MDMiIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCIvPjwvZz48L3N2Zz4=";
@@ -102,10 +104,14 @@
     return true;
   };
 
-  let deltaTime = 0,
-    prevFrameTime = 0;
+  const settings = {
+    flagCtrl: true,
+    stopOnPlay: false,
+  };
+
+  let deltaTime = 0;
+  let prevFrameTime = 0;
   let soundBank = Object.create(null);
-  let settings = { flagCtrl: true };
 
   class SPtuneShark3 {
     constructor() {
@@ -331,6 +337,17 @@
                 type: Scratch.ArgumentType.IMAGE,
                 dataURI: extraIcons.stop,
               },
+              ON_OFF: { type: Scratch.ArgumentType.STRING, menu: "toggleMenu" },
+            },
+          },
+          {
+            opcode: "enableStopOnPlay",
+            blockType: Scratch.BlockType.COMMAND,
+            text: Scratch.translate(
+              "toggle stop sound before playing to [ON_OFF]"
+            ),
+            blockIconURI: extraIcons.set,
+            arguments: {
               ON_OFF: { type: Scratch.ArgumentType.STRING, menu: "toggleMenu" },
             },
           },
@@ -772,7 +789,10 @@
             { text: Scratch.translate("highpass"), value: "highpass" },
             { text: Scratch.translate("lowpass"), value: "lowpass" },
           ],
-          basicEffects: { acceptReporters: true, items: simpleEffects },
+          basicEffects: {
+            acceptReporters: true,
+            items: simpleEffects,
+          },
           soundProps: {
             acceptReporters: true,
             items: [
@@ -1010,6 +1030,7 @@
             isBind: false,
             binds: Object.create(null),
           };
+
           clone.play(0, atTime);
           clone.sourceNode.playbackRate.value = sound.pitch;
           clone.sourceNode.gainSuccessor.gain.value = sound.gain;
@@ -1024,6 +1045,10 @@
             delete soundBank[newName];
           });
         } else {
+          if (settings.stopOnPlay) {
+            context.stop();
+          }
+
           if (!context.playing) sound.currentTime = atTime;
           context.play(0, atTime);
           const srcNode = context.sourceNode;
@@ -1229,7 +1254,8 @@
     bindSound(args) {
       const sound1 = soundBank[args.NAME];
       const sound2 = soundBank[args.NAME2];
-      if (sound1 === undefined || sound2 === undefined) return;
+      if (!sound1 || !sound2) return;
+
       const shouldBind = args.TYPE === "bind";
       sound1.isBind = shouldBind;
       sound2.isBind = shouldBind;
@@ -1250,18 +1276,19 @@
 
     startSound(args) {
       const sound = soundBank[args.NAME];
-      if (sound !== undefined) this.playSound(sound, 0);
+      if (sound) this.playSound(sound, 0);
     }
 
     startSoundAt(args) {
       const sound = soundBank[args.NAME];
-      const time = Cast.toNumber(args.TIME);
-      if (sound !== undefined) this.playSound(sound, time);
+      const time = Math.max(0, Cast.toNumber(args.TIME));
+      if (sound) this.playSound(sound, time);
     }
 
     playAndStop(args, util) {
       const sound = soundBank[args.NAME];
-      if (sound === undefined) return;
+      if (!sound) return;
+
       if (util.stackFrame.awaitingSound === undefined) {
         util.stackFrame.awaitingSound = true;
         this.playSound(sound, Cast.toNumber(args.TIME));
@@ -1280,12 +1307,13 @@
 
     stopSound(args) {
       const sound = soundBank[args.NAME];
-      if (sound !== undefined) this.audioControlDo(sound, "stop");
+      if (sound) this.audioControlDo(sound, "stop");
     }
 
     pauseSound(args) {
       const sound = soundBank[args.NAME];
-      if (sound === undefined) return;
+      if (!sound) return;
+
       if (args.UN_PAUSE === "pause") this.audioControlDo(sound, "pause");
       else this.audioControlDo(sound, "unpause");
     }
@@ -1310,15 +1338,21 @@
       settings.flagCtrl = args.ON_OFF === "on";
     }
 
+    enableStopOnPlay(args) {
+      settings.stopOnPlay = args.ON_OFF === "on";
+    }
+
     toggleOverlap(args) {
       const sound = soundBank[args.NAME];
-      if (sound === undefined) return;
-      sound.overlap = args.TYPE === "on";
+      if (sound) {
+        sound.overlap = args.TYPE === "on";
+      }
     }
 
     toggleLoop(args) {
       const sound = soundBank[args.NAME];
-      if (sound === undefined) return;
+      if (!sound) return;
+
       const oldValue = sound.context.loop;
       sound.context.loop = args.TYPE === "on";
       if (args.TYPE === "off") this.audioControlDo(sound, "stop");
@@ -1332,7 +1366,8 @@
 
     toggleReverse(args) {
       const sound = soundBank[args.NAME];
-      if (sound === undefined) return;
+      if (!sound) return;
+
       if (sound.reversed === (args.TYPE === "on")) return;
       sound.reversed = args.TYPE === "on";
       this.audioControlDo(sound, "stop");
@@ -1367,7 +1402,8 @@
 
     loopParams(args) {
       const sound = soundBank[args.NAME];
-      if (sound === undefined) return;
+      if (!sound) return;
+
       sound.context.loop = true;
       const srcNode = sound.context.sourceNode;
       srcNode.loopStart = Cast.toNumber(args.START);
@@ -1413,7 +1449,8 @@
 
     soundCheck(args) {
       const sound = soundBank[args.NAME];
-      if (sound === undefined) return false;
+      if (!sound) return false;
+
       switch (args.CONTROL) {
         case "exists":
           return sound.loaded;
@@ -1436,7 +1473,8 @@
 
     soundProperty(args) {
       const sound = soundBank[args.NAME];
-      if (sound === undefined) return 0;
+      if (!sound) return 0;
+
       const src = sound.context.sourceNode;
       const prop = Cast.toString(args.PROP);
       switch (prop) {
@@ -1482,7 +1520,7 @@
           return sound.release * 100;
         default: {
           const effect = sound.effects[prop.toUpperCase()];
-          if (effect === undefined) return "";
+          if (!effect) return "";
           return JSON.stringify(effect.rawParams);
         }
       }
@@ -1490,7 +1528,8 @@
 
     getLoudTime(args) {
       const sound = soundBank[args.NAME];
-      if (sound === undefined) return 0;
+      if (!sound) return 0;
+
       const time = Cast.toNumber(args.TIME);
       const chan = Cast.toNumber(args.CHANNEL) - 1;
       const audioCtx = sound.context.sourceNode;
@@ -1566,6 +1605,7 @@
           return "";
         }
       }
+
       return isNaN(value) ? 0 : value * sound.gain;
     }
 
@@ -1573,7 +1613,7 @@
       const sound = soundBank[args.NAME];
       const start = Cast.toNumber(args.START);
       const end = Cast.toNumber(args.END);
-      if (sound === undefined || start >= end) return "";
+      if (!sound || start >= end) return "";
 
       const context = sound.context.sourceNode;
       const buffer = context.buffer;
@@ -1602,7 +1642,7 @@
     joinSound(args) {
       const sound1 = soundBank[args.NAME1];
       const sound2 = soundBank[args.NAME2];
-      if (sound1 === undefined || sound2 === undefined) return "";
+      if (!sound1 || !sound2) return "";
 
       const context = sound1.context.sourceNode;
       const buffer1 = context.buffer;
@@ -1646,7 +1686,7 @@
 
     resetEffect(args) {
       const sound = soundBank[args.NAME];
-      if (sound === undefined) return;
+      if (!sound) return;
 
       const ctx = sound.context;
       const effect = Cast.toString(args.EFFECT);
@@ -1668,7 +1708,7 @@
         Object.values(effects).forEach((e) => ctx.removeEffect(e));
         sound.effects = Object.create(null);
       }
-      if (sound.effects[name] !== undefined) {
+      if (sound.effects[name]) {
         ctx.removeEffect(sound.effects[name]);
         delete sound.effects[name];
       }
@@ -1678,7 +1718,8 @@
 
     setBasicSoundEffect(args) {
       const sound = soundBank[args.NAME];
-      if (sound === undefined) return;
+      if (!sound) return;
+
       const ctx = sound.context;
       const value = Cast.toNumber(args.VALUE) / 100;
 
