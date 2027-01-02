@@ -1,6 +1,7 @@
 // Name: AlgoPhysics
 // ID: algoPhysics
 // Description: Smooth 120Hz sub-step physics, math/polygon operators, and real-time 3D wireframe graphics.
+// By: Bach-github <https://github.com/Omni-hub-api>
 // License: MIT
 
 (function (Scratch) {
