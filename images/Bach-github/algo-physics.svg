@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="600" height="300">
+  <defs>
+    
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B" />
+      <stop offset="50%" stop-color="#334155" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+
+    
+    <linearGradient id="neon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#818CF8" />
+    </linearGradient>
+
+    
+    <linearGradient id="accentBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#64748B" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+
+    
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  
+  <rect width="600" height="300" fill="url(#bg)" />
+
+  
+  <g stroke="#64748B" stroke-width="0.6" opacity="0.22">
+    <path d="M0 60 H600 M0 120 H600 M0 180 H600 M0 240 H600" />
+    <path d="M60 0 V300 M120 0 V300 M180 0 V300 M240 0 V300 M300 0 V300 M360 0 V300 M420 0 V300 M480 0 V300 M540 0 V300" />
+  </g>
+
+  
+  <g fill="none" stroke="url(#neon)" stroke-width="1.3" opacity="0.35">
+    <path d="M290 250 Q360 200 430 245 T580 225" />
+    <path d="M280 265 Q355 215 430 260 T590 240" />
+    <path d="M270 280 Q350 230 430 275 T600 255" />
+    <path d="M330 220 L290 290 M380 212 L345 290 M430 225 L410 290 M480 220 L470 290 M530 218 L535 290" />
+  </g>
+
+  
+  <g transform="translate(135, 150)" filter="url(#glow)">
+    
+    <ellipse cx="0" cy="0" rx="64" ry="24" fill="none" stroke="url(#neon)" stroke-width="3.5" transform="rotate(0)" />
+    <ellipse cx="0" cy="0" rx="64" ry="24" fill="none" stroke="url(#neon)" stroke-width="3.5" transform="rotate(60)" />
+    <ellipse cx="0" cy="0" rx="64" ry="24" fill="none" stroke="url(#neon)" stroke-width="3.5" transform="rotate(-60)" />
+
+    
+    <circle cx="0" cy="0" r="11" fill="#38BDF8" />
+    <circle cx="0" cy="0" r="6" fill="#E0F2FE" />
+
+    
+    <circle cx="64" cy="0" r="4.5" fill="#7DD3FC" />
+    <circle cx="-32" cy="55" r="4.5" fill="#A5B4FC" />
+    <circle cx="-32" cy="-55" r="4.5" fill="#7DD3FC" />
+  </g>
+
+  
+  <g transform="translate(240, 130)">
+    <text x="0" y="0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="48" font-weight="800" fill="#F8FAFC" letter-spacing="-0.5">
+      Algo<tspan fill="#38BDF8">Physics</tspan>
+    </text>
+
+    
+    <rect x="2" y="14" width="245" height="4" rx="2" fill="url(#accentBar)" />
+
+    
+    <text x="2" y="46" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" font-weight="500" fill="#CBD5E1">
+      120Hz Physics • Math • 3D Wireframe
+    </text>
+
+    
+    <g transform="translate(2, 66)">
+      <rect x="0" y="0" width="96" height="24" rx="12" fill="#475569" stroke="#64748B" stroke-width="1" />
+      <text x="48" y="16" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#E2E8F0">
+        UNSANDBOXED
+      </text>
+    </g>
+  </g>
+
+  
+  <rect x="1" y="1" width="598" height="298" fill="none" stroke="#64748B" stroke-width="2" opacity="0.5" />
+</svg>
